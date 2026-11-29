@@ -360,12 +360,13 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
      （「送信しない」と答えた人には聞き直さない）
    - 同意していても、設定でオフ（tkcy3_share='0'）なら送らない                                   */
 var TKCS = (function(){
-  var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 2;
+  var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 3;
   var ITEMS = [
     ['Dungeon Chain', '冒険の記録（職業・到達した階・ターン数・レベル・倒した数・最長チェーン・覚えたスキルや強化・倒された相手 など）'],
     ['KROPKI', '問題をクリアしたときの記録（サイズ・難しさ・問題番号・タイム・チェックの回数）'],
     ['LAPIS', 'ゲームが終わったときの記録（点数・いちばん大きい星・手数・最大連鎖・選んだ加護・KEEPとワームホールを使った回数・プレイ時間）'],
     ['たわーばとる', 'ゲームが終わったときの記録（遊び方・お題・画像のさがし先・積んだ数・とどいた高さ・勝ち負け・まわした回数・プレイ時間）'],
+    ['PHOTON', 'ゲームが終わったときの記録（点数・到達した深さ・倒した数・かすった回数・最高の準位・被弾の回数・プレイ時間）'],
     ['ゲームポータル', 'どのゲームを開いたか']
   ];
   function lsGet(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
@@ -2213,8 +2214,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1};setBgmVol();sav
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.71';
+const VERSION='0.4.72';
 const CHANGELOG=[
+  {v:'0.4.72',d:'2026-11-29',items:['📝 プレイ記録の送信の同意に、新しいゲーム「PHOTON」の内容を加えました']},
   {v:'0.4.71',d:'2026-11-29',items:['🧛ヴァンパイアの説明をわかりやすくしました']},
   {v:'0.4.70',d:'2026-11-29',items:['🧛ヴァンパイア：🧪は💰にならず、血としてためるようになりました（最大3段）。次に敵を倒したとき、ためた段数だけ吸血が強くなります。HP満タンであふれた血は、少しずつ最大HPになります']},
   {v:'0.4.69',d:'2026-11-29',items:['戦士・盗賊・魔術師・僧侶・重騎士・ヴァンパイア・錬金術師に、得意技の演出をつけました']},
