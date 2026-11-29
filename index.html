@@ -931,7 +931,7 @@ function commitChain(){
       if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});const hb=aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');if(hb&&hb.length)CLSFX.heavy(hb,cells.filter(p=>tileAt(p).t==='shield'));}
       if(over>0){S.shieldPts+=over;while(S.shieldPts>=S.shieldNeed){S.shieldPts-=S.shieldNeed;S.shieldNeed=Math.round(S.shieldNeed*1.25)+10;S.pending.push('shield');}}
       msgs.push(`防御+${used}`+(over?`（超過${over}は盾ポイントへ）`:''));flash('bAr');}
-    else if(g==='potion'&&S.cls==='vampire'){const a=Math.round(n*mult);addGold(a);msgs.push(`🧪は口に合わない → 💰+${a}`);flash('bGd');}
+    else if(g==='potion'&&S.cls==='vampire'){const b0=S.blood||0;S.blood=Math.min(BLOOD_MAX,b0+bloodGain(n));msgs.push(S.blood>b0?`🩸 血をためた（次に倒したとき吸血×${1+S.blood*BLOOD_K}）`:`🩸 血はもう満ちている（×${1+S.blood*BLOOD_K}）`);}
     else if(g==='potion'){const heal=Math.round(n*S.healPer*mult),h=Math.min(heal,S.maxHp-S.hp),_hl=h>0&&S.run&&(S.run.heal=1),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));S.hp+=h;if(cl&&n>=HOLY_N){let k=0;const now=performance.now();S.board.forEach((row,r)=>row.forEach((t,c)=>{if(isEnemy(t)&&UNDEAD(kindOf(t))&&!t.boss){t.frz=Math.max(t.frz||0,1);k++;(S._holy||(S._holy=[])).push([r,c]);}}));if(S._holy){CLSFX.cleric(S._holy);S._holy=null;}if(k)msgs.push(`✨ 聖なる光！アンデッド${k}体がひるんだ`);}if(sell){if(cl){gainXp(sell);flash('bXp');}else{addGold(sell);flash('bGd');}}msgs.push(`HP+${h}`+(sell?`（余り→${cl?'✨経験値':'💰'}+${sell}）`:''));flash('bHp');}
     else if(g==='coin'){const a=Math.round(n*S.goldPer*mult);addGold(a);msgs.push(`お金+${a}`);flash('bGd');}
     };
@@ -1358,7 +1358,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip">${(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${S.armorPer}</span><span>💰×${S.goldPer}</span>`;
+  $('stats').innerHTML=`<span class="clsChip">${(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${S.armorPer}</span><span>💰×${S.goldPer}</span>${S.cls==='vampire'?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   for(let i=0;i<4;i++){const s=S.skills[i];const b=document.createElement('button');b.className='sk'+(s?'':' empty');
     if(s){const d=SKILLS[s.id];b.innerHTML=`<span class="ic">${d.icon}</span><span>${d.name}</span>`+(s.cur>0?`<span class="cd">あと${s.cur}</span>`:'');if(s.cur>0)b.classList.add('off');}
@@ -1384,10 +1384,10 @@ function updatePreview(){
     en.forEach(p=>{const e=tileAt(p);if(wouldDie(e,dmgTo(e,p===lastE?Math.round(d*HUNT):d)))kills.add(p[0]*N+p[1]);});
     const brn=dragBurn(chain);brn.forEach(b=>{if(wouldDie(b.e,b.dd))kills.add(b.p[0]*N+b.p[1]);});
     const dgT=brn.length?`<span style="color:#ff8a3a">🔥となり${brn.length}体</span> `:'';const zN=S.cls==='zombie'?en.filter(p=>{const e=tileAt(p);return !kills.has(p[0]*N+p[1])&&!e.boss&&!e.mini;}).length:0;const zT=zN?`<span style="color:#7be07b">🧟ゾンビ化${zN}体</span> `:'';
-    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.min(kills.size*drainOf(),S.maxHp-S.hp)}`:''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
+    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
   else{const pv1=(g,n)=>{let main='';
   if(g==='shield'&&S.cls==='zombie'){main=`🧟 HP +${Math.min(Math.round(n*mu),S.maxHp-S.hp)}`;}
-  else if(g==='potion'&&S.cls==='vampire'){main=`🧪→💰 +${Math.round(n*mu)}`;}
+  else if(g==='potion'&&S.cls==='vampire'){const b=Math.min(BLOOD_MAX,(S.blood||0)+bloodGain(n));main=`🩸 血をためる → 次に倒したとき吸血×${1+b*BLOOD_K}`;}
   else if(g==='shield'){const a=Math.round(n*S.armorPer*mu),u=Math.min(a,S.maxArmor-S.armor);main=`🛡️ 防御 +${u}`+(a>u?`（盾pt +${a-u}）`:'');}
   else if(g==='potion'){const heal=Math.round(n*S.healPer*mu),h=Math.min(heal,S.maxHp-S.hp),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));main=`🧪 HP +${h}`+(sell?`（余り→${cl?'✨':'💰'}+${sell}）`:'');}
   else main=`💰 お金 +${Math.round(n*S.goldPer*mu)}`;
@@ -2213,8 +2213,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1};setBgmVol();sav
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.69';
+const VERSION='0.4.70';
 const CHANGELOG=[
+  {v:'0.4.70',d:'2026-11-29',items:['🧛ヴァンパイア：🧪は💰にならず、血としてためるようになりました（最大3段）。次に敵を倒したとき、ためた段数だけ吸血が強くなります。HP満タンであふれた血は、少しずつ最大HPになります']},
   {v:'0.4.69',d:'2026-11-29',items:['戦士・盗賊・魔術師・僧侶・重騎士・ヴァンパイア・錬金術師に、得意技の演出をつけました']},
   {v:'0.4.68',d:'2026-11-28',items:['📝 プレイ記録の送信の同意を、すべてのゲームで同じ画面・同じ内容にそろえました']},
   {v:'0.4.67',d:'2026-11-27',items:['🧟噛む音の大きさを、ほかの効果音に合わせて小さくしました']},
@@ -2454,7 +2455,7 @@ const CLASSES={
   mage:{ic:'🔮',n:'魔術師',d:'古い術を受け継ぐ、線の細い学者。',fx:'🔥火球を手に旅立つ術師。スキルは3倍の威力ですぐまた撃てて、📖魔力を育てるほど強くなる。集中の効果も大きい。剣は苦手。❤️40',stage:'s3'},
   cleric:{ic:'📿',n:'僧侶',d:'祈りで傷を癒やしてきた、穏やかな巡礼者。',fx:'🧪をつなげば祈りが届き、💀🧟👻アンデッドは1ターンひるんで動けない。🧪1個で3回復、あふれた癒しは経験値に。❤️34',stage:'s2'},
   heavy:{ic:'🏰',n:'重騎士',d:'城壁のような鎧をまとった、動かぬ守り手。',fx:'🛡️をつなげば、そのまわりの敵を盾で殴りつける。🛡️1枚で防御2、最大8の鉄壁。剣は苦手。❤️50',stage:'s0'},
-  vampire:{ic:'🧛',n:'ヴァンパイア',hidden:1,d:'血の渇きに導かれ、地の底へ還る夜の貴族。',fx:'敵を倒すたび血を吸って回復。レベルが上がるほど多く吸える。🧪は飲めず💰に変わる。❤️46',
+  vampire:{ic:'🧛',n:'ヴァンパイア',hidden:1,d:'血の渇きに導かれ、地の底へ還る夜の貴族。',fx:'敵を倒すたび血を吸って回復。🧪は飲めず血としてため、次の吸血を強める。あふれた血は体を大きくする。❤️46',
     kill:['vampire',1],floor:50,cond:()=>false},
   zombie:{ic:'🧟',n:'ゾンビ',hidden:1,d:'何度倒れても、なぜか起き上がってくる者。',fx:'噛まれて生き残った敵はゾンビになり、3ターン まわりの敵と殴り合う。打たれ強いが剣は育ちにくく、鎧は着られず🛡️で傷をふさぐ。❤️76',
     kill:['zombie',20],floor:50,cond:()=>false},
@@ -2514,7 +2515,12 @@ const CLSFX={
   alchemist(ps){ps.slice(0,10).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);for(let j=0;j<3;j++){const ox=Math.sin(i*3+j*1.7),col=j%2?'#7be0a0':'#c49bff';cfx(800,(e,cs)=>{const py=y+cs*.25-e*cs*1.1,s=cs*(.05+.06*Math.sin(e*Math.PI));ctx.globalAlpha=1-e;ctx.strokeStyle=col;ctx.lineWidth=cs*.025;ctx.beginPath();ctx.arc(x+ox*cs*.25+Math.sin(e*8+j)*cs*.06,py,s,0,7);ctx.stroke();ctx.globalAlpha=(1-e)*.25;ctx.fillStyle=col;ctx.fill();},i*50+j*90);}
       cfx(300,(e,cs)=>{ctx.globalAlpha=1-e;ctx.fillStyle='#ffe58a';ctx.translate(x,y);ctx.rotate(e);const s=cs*.3*(1-e*.5);ctx.beginPath();for(let k=0;k<8;k++){const rr=k%2?s*.2:s;ctx.lineTo(Math.cos(k*Math.PI/4)*rr,Math.sin(k*Math.PI/4)*rr);}ctx.fill();},650+i*35);});sfx('bubble');},
 };
-function vampDrain(k,msgs,ps){if(S.cls!=='vampire'||k<=0)return '';const h=Math.min(k*drainOf(),S.maxHp-S.hp);if(h<=0)return '';S.hp+=h;CLSFX.vampire(ps||[]);const t=`🩸吸血 HP+${h}`;if(msgs)msgs.push(t);return t;}
+/* ヴァンパイア：🧪は飲めず「血」としてためる（最大BLOOD_MAX段）。次に倒したとき吸血が（段数+1）倍。
+   満タンであふれた血はBLOOD_OVにつき最大HP+1 */
+const BLOOD_MAX=3,BLOOD_K=.5,BLOOD_OV=6,bloodGain=n=>1+Math.floor(Math.max(0,n-3)/3);
+function vampDrain(k,msgs,ps){if(S.cls!=='vampire'||k<=0)return '';const mul=1+(S.blood||0)*BLOOD_K,tot=Math.round(k*drainOf()*mul);S.blood=0;const h=Math.min(tot,S.maxHp-S.hp);S.hp+=h;
+  let grow=0;S.bloodOver=(S.bloodOver||0)+(tot-h);while(BLOOD_OV>0&&S.bloodOver>=BLOOD_OV){S.bloodOver-=BLOOD_OV;S.maxHp++;S.hp++;grow++;}
+  if(h<=0&&!grow)return '';CLSFX.vampire(ps||[]);const t=`🩸吸血${mul>1?`×${mul}`:''} HP+${h}`+(grow?`・最大HP+${grow}`:'');if(msgs)msgs.push(t);return t;}
 function applyClass(s,k){
   s.cls=k;
   if(k==='warrior'){s.maxHp=60;s.hp=60;s.maxArmor=5;}
