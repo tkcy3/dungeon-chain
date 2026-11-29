@@ -358,9 +358,11 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
    - 答えは1つだけ保存し、ポータルとすべてのゲームで共有する（どこで答えても全部に反映）
    - 送る内容が増えたら CS_VER を上げる。前の版で「同意」していた人には、新しい内容で1回だけ聞き直す
      （「送信しない」と答えた人には聞き直さない）
-   - 同意していても、設定でオフ（tkcy3_share='0'）なら送らない                                   */
+   - 同意していても、設定でオフ（tkcy3_share='0'）なら送らない
+   - 答えたとき・設定を切り替えたとき・ホーム画面に追加して使い始めたときは、ゲームポータルのシートに1行残す
+     （「送信しない」・オフにしたときは、そのことと、どのアプリで選んだかだけ。端末番号などは付けない）     */
 var TKCS = (function(){
-  var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 3;
+  var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 4;
   var ITEMS = [
     ['Dungeon Chain', '冒険の記録（職業・到達した階・ターン数・レベル・倒した数・最長チェーン・覚えたスキルや強化・倒された相手 など）'],
     ['KROPKI', '問題をクリアしたときの記録（サイズ・難しさ・問題番号・タイム・チェックの回数）'],
@@ -376,6 +378,29 @@ var TKCS = (function(){
   function agreed(){ var c = rec(); return !!(c && c.ok && (c.v || 1) >= CS_VER); }
   function needAsk(){ var c = rec(); return !c || (c.ok && (c.v || 1) < CS_VER); }
   function on(){ return agreed() && lsGet(SHARE) !== '0'; }
+  /* ---- the few lines about the agreement itself, kept on the game portal's sheet ---- */
+  var META_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSenbltEWiWROUqsu99Ciqdh7uCLVHBIC84yF_Ad0k8K8kuF9g/formResponse', META_ENTRY = 'entry.20824307';
+  function appName(){ var m = location.pathname.match(/^\/([^\/]+)\//); return m ? m[1] : 'portal'; }
+  function viaPortal(){ try { return sessionStorage.getItem('tkcy3_portal') === '1'; } catch(e) { return false; } }
+  function inApp(){ try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch(e) { return false; } }
+  function devId(){ var v = lsGet('tkcy3_dev'); if (!v) { v = Math.random().toString(36).slice(2, 10); lsSet('tkcy3_dev', v); } return v; }
+  function report(o, anon){   // anon: "送信しない" — only what was chosen and where, nothing that identifies the phone
+    try {
+      o.cs = CS_VER; o.at = appName();
+      if (!anon) { o.id = devId(); o.inst = inApp() ? 1 : 0; o.via = viaPortal() ? 'portal' : 'self'; }
+      var body = new URLSearchParams(); body.append(META_ENTRY, JSON.stringify(o));
+      var ok = false; try { ok = navigator.sendBeacon && navigator.sendBeacon(META_URL, body); } catch(e) {}
+      if (!ok) fetch(META_URL, {method:'POST', mode:'no-cors', body:body, keepalive:true}).catch(function(){});
+    } catch(e) {}
+  }
+  /* "installed": the first time this app is used from the home screen (or from the portal app) after agreeing */
+  function instCheck(){
+    if (!on() || !inApp()) return;
+    var k = 'tkcy3_inst_' + (viaPortal() ? 'portal' : appName());
+    if (lsGet(k)) return; lsSet(k, String(Date.now())); report({ev:'installed'});
+  }
+  try { addEventListener('appinstalled', function(){ if (on()) report({ev:'install'}); }); } catch(e) {}
+  setTimeout(instCheck, 1500);
   /* a game that kept its own answer before the shared one existed: adopt it (an old "yes" is asked again once) */
   function adopt(ok){ if (rec() || ok === undefined || ok === null) return; lsSet(KEY, JSON.stringify({v:1, ok:ok ? 1 : 0, at:Date.now()})); }
   var css = '#tkcsOv{position:fixed;inset:0;z-index:99999;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);padding:env(safe-area-inset-top) 0 0;font-family:inherit}'
@@ -403,10 +428,10 @@ var TKCS = (function(){
       + '<p>より遊びやすいゲームにするため、プレイの記録を作者に送らせてください。集めた記録は<b>ゲームの調整・改善のためだけ</b>に使います。</p>'
       + '<p>ここでの答えは、ゲームポータルとすべてのゲームに共通です。</p>'
       + '<h3>送る内容</h3><ul>' + ITEMS.map(function(x){ return '<li><b>' + x[0] + '</b>：' + x[1] + '</li>'; }).join('')
-      + '<li>ゲームのバージョンと、端末ごとにランダムに作られる番号（同じ端末の記録をまとめるためのもので、あなた個人とは結びつきません）</li></ul>'
+      + '<li>ゲームのバージョン、ホーム画面に追加して遊んでいるかどうか、端末ごとにランダムに作られる番号（同じ端末の記録をまとめるためのもので、あなた個人とは結びつきません）</li></ul>'
       + '<h3>送らないもの</h3><ul><li>名前（冒険者名・ネット対戦の名前もふくむ）・メールアドレス・電話番号・位置情報など、個人を特定できる情報</li>'
       + '<li>チャットの中身・写真・連絡先・ほかのアプリなど、端末の中の情報</li></ul>'
-      + '<h3>そのほか</h3><ul><li>記録を第三者に渡すことはありません</li><li>送るかどうかは、設定からいつでも変えられます</li><li>送らない場合も、ゲームはすべて同じように遊べます</li></ul>'
+      + '<h3>そのほか</h3><ul><li>記録を第三者に渡すことはありません</li><li>送るかどうかは、設定からいつでも変えられます</li><li>送らない場合も、ゲームはすべて同じように遊べます</li><li>「送信しない」を選んだときや設定でオフにしたときは、そう選んだことと、どのゲームで選んだかだけを記録します（端末番号など、ほかの情報は送りません）</li></ul>'
       + '<label><input type="checkbox" id="tkcsChk"><span>上記の内容を確認しました</span></label>'
       + '<button class="y" id="tkcsYes" disabled>同意して送信する</button>'
       + '<button class="n" id="tkcsNo">送信しない</button></div>';
@@ -417,7 +442,10 @@ var TKCS = (function(){
     ov.querySelector('#tkcsNo').onclick = function(){ done(false); };
   }
   function done(ok){
+    var prev = rec(), wasOn = on();
     write(ok); ov.classList.remove('on');
+    if (ok && !wasOn) { report({ev:'consent', ok:1}); instCheck(); }
+    else if (!ok && !(prev && prev.ok === 0)) report({ev:'consent', ok:0}, true);
     var f = after; after = null;
     try { document.dispatchEvent(new CustomEvent('tkcs', {detail:{ok:ok}})); } catch(e) {}
     if (f) f(ok);
@@ -432,7 +460,10 @@ var TKCS = (function(){
   /* the settings switch. Turning it on without an agreement opens the agreement first */
   function setShare(want, cb){
     if (want && !agreed()) { open(function(ok){ if (cb) cb(ok); }); return; }
-    lsSet(SHARE, want ? '1' : '0'); if (cb) cb(want);
+    var was = on(); lsSet(SHARE, want ? '1' : '0');
+    if (was && !want) report({ev:'consent', ok:0, how:'off'}, true);
+    else if (!was && want) { report({ev:'consent', ok:1, how:'on'}); instCheck(); }
+    if (cb) cb(want);
   }
   return {ver:CS_VER, agreed:agreed, needAsk:needAsk, on:on, open:open, setShare:setShare, adopt:adopt};
 })();
@@ -2214,8 +2245,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1};setBgmVol();sav
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.72';
+const VERSION='0.4.73';
 const CHANGELOG=[
+  {v:'0.4.73',d:'2026-11-30',items:['📝 プレイ記録の送信の同意に「ホーム画面に追加して遊んでいるか」を加え、内容を確かめ直していただくようにしました']},
   {v:'0.4.72',d:'2026-11-29',items:['📝 プレイ記録の送信の同意に、新しいゲーム「PHOTON」の内容を加えました']},
   {v:'0.4.71',d:'2026-11-29',items:['🧛ヴァンパイアの説明をわかりやすくしました']},
   {v:'0.4.70',d:'2026-11-29',items:['🧛ヴァンパイア：🧪は💰にならず、血としてためるようになりました（最大3段）。次に敵を倒したとき、ためた段数だけ吸血が強くなります。HP満タンであふれた血は、少しずつ最大HPになります']},
