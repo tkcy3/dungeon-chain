@@ -60,6 +60,7 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 #preview{width:100%;height:42px;overflow:hidden;font-size:12.5px;white-space:nowrap;text-align:center;background:#1c161f;border-radius:8px;padding:3px 6px;display:flex;flex-direction:column;justify-content:center;line-height:1.35}
 #preview .sub{font-size:11.5px;color:#c9a}
 #wrap{position:relative}
+.flyfx{position:fixed;left:0;top:0;pointer-events:none;z-index:40;line-height:1}.flyfx .blood{display:block;width:9px;height:11px;background:#d2172d;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 4px rgba(255,40,60,.7)}
 #gcard{position:absolute;inset:0;pointer-events:none;z-index:5}#gcard .gdim,#gcard .gfx{position:absolute;inset:0;opacity:0;transition:opacity .4s}#gcard .gfx{opacity:1;overflow:hidden}
 #gcard .gsp{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%}
 #gcard .gc{container-type:inline-size;position:absolute;left:50%;top:50%;width:30%;aspect-ratio:.7;transform:translate(-50%,-50%) scale(0);transition:transform .22s cubic-bezier(.3,1.4,.6,1),opacity .25s;perspective:600px}
@@ -913,27 +914,29 @@ function commitChain(){
     {const [bk,bx]=dragApply(cells,remove,msgs);killed+=bk;xp+=bx;}
     zmbBite(cells,msgs);
     S.kills+=killed;if(xp)gainXp(xp);anomKills(killed);
-    msgs.push(hitN?`敵に${dmg}ダメージ${killed?`、${killed}体撃破`:''}`:`剣${swords}本を消費`);vampDrain(killed,msgs);
+    if(S.cls==='warrior')CLSFX.warrior(cells.filter(p=>isEnemy(tileAt(p))));
+    msgs.push(hitN?`敵に${dmg}ダメージ${killed?`、${killed}体撃破`:''}`:`剣${swords}本を消費`);vampDrain(killed,msgs,cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}));
   }else{
     cells.forEach(p=>remove.add(p[0]*N+p[1]));
     {const [bk,bx]=dragApply(cells,remove,msgs);if(bk){S.kills+=bk;anomKills(bk);}if(bx)gainXp(bx);}
     if(S.cls==='gambler'&&GAMB_ALL){const r=gTake();mult*=r;msgs.push(gMsg(r));}
     /* 盤面の敵（条件に合うもの）にまとめてダメージ：僧侶の聖なる🧪・重騎士の盾で殴る */
-    const aoe=(d,f,label,col)=>{if(d<=0)return;let k=0,xp=0;const now=performance.now(),hits=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||!f(t,r,c))continue;hits.push([r,c]);hitNum(r,c,d,col||'#ffd54a',d/t.maxHp);applyDmg(t,d);if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);}else t.hit=now;}
+    const aoe=(d,f,label,col)=>{if(d<=0)return [];let k=0,xp=0;const now=performance.now(),hits=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||!f(t,r,c))continue;hits.push([r,c]);hitNum(r,c,d,col||'#ffd54a',d/t.maxHp);applyDmg(t,d);if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);}else t.hit=now;}
       if(hits.length){burst(hits,col||'#ffd54a',k?1.5:.8);hits.forEach(p=>RINGS.push({p,t0:now,col:col||'#ffd54a'}));if(k>=3)FLASH=now;}
-      S.kills+=k;if(xp)gainXp(xp);anomKills(k);msgs.push(`${label}${d}ダメージ${k?`、${k}体撃破`:''}`);};
+      S.kills+=k;if(xp)gainXp(xp);anomKills(k);msgs.push(`${label}${d}ダメージ${k?`、${k}体撃破`:''}`);return hits;};
     const eff=(g,n)=>{
     if(g==='shield'&&S.cls==='zombie'){const h=Math.min(Math.round(n*mult),S.maxHp-S.hp);S.hp+=h;msgs.push(`🧟傷をふさいだ HP+${h}`);flash('bHp');}
     else if(g==='shield'){const add=Math.round(n*S.armorPer*mult),used=Math.min(add,S.maxArmor-S.armor);S.armor+=used;const over=add-used;
       /* 重騎士：つないだ🛡️のまわり（8方向）にいる敵だけを盾で殴る */
-      if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');}
+      if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});const hb=aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');if(hb&&hb.length)CLSFX.heavy(hb,cells.filter(p=>tileAt(p).t==='shield'));}
       if(over>0){S.shieldPts+=over;while(S.shieldPts>=S.shieldNeed){S.shieldPts-=S.shieldNeed;S.shieldNeed=Math.round(S.shieldNeed*1.25)+10;S.pending.push('shield');}}
       msgs.push(`防御+${used}`+(over?`（超過${over}は盾ポイントへ）`:''));flash('bAr');}
     else if(g==='potion'&&S.cls==='vampire'){const a=Math.round(n*mult);addGold(a);msgs.push(`🧪は口に合わない → 💰+${a}`);flash('bGd');}
-    else if(g==='potion'){const heal=Math.round(n*S.healPer*mult),h=Math.min(heal,S.maxHp-S.hp),_hl=h>0&&S.run&&(S.run.heal=1),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));S.hp+=h;if(cl&&n>=HOLY_N){let k=0;const now=performance.now();S.board.forEach((row,r)=>row.forEach((t,c)=>{if(isEnemy(t)&&UNDEAD(kindOf(t))&&!t.boss){t.frz=Math.max(t.frz||0,1);k++;RINGS.push({p:[r,c],t0:now,col:'#fff3b0'});}}));if(k)msgs.push(`✨ 聖なる光！アンデッド${k}体がひるんだ`);}if(sell){if(cl){gainXp(sell);flash('bXp');}else{addGold(sell);flash('bGd');}}msgs.push(`HP+${h}`+(sell?`（余り→${cl?'✨経験値':'💰'}+${sell}）`:''));flash('bHp');}
+    else if(g==='potion'){const heal=Math.round(n*S.healPer*mult),h=Math.min(heal,S.maxHp-S.hp),_hl=h>0&&S.run&&(S.run.heal=1),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));S.hp+=h;if(cl&&n>=HOLY_N){let k=0;const now=performance.now();S.board.forEach((row,r)=>row.forEach((t,c)=>{if(isEnemy(t)&&UNDEAD(kindOf(t))&&!t.boss){t.frz=Math.max(t.frz||0,1);k++;(S._holy||(S._holy=[])).push([r,c]);}}));if(S._holy){CLSFX.cleric(S._holy);S._holy=null;}if(k)msgs.push(`✨ 聖なる光！アンデッド${k}体がひるんだ`);}if(sell){if(cl){gainXp(sell);flash('bXp');}else{addGold(sell);flash('bGd');}}msgs.push(`HP+${h}`+(sell?`（余り→${cl?'✨経験値':'💰'}+${sell}）`:''));flash('bHp');}
     else if(g==='coin'){const a=Math.round(n*S.goldPer*mult);addGold(a);msgs.push(`お金+${a}`);flash('bGd');}
     };
-    if(g==='mix'){const cnt={};cells.forEach(p=>{const t=tileAt(p).t;cnt[t]=(cnt[t]||0)+1;});const ty=Object.keys(cnt).length;if(ty>1){mult*=mixMu(cells.length);msgs.push('⚗️ 調合');}for(const k of ['shield','potion','coin'])if(cnt[k])eff(k,cnt[k]);}else eff(g,cells.length);
+    if(g==='mix'){const cnt={};cells.forEach(p=>{const t=tileAt(p).t;cnt[t]=(cnt[t]||0)+1;});const ty=Object.keys(cnt).length;if(ty>1){mult*=mixMu(cells.length);msgs.push('⚗️ 調合');CLSFX.alchemist(cells);}for(const k of ['shield','potion','coin'])if(cnt[k])eff(k,cnt[k]);}else eff(g,cells.length);
+    if(S.cls==='thief'&&g==='coin')CLSFX.thief(cells);
   }
   {const kd=S.kills-killsBefore;if(g==='atk'&&kd)sfx('kill',kd);else{sfx('clear',g);if(kd){sfx('kill',kd);vib([25,30,25]);}}}
   if(bonus){gainXp(bonus);flash('bXp');}
@@ -982,7 +985,7 @@ function useSkill(i,at){
     case 'execute':{let k=0,xp=0;eachEnemy((t,r,c)=>{if(!t.boss&&t.hp<=execLine(t)){fx.push([r,c]);remove.add(r*N+c);k++;xp+=xpOf(t);}});S.kills+=k;xp=Math.round(xp*1.5);if(xp)gainXp(xp);msg=k?`処刑：${k}体撃破（経験値1.5倍）`:'処刑：対象なし';break;}
   }
   if(S.run){S.run.sk=(S.run.sk||0)+1;const su=S.run.sku||(S.run.sku={});su[sk.id]=(su[sk.id]||0)+1;}
-  sk.cur=sk.cd;{const dr=vampDrain(S.kills-kb);if(dr)msg+=' ／ '+dr;}sfx('skill');skillFx(sk.id,fx,S.kills-kb);
+  sk.cur=sk.cd;{const dr=vampDrain(S.kills-kb,null,[...remove].map(k=>[(k/N)|0,k%N]).filter(p=>isEnemy(tileAt(p))));if(dr)msg+=' ／ '+dr;}sfx('skill');skillFx(sk.id,fx,S.kills-kb);if(S.cls==='mage')CLSFX.mage();
   if(!TUT){achStat('skills');achKills([...remove].map(i=>S.board[(i/N)|0][i%N]).filter(isEnemy));
     if(sk.id==='thunder'&&S.kills-kb>=3)unlock('thunder3');if(sk.id==='freeze'&&S.board.flat().some(e=>isEnemy(e)&&kindOf(e)==='dragon'))unlock('s_frzdragon');}
   anomKills(S.kills-kb);
@@ -1651,6 +1654,13 @@ function busyTo(t){AU.busy=Math.max(AU.busy||0,t);}
 // ダメージ音は、ほかの効果音の山が過ぎてから鳴らす
 function hurtDelay(){if(!AU.ctx||!AU.on||!AU.on.sfx)return .22;return Math.min(1.1,Math.max(.22,(AU.busy||0)-AU.ctx.currentTime+.06));}
 const SFX={
+  wslash(n=1){const t=T0();withVar(()=>{for(let i=0;i<n;i++){noise(t+i*.08,.12,.05,3500,{type:'bandpass',q:.8,sweepTo:900,attack:.004});tone(2400,t+i*.08+.03,.16,{type:'triangle',gain:.022,slideTo:1900});}});},
+  tcoin(n=1){const t=T0();for(let i=0;i<n;i++)tone(1320+i*140,t+.06+i*.06,.1,{type:'sine',gain:.035});tone(2093,t+.25+n*.06,.25,{type:'sine',gain:.03});},
+  mcircle(){const t=T0();[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.06,.8,{type:'sine',gain:.03,attack:.05}));noise(t,.7,.015,6000,{type:'highpass',sweepTo:3000,attack:.2});},
+  holy(){const t=T0();[784,988,1175,1568].forEach((f,i)=>tone(f,t+.05+i*.09,1,{type:'sine',gain:.028,attack:.04}));},
+  bash(){const t=T0();withVar(()=>{tone(110,t,.2,{type:'square',gain:.04,slideTo:60});noise(t,.09,.08,900,{type:'lowpass'});tone(880,t,.22,{type:'triangle',gain:.018,slideTo:700});});},
+  drain(){const t=T0();noise(t+.05,.45,.03,500,{type:'bandpass',q:2,sweepTo:1600,attack:.1});tone(70,t+.75,.14,{type:'sine',gain:.1,slideTo:50});tone(70,t+.97,.14,{type:'sine',gain:.08,slideTo:50});},
+  bubble(){const t=T0();for(let j=0;j<6;j++)tone(500+Math.random()*500,t+j*.09+Math.random()*.04,.07,{type:'sine',gain:.03,slideTo:900+Math.random()*400});tone(1568,t+.7,.35,{type:'sine',gain:.03});tone(2093,t+.76,.35,{type:'sine',gain:.025});},
   zbite(k){const t=T0();withVar(()=>chomp(t,CHOMP,k));},
   gflip(){tone(900,T0(),.06,{gain:.05});},g1(){tone(660,T0(),.12,{type:'triangle',gain:.12});},g2(){const t=T0();tone(784,t,.12,{type:'triangle',gain:.13});tone(1175,t+.07,.18,{type:'triangle',gain:.12});},
   g05(){tone(330,T0(),.25,{type:'triangle',gain:.14,slideTo:260});},gtease(){const t=T0();for(let i=0;i<7;i++)tone(500+i*60,t+i*.09,.07,{gain:.04});},
@@ -1918,6 +1928,7 @@ function drawSkillFx(now,cs){
       ctx.lineTo(W/2,by+sgn*th*.35);ctx.closePath();ctx.fill();ctx.stroke();}
     if(e>.3&&e<.55){ctx.globalAlpha=(.55-e)/.25*.6;ctx.fillStyle=z.kill?'#ffffff':'#9cf09c';ctx.beginPath();ctx.arc(0,0,cs*.45,0,Math.PI*2);ctx.fill();}
     ctx.restore();}
+  CFX=CFX.filter(f=>now<f.t0+f.d);for(const f of CFX){const e=(now-f.t0)/f.d;if(e<0)continue;ctx.save();try{f.draw(e,cs,now);}catch(_){}ctx.restore();}
   RINGS=RINGS.filter(r=>now-r.t0<500);
   for(const r of RINGS){const e=Math.max(0,(now-r.t0)/500),x=r.p[1]*cs+cs/2,y=r.p[0]*cs+cs/2;
     ctx.save();ctx.globalAlpha=1-e;ctx.strokeStyle=r.col;ctx.lineWidth=cs*.06;ctx.beginPath();ctx.arc(x,y,cs*(.15+.45*e),0,Math.PI*2);ctx.stroke();ctx.restore();}
@@ -2202,8 +2213,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1};setBgmVol();sav
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.68';
+const VERSION='0.4.69';
 const CHANGELOG=[
+  {v:'0.4.69',d:'2026-11-29',items:['戦士・盗賊・魔術師・僧侶・重騎士・ヴァンパイア・錬金術師に、得意技の演出をつけました']},
   {v:'0.4.68',d:'2026-11-28',items:['📝 プレイ記録の送信の同意を、すべてのゲームで同じ画面・同じ内容にそろえました']},
   {v:'0.4.67',d:'2026-11-27',items:['🧟噛む音の大きさを、ほかの効果音に合わせて小さくしました']},
   {v:'0.4.66',d:'2026-11-27',items:['🧟正気に戻った敵が、そのターンにいきなり攻撃してこないようにしました。戻ったあと、こちらの番で倒せます']},
@@ -2461,7 +2473,48 @@ function unlockBase(){if(TUT||!S)return null;const g=(ACH.st&&ACH.st.games)||0,g
   if(!got.length)return null;unlSave();achToast({ic:got.map(k=>CLASSES[k].ic).join(''),n:got.map(k=>CLASSES[k].n).join('・'),d:'次の冒険から選べる',secret:0,custom:'仲間が増えた'});return got;}
 function baseMigrate(){if(UNL.baseMig3)return;UNL.baseMig3=1;const n=Math.max(RUNS.length,((ACH.st&&ACH.st.games)||0)-1);BASE_UNL.forEach(([k],i)=>{if(n>i)UNL.got['c_'+k]=Date.now();});unlSave();}
 const drainOf=()=>2+Math.floor(S.level/4);
-function vampDrain(k,msgs){if(S.cls!=='vampire'||k<=0)return '';const h=Math.min(k*drainOf(),S.maxHp-S.hp);if(h<=0)return '';S.hp+=h;flash('bHp');const t=`🩸吸血 HP+${h}`;if(msgs)msgs.push(t);return t;}
+/* ---------- 職業ごとの得意技の演出（竜騎士・ゾンビ・ギャンブラー・狙撃手は別にある） ---------- */
+var CFX=[];
+function cfx(d,draw,delay=0){if(window.BOTFAST)return;CFX.push({t0:performance.now()+delay,d,draw});}
+const cxy=(r,c)=>{const cs=cv.width/N;return [c*cs+cs/2,r*cs+cs/2];};
+/* 盤面のマスから、画面上のバー（HP・お金）へ小さな絵を飛ばす */
+function flyTo(cells,id,html,o={}){const el=$(id);if(!el||!cells.length||window.BOTFAST){if(el&&!window.BOTFAST)flash(id);return;}const cr=cv.getBoundingClientRect(),br=el.getBoundingClientRect(),cs=cr.width/N,tx=br.left+br.width/2,ty=br.top+br.height/2;
+  cells.slice(0,o.max||8).forEach(([r,c],i)=>{const n=o.n||1;for(let j=0;j<n;j++){const sp=document.createElement('span');sp.className='flyfx';sp.innerHTML=html;sp.style.fontSize=(o.sz||cs*.32)+'px';
+    const x=cr.left+c*cs+cs/2,y=cr.top+r*cs+cs/2,sw=(j-(n-1)/2)*cs*(o.sw||.3),lift=cs*(o.lift||1);document.body.appendChild(sp);
+    const K=[0,.25,.5,.75,1].map(k=>{const e=k*k;return {transform:`translate(${x+(tx-x)*e+Math.sin(k*Math.PI)*sw}px,${y+(ty-y)*e-Math.sin(k*Math.PI)*lift}px) translate(-50%,-50%) scale(${1-.4*k})`,opacity:k>.85?0:1};});
+    const a=sp.animate(K,{duration:o.dur||520,delay:(o.d0||0)+i*(o.gap||70)+j*35,easing:'cubic-bezier(.4,0,.6,1)',fill:'both'});a.onfinish=()=>sp.remove();}});
+  setTimeout(()=>flash(id),(o.d0||0)+(o.dur||520)+Math.min(cells.length,o.max||8)*(o.gap||70));}
+const CLSFX={
+  /* 戦士：つないだ敵に、白い剣閃がシャキンと走る */
+  warrior(ps){ps.slice(0,8).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);cfx(380,(e,cs)=>{const k=Math.min(1,e/.35),a=e<.35?1:1-(e-.35)/.65,x0=x+cs*.42,y0=y-cs*.42,x1=x-cs*.42,y1=y+cs*.42,mx=x0+(x1-x0)*k,my=y0+(y1-y0)*k;
+      ctx.globalAlpha=a;ctx.lineCap='round';ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=cs*.16;ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo(x+cs*.12,y+cs*.12,mx,my);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=cs*.05;ctx.stroke();
+      if(e>.3)for(let j=0;j<5;j++){const g=j*1.26+i,d=cs*.15+cs*.35*(e-.3);ctx.fillStyle='#ffe9a8';ctx.globalAlpha=a*.9;ctx.beginPath();ctx.arc(x+Math.cos(g)*d,y+Math.sin(g)*d,cs*.025,0,7);ctx.fill();}},i*80);});
+    if(ps.length)sfx('wslash',Math.min(ps.length,4));},
+  /* 盗賊：💰がキラッと光って、お金のバーへ吸い込まれる */
+  thief(ps){ps.slice(0,8).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);cfx(260,(e,cs)=>{const s=cs*(.2+.35*Math.sin(e*Math.PI));ctx.globalAlpha=1-e*.6;ctx.fillStyle='#fff6c8';ctx.translate(x+cs*.2,y-cs*.2);ctx.rotate(e*1.2);ctx.beginPath();for(let j=0;j<8;j++){const rr=j%2?s*.18:s;ctx.lineTo(Math.cos(j*Math.PI/4)*rr,Math.sin(j*Math.PI/4)*rr);}ctx.fill();},i*60);});
+    flyTo(ps,'bGd','🪙',{d0:160,gap:60,lift:1.2});sfx('tcoin',Math.min(ps.length,8));},
+  /* 魔術師：スキルを使うと、盤の中央に魔法陣が回って広がる */
+  mage(){const RU='ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ';cfx(900,(e,cs)=>{const x=cv.width/2,y=cv.height/2,a=e<.15?e/.15:e>.7?1-(e-.7)/.3:1,R=cs*(1.2+.5*e);ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(e*1.6);
+      ctx.strokeStyle='#c9a2ff';ctx.lineWidth=cs*.035;ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.stroke();ctx.beginPath();ctx.arc(0,0,R*.78,0,7);ctx.stroke();
+      ctx.beginPath();for(let j=0;j<=6;j++){const g=j*Math.PI*4/6;ctx.lineTo(Math.cos(g)*R*.78,Math.sin(g)*R*.78);}ctx.stroke();
+      ctx.fillStyle='#e6d4ff';ctx.font=`${cs*.2}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';for(let j=0;j<12;j++){ctx.save();ctx.rotate(j*Math.PI/6);ctx.translate(0,-R*.89);ctx.rotate(Math.PI);ctx.fillText(RU[j],0,0);ctx.restore();}
+      ctx.globalAlpha=a*.22;ctx.fillStyle='#9b6bff';ctx.beginPath();ctx.arc(0,0,R*.78,0,7);ctx.fill();});sfx('mcircle');},
+  /* 僧侶：祈りが届いたアンデッドに、天から光の柱が降りる */
+  cleric(ps){ps.forEach(([r,c],i)=>{const [x,y]=cxy(r,c);cfx(950,(e,cs)=>{const a=e<.2?e/.2:1-(e-.2)/.8,g=ctx.createLinearGradient(0,0,0,y+cs*.4);g.addColorStop(0,'rgba(255,248,210,0)');g.addColorStop(.7,'rgba(255,244,190,.55)');g.addColorStop(1,'rgba(255,255,240,.85)');
+      ctx.globalAlpha=a;ctx.fillStyle=g;const w=cs*(.55-.2*e);ctx.fillRect(x-w/2,0,w,y+cs*.4);ctx.fillStyle='#fffbe0';for(let j=0;j<6;j++){const ph=(e*1.6+j/6)%1;ctx.globalAlpha=a*(1-ph);ctx.beginPath();ctx.arc(x+Math.sin(j*2.1)*cs*.22,y-cs*.6+ph*cs*.9,cs*.03,0,7);ctx.fill();}},i*110);});if(ps.length)sfx('holy');},
+  /* 重騎士：つないだ🛡️から、となりの敵へ盾をゴンと叩きつける */
+  heavy(hits,shields){hits.slice(0,8).forEach(([r,c],i)=>{let src=shields[0],bd=99;for(const p of shields){const d=Math.max(Math.abs(p[0]-r),Math.abs(p[1]-c));if(d<bd){bd=d;src=p;}}const [x0,y0]=cxy(src[0],src[1]),[x,y]=cxy(r,c);
+      cfx(420,(e,cs)=>{const k=e<.4?(e/.4)**2:1,px=x0+(x-x0)*k*.75,py=y0+(y-y0)*k*.75,a=e<.4?1:1-(e-.4)/.6;ctx.globalAlpha=a;ctx.font=`${cs*(.5+.15*Math.min(1,e/.4))}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛡️',px,py);
+        if(e>.4){const q=(e-.4)/.6;ctx.strokeStyle='#8fc8ff';ctx.lineWidth=cs*.07*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.2+.55*q),0,7);ctx.stroke();ctx.lineWidth=cs*.035*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.1+.35*q),0,7);ctx.stroke();}},i*110);
+      setTimeout(()=>sfx('bash'),i*110+170);});},
+  /* ヴァンパイア：倒した敵の血が、HPのバーへ吸われていく */
+  vampire(ps){if(!ps.length)ps=[[2,2]];ps.slice(0,5).forEach(([r,c])=>{const [x,y]=cxy(r,c);cfx(420,(e,cs)=>{ctx.globalAlpha=(1-e)*.5;ctx.fillStyle='#c8142a';ctx.beginPath();ctx.arc(x,y,cs*(.25+.25*e),0,7);ctx.fill();});});
+    flyTo(ps,'bHp','<i class="blood"></i>',{n:4,max:5,gap:110,sw:.35,lift:.6,dur:620,sz:12});sfx('drain');},
+  /* 錬金術師：混ぜると泡がポコポコ立ちのぼり、最後に金色にきらめく */
+  alchemist(ps){ps.slice(0,10).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);for(let j=0;j<3;j++){const ox=Math.sin(i*3+j*1.7),col=j%2?'#7be0a0':'#c49bff';cfx(800,(e,cs)=>{const py=y+cs*.25-e*cs*1.1,s=cs*(.05+.06*Math.sin(e*Math.PI));ctx.globalAlpha=1-e;ctx.strokeStyle=col;ctx.lineWidth=cs*.025;ctx.beginPath();ctx.arc(x+ox*cs*.25+Math.sin(e*8+j)*cs*.06,py,s,0,7);ctx.stroke();ctx.globalAlpha=(1-e)*.25;ctx.fillStyle=col;ctx.fill();},i*50+j*90);}
+      cfx(300,(e,cs)=>{ctx.globalAlpha=1-e;ctx.fillStyle='#ffe58a';ctx.translate(x,y);ctx.rotate(e);const s=cs*.3*(1-e*.5);ctx.beginPath();for(let k=0;k<8;k++){const rr=k%2?s*.2:s;ctx.lineTo(Math.cos(k*Math.PI/4)*rr,Math.sin(k*Math.PI/4)*rr);}ctx.fill();},650+i*35);});sfx('bubble');},
+};
+function vampDrain(k,msgs,ps){if(S.cls!=='vampire'||k<=0)return '';const h=Math.min(k*drainOf(),S.maxHp-S.hp);if(h<=0)return '';S.hp+=h;CLSFX.vampire(ps||[]);const t=`🩸吸血 HP+${h}`;if(msgs)msgs.push(t);return t;}
 function applyClass(s,k){
   s.cls=k;
   if(k==='warrior'){s.maxHp=60;s.hp=60;s.maxArmor=5;}
