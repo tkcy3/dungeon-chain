@@ -1,8 +1,32 @@
-// Dungeon Chain: offline cache. Network first so updates arrive; cache as fallback.
-const C='dchain-v22',FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+// Dungeon Chain: オフライン用の保存（tkcy3.github.io の各ゲーム共通の作り）
+// - ネットを先に見に行き、3秒たってもつながらなければ保存してある分ですぐ始める（電波が弱い場所でも待たせない）
+// - 消すのは自分の古い保存（dchain-…）だけ。同じサイトのほかのゲームの保存には触らない
+// - 書体は一度読み込んだものを保存して、オフラインでも使う
+const P='dchain-',C=P+'v23',RT=P+'rt',WAIT=3000,FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+const SCOPE=new URL(self.registration.scope).pathname;
+const EXT={fixed:/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//,fresh:null};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting();});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim();});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
-  const same=new URL(e.request.url).origin===location.origin;
-  /* no-cache: 毎回サーバーに更新確認（変わっていなければ軽い304）。GitHub Pagesの10分キャッシュで古い版が出るのを防ぐ */
-  e.respondWith(fetch(e.request,same?{cache:'no-cache'}:undefined).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));}return r;}).catch(()=>caches.match(e.request).then(m=>m||caches.match('./index.html'))));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(P)&&k!==C&&k!==RT).map(k=>caches.delete(k)))));self.clients.claim();});
+function keep(cn,req,r){if(r&&(r.ok||(r.type==='opaque'&&/fonts\.googleapis\.com/.test(req.url)))){const cp=r.clone();caches.open(cn).then(c=>c.put(req,cp)).then(()=>cn===RT&&trim());}return r;}
+function trim(){caches.open(RT).then(c=>c.keys().then(ks=>{if(ks.length>30)return Promise.all(ks.slice(0,ks.length-30).map(k=>c.delete(k)));}));}
+function netFirst(req,cn,opt,nav){
+  const mo=nav?{ignoreSearch:true}:undefined;
+  return new Promise(res=>{
+    let done=false;const fin=r=>{if(!done&&r){done=true;res(r);}};
+    const t=setTimeout(()=>caches.match(req,mo).then(fin),WAIT);
+    fetch(req,opt).then(r=>{clearTimeout(t);fin(keep(cn,req,r));})
+      .catch(()=>{clearTimeout(t);caches.match(req,mo).then(m=>fin(m||Response.error()));});
+  });
+}
+function cacheFirst(req){return caches.match(req).then(m=>m||fetch(req).then(r=>keep(RT,req,r)));}
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET')return;
+  const u=new URL(e.request.url);
+  if(u.origin===location.origin){
+    if(!u.pathname.startsWith(SCOPE))return;
+    e.respondWith(netFirst(e.request,C,{cache:'no-cache'},e.request.mode==='navigate'));
+    return;
+  }
+  if(EXT.fixed.test(u.href)){e.respondWith(cacheFirst(e.request));return;}
+  if(EXT.fresh&&EXT.fresh.test(u.href)){e.respondWith(netFirst(e.request,RT,undefined,false));return;}
+});
