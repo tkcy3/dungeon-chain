@@ -60,6 +60,8 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 #preview{width:100%;height:42px;overflow:hidden;font-size:12.5px;white-space:nowrap;text-align:center;background:#1c161f;border-radius:8px;padding:3px 6px;display:flex;flex-direction:column;justify-content:center;line-height:1.35}
 #preview .sub{font-size:11.5px;color:#c9a}
 #wrap{position:relative}
+/* the HUD keeps its natural height; only the board gets smaller on short screens (so the class/kit row is never squashed) */
+#top,#bars,#stats,#preview,#log,#skills{flex-shrink:0}
 .flyfx{position:fixed;left:0;top:0;pointer-events:none;z-index:40;line-height:1}.flyfx .blood{display:block;width:9px;height:11px;background:#d2172d;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 4px rgba(255,40,60,.7)}
 #gcard{position:absolute;inset:0;pointer-events:none;z-index:5}#gcard .gdim,#gcard .gfx{position:absolute;inset:0;opacity:0;transition:opacity .4s}#gcard .gfx{opacity:1;overflow:hidden}
 #gcard .gsp{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%}
@@ -1541,6 +1543,8 @@ function layout(){
   cv.style.width=cv.style.height=size+'px';cv.width=cv.height=Math.round(size*dpr);
 }
 window.addEventListener('resize',()=>{if(inGame)layout();});
+/* re-fit the board whenever a HUD row changes height (e.g. the class/kit row or the tutorial line fills in after the board was sized) */
+try{const ro=new ResizeObserver(()=>{if(inGame)layout();});['top','bars','stats','preview','log','skills'].forEach(id=>ro.observe($(id)));}catch(e){}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function label(txt,x,y,color,size,align){ctx.font=`800 ${size}px system-ui,sans-serif`;ctx.textAlign=align;ctx.lineWidth=size*.28;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(txt,x,y);ctx.fillStyle=color;ctx.fillText(txt,x,y);}
 function frame(t){
@@ -2280,8 +2284,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1};setBgmVol();sav
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.75';
+const VERSION='0.4.76';
 const CHANGELOG=[
+  {v:'0.4.76',d:'2026-11-30',items:['📐 縦が短い画面で、職業・装備の行が盤面の上の案内に隠れていたのを直しました（盤面のほうを小さくして収めます）']},
   {v:'0.4.75',d:'2026-11-30',items:['📲 iPhoneで「ホーム画面に追加」の案内を、開いているブラウザ（Safari・Chromeなど）に合わせて出すようにしました']},
   {v:'0.4.74',d:'2026-11-30',items:['📶 電波がなくても遊べるようにしました（つながりにくい場所でもすぐ始まる・オフライン中のプレイ記録はつながったときに送る）']},
   {v:'0.4.73',d:'2026-11-30',items:['📝 プレイ記録の送信の同意に「ホーム画面に追加して遊んでいるか」を加え、内容を確かめ直していただくようにしました']},
