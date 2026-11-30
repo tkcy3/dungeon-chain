@@ -1384,8 +1384,17 @@ addEventListener('appinstalled',()=>{A2H=null;INST=true;try{localStorage.setItem
 /* 起動時の案内：ブラウザで開いたときは、まずホーム画面への追加をすすめる（URLを忘れないように）。
    アプリとして開けば二度と出ない。「今はブラウザで遊ぶ」はその回だけ閉じる */
 function instOk(){return location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname);}
+function a2hIos(sep,pa){var u=navigator.userAgent,pad=/iPad/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),v=+((u.match(/Version\/(\d+)/)||[])[1]||0),c,n,s='⬆️ 共有',h='➕ ホーム画面に追加';
+  /* iPhoneのボタンの場所はブラウザと表示の設定で変わるので、開いているブラウザに合わせて案内する */
+  if(/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/.test(u)||!/Safari\//.test(u)){c=['🧭 Safariで開く'];n='アプリの中で開いたページは追加できません。⋯ などから Safari か Chrome で開き直してください';}
+  else if(/CriOS/.test(u)){c=[s,h];n='Chromeは、アドレスバーの右の ⬆️ から';}
+  else if(/EdgiOS|FxiOS/.test(u)){c=[s,h];n='ブラウザの ⬆️（共有）から';}
+  else if(pad){c=[s,h];n='Safariの上の ⬆️ から';}
+  else if(v>=26){c=['⋯',s,h];n='Safariの右下の ⋯ から<br>⬆️ が見えていれば、⬆️ からでもOK';}
+  else{c=[s,h];n='Safariの下の ⬆️ から';}
+  return '<div class="a2h"><b>'+c.join('</b>'+sep+'<b>')+'</b></div><p'+pa+'>'+n+'</p>';}
 const instIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const instHow=()=>instIos()?'<div class="a2h"><b>⋯</b><i>›</i><b>⬆️ 共有</b><i>›</i><b>➕ ホーム画面に追加</b></div><p>Safariの右下 ⋯ から</p>'
+const instHow=()=>instIos()?a2hIos('<i>›</i>','')
   :'<div class="a2h"><b>⋮</b><i>›</i><b>📲 ホーム画面に追加</b></div><p>Chromeの右上 ⋮ から</p>';
 function instDone(){if($('instOv').classList.contains('hidden'))return;$('instGo').classList.add('hidden');
   $('instSteps').innerHTML='<div class="a2h"><b>✅ 追加しました</b></div><p>ホーム画面の Dungeon Chain から開いてください</p>';$('instSkip').textContent='このままブラウザで遊ぶ';}
@@ -1399,7 +1408,7 @@ function showAddHome(back){try{localStorage.setItem('dchain_a2h_v1','1');}catch(
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   openModal(`${pgHead('📲 ホーム画面に追加',back?'設定':'✕ 閉じる')}
     <div class="a2g"><div><span>📱</span>全画面</div><div><span>⚡</span>すぐ起動</div><div><span>🏰</span>アイコン</div></div>
-    ${INST&&!ios?'<div class="a2h"><b>✅ インストール済み</b></div><p style="text-align:center;font-size:14px;color:#b9adc0;line-height:1.7">アプリ一覧から開けます<br>入れ直すときは、アプリ一覧の<br>Dungeon Chain を長押し › アンインストール</p>':ios?'<div class="a2h"><b>⋯</b><i>›</i><b>⬆️ 共有</b><i>›</i><b>➕ ホーム画面に追加</b></div><p style="text-align:center;font-size:13px;color:#8f8396">Safariの右下 ⋯ から</p>'
+    ${INST&&!ios?'<div class="a2h"><b>✅ インストール済み</b></div><p style="text-align:center;font-size:14px;color:#b9adc0;line-height:1.7">アプリ一覧から開けます<br>入れ直すときは、アプリ一覧の<br>Dungeon Chain を長押し › アンインストール</p>':ios?a2hIos('<i>›</i>',' style="text-align:center;font-size:13px;color:#8f8396"')
          :'<div class="a2h"><b>⋮</b><i>›</i><b>📲 ホーム画面に追加</b></div><p style="text-align:center;font-size:13px;color:#8f8396">Chromeの ⋮ から</p>'}`);
   $('pgBack').onclick=back||closeModal;}
 $('a2hGo').onclick=()=>showAddHome();$('a2hX').onclick=()=>{try{localStorage.setItem('dchain_a2h_v1','1');}catch(e){}refreshHomeBtn();};
@@ -2271,8 +2280,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1};setBgmVol();sav
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.74';
+const VERSION='0.4.75';
 const CHANGELOG=[
+  {v:'0.4.75',d:'2026-11-30',items:['📲 iPhoneで「ホーム画面に追加」の案内を、開いているブラウザ（Safari・Chromeなど）に合わせて出すようにしました']},
   {v:'0.4.74',d:'2026-11-30',items:['📶 電波がなくても遊べるようにしました（つながりにくい場所でもすぐ始まる・オフライン中のプレイ記録はつながったときに送る）']},
   {v:'0.4.73',d:'2026-11-30',items:['📝 プレイ記録の送信の同意に「ホーム画面に追加して遊んでいるか」を加え、内容を確かめ直していただくようにしました']},
   {v:'0.4.72',d:'2026-11-29',items:['📝 プレイ記録の送信の同意に、新しいゲーム「PHOTON」の内容を加えました']},
