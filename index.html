@@ -1167,14 +1167,19 @@ function showHelp(back){const M=[[3,1],[4,1.2],[5,1.4],[7,1.8],[10,2.6],[14,4.1]
 function showMenu(){
   if(TUT){openModal(`${pgHead('🎓 チュートリアル','✕ 閉じる','u4')}<button class="prow" id="u1"><span class="ri">⏭️</span><span class="rt">${TUT.fromNew?'飛ばして冒険へ':'チュートリアルを終わる'}</span></button><button class="prow" id="u2"><span class="ri">❓</span><span class="rt">遊び方</span></button><button class="prow" id="u3"><span class="ri">🏠</span><span class="rt">タイトルへ</span></button>`);
     $('u1').onclick=tutSkip;$('u2').onclick=()=>showHelp(showMenu);$('u3').onclick=()=>{closeModal();endTutorial();showTitle();};$('u4').onclick=closeModal;return;}
+  /* LAPIS・PHOTONと同じ並び: 2列のタイル → 横長の「タイトルへ」 → あきらめる → いちばん下に閉じる */
   const rec=!firstRun();
-  openModal(`${pgHead('☰ メニュー','✕ 閉じる','m5')}<div class="tgrid" style="--c:${rec?2:3}">
+  openModal(`<h2 style="text-align:center;margin:2px 0 14px">☰ メニュー</h2><div class="tgrid" style="--c:2">
     <button class="tile big" id="m1"><span class="ti">❓</span><small>遊び方</small></button>
     <button class="tile big" id="m8"><span class="ti">⚙️</span><small>設定</small></button>
-    <button class="tile big" id="m3"><span class="ti">🏠</span><small>タイトルへ</small></button>
-    ${rec?'<button class="tile big" id="m7"><span class="ti">📜</span><small>記録</small></button>':''}</div>
-    <button class="prow danger" id="m4" style="margin-top:22px"><span class="ri">🏳️</span><span class="rt">あきらめる</span></button>`);
-  $('m1').onclick=()=>showHelp(showMenu);if(rec)$('m7').onclick=()=>showRecords(showMenu);$('m8').onclick=()=>showSettings(showMenu);
+    ${rec?`<button class="tile big" id="m6"><span class="ti">📖</span><small>図鑑</small></button>
+    <button class="tile big" id="m2"><span class="ti">🏆</span><small>実績</small></button>
+    <button class="tile" id="m7" style="grid-column:span 2;flex-direction:row;min-height:54px;gap:10px"><span class="ti" style="font-size:22px">📜</span>記録</button>`:''}
+    <button class="tile" id="m3" style="grid-column:span 2;flex-direction:row;min-height:54px;gap:10px"><span class="ti" style="font-size:22px">🏠</span>タイトルへ</button></div>
+    <button class="prow danger" id="m4" style="margin-top:18px;justify-content:center"><span class="ri">🏳️</span><span class="rt" style="flex:none">あきらめる</span></button>
+    <button class="prow" id="m5" style="justify-content:center"><span class="rt" style="flex:none">✕ 閉じる</span></button>`);
+  $('m1').onclick=()=>showHelp(showMenu);$('m8').onclick=()=>showSettings(showMenu);
+  if(rec){$('m6').onclick=()=>showBestiary(showMenu,'メニュー');$('m2').onclick=()=>showAchievements(showMenu,'メニュー');$('m7').onclick=()=>showRecords(showMenu);}
   $('m3').onclick=()=>{shareProgress();saveGame();closeModal();showTitle();};
   $('m4').onclick=()=>{openModal(`<div class="big" style="text-align:center">🏳️</div><h2>あきらめる？</h2><p style="text-align:center">この冒険のセーブは消えます。</p><button class="opt" id="n" style="text-align:center">続ける</button><button class="opt" id="y" style="text-align:center;border-color:#8a3a3a;color:#ffc4c4">あきらめる</button>`);
     $('y').onclick=()=>{closeModal();GIVEUP=true;gameOver();};$('n').onclick=showMenu;};
@@ -2392,8 +2397,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.83';
+const VERSION='0.4.84';
 const CHANGELOG=[
+  {v:'0.4.84',d:'2026-12-07',items:['☰ 冒険中のメニューの並びを、LAPIS・PHOTONとそろえました（遊び方・設定・図鑑・実績のタイル → 記録・タイトルへ → あきらめる → いちばん下に閉じる）。図鑑と実績も、ここから直接開けます']},
   {v:'0.4.83',d:'2026-12-06',items:['🪨鉄の皮膚で減らせるダメージが、防御の横に出るようにしました','隠し職業をすべて集めたあとは、元凶を倒したときの集まり具合の表示を出さないようにしました']},
   {v:'0.4.82',d:'2026-12-06',items:['🎵 タイトル画面にもBGMを流すようにしました（ほかのゲームとそろえました）。しゃろう風はビートを抜いた静かな形、元の曲を選んでいるときは元の曲がそのまま流れます']},
   {v:'0.4.81',d:'2026-12-06',items:['🎵 メニュー（設定）ボタンのすぐ左に♪ボタンを置きました。1回押すとBGMだけ消え、もう1回で元の音量に戻ります（ポッドキャストなどを聞きながら遊ぶときに）']},
