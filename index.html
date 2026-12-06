@@ -1315,7 +1315,7 @@ function titleAnim(){if(tAnimOn)return;tAnimOn=true;const bd=$('tBoard'),sv=$('t
         setTimeout(()=>{P.forEach(([r,c])=>{set(r,c,tRand());cells[r*N+c].classList.remove('gone');});setTimeout(cycle,700);},380);},650);},230);}
   setTimeout(cycle,900);}
 function showTitle(){setTimeout(titleAnim,50);checkUnlocks();clearTimeout(pendTimer);hideTip();endTutorial();inGame=false;bgmStop();closeModal();refreshTitle();$('title').classList.remove('hidden');}
-function startGame(){inGame=true;if(!TUT){const h=new Date().getHours();if(h<4)setTimeout(()=>unlock('s_night'),1500);}if(!TUT&&S&&S.turn===0)setTimeout(()=>{if(inGame&&!TUT&&S.turn===0)showBanner('B1F',zoneAt(1).name,'目指すは地下100F。元凶は、その奥に。');},1300);ensureAudio();if(AU.on.bgm)bgmStart();$('title').classList.add('hidden');chain=[];$('log').textContent='';layout();updateAll();showNextPending();}
+function startGame(){inGame=true;if(!TUT){const h=new Date().getHours();if(h<4)setTimeout(()=>unlock('s_night'),1500);}if(!TUT&&S&&S.turn===0)setTimeout(()=>{if(inGame&&!TUT&&S.turn===0)showBanner('B1F・第1章',zoneAt(1).name,'目指すは地下100F。元凶は、その奥に。');},1300);ensureAudio();if(AU.on.bgm)bgmStart();$('title').classList.add('hidden');chain=[];$('log').textContent='';layout();updateAll();showNextPending();}
 function gameOver(){
   if(GIVEUP&&S.turn===0)unlock('s_coward');if(!GIVEUP&&floorOf()===100)unlock('s_almost');achState();
   recordRun();const nc=unlockBase();S._newCls=nc;achRunEnd();achSave();const isNew=recordBest();deleteSave();inGame=false;bgmStop();sfx('over');
@@ -1323,7 +1323,7 @@ function gameOver(){
 }
 function showGameOver(isNew){
   openModal(`<div class="big" style="text-align:center">💀</div><h2>力尽きた…</h2>
-  <p style="text-align:center;font-size:15px"><span style="color:#a99fae;font-size:13px">${NM()}（${(CLASSES[S.cls]||CLASSES.warrior).n}）${S.curse?`・呪いLv${S.curse}`:''}</span><br>B${floorOf()}F「${floorOf()%20===0?bossFloorName(floorOf()):zoneAt(floorOf()).name}」で倒れた<br>${S.turn}ターン ／ 撃破${S.kills} ／ Lv${S.level} ／ 最長${S.maxChain||0}チェーン</p>
+  <p style="text-align:center;font-size:15px"><span style="color:#a99fae;font-size:13px">${NM()}（${(CLASSES[S.cls]||CLASSES.warrior).n}）${S.curse?`・呪いLv${S.curse}`:''}</span><br>B${floorOf()}F「${placeOf(floorOf())}」で倒れた<br>${S.turn}ターン ／ 撃破${S.kills} ／ Lv${S.level} ／ 最長${S.maxChain||0}チェーン</p>
   <p style="text-align:center">${isNew?'🏆 最深記録を更新！':`最深記録：B${best.floor||1}F`}</p>${S._newCls?`<div class="rwd">🆕 ${S._newCls.map(k=>CLASSES[k].ic).join(' ')}<br><small>${S._newCls.map(k=>CLASSES[k].n).join('・')}が 仲間になった</small></div>`:''}${heldAchHtml()}
   <button class="opt" id="g1" style="text-align:center">もう一度</button><button class="opt" id="g2" style="text-align:center">🏠 タイトルへ</button>
   <button class="opt" id="g3" style="text-align:center;font-size:13px">📝 この結果をメモ用にコピー</button>`);copyBtn('g3',runReportText);
@@ -2008,13 +2008,10 @@ function drawSkillFx(now,cs){
 /* ---------- depth: floors, zones, bosses, the world's root of evil ---------- */
 const ZONES=[
   {f:1,name:'忘れられた地下墓地',desc:'かつて祈りの場だった墓地。骸骨とコウモリがさまよう。',tint:'#1a141c',tr:0,bpm:70},
-  {f:6,minor:1,name:'腐臭の回廊',desc:'死者が起き上がり、火薬の匂いが漂う。',tint:'#131a15',tr:-2,bpm:72},
-  {f:12,minor:1,name:'蜘蛛の巣窟',desc:'毒グモが巣を張り、亡霊が壁をすり抜けていく。',tint:'#1a1523',tr:1,bpm:73},
-  {f:21,name:'石像の迷宮',desc:'動く石像が通路をふさぐ、古代の迷宮。',tint:'#19191d',tr:-3,bpm:75},
-  {f:26,minor:1,name:'呪術師の祭壇',desc:'呪いの声が、魔物たちを見えない盾で守っている。',tint:'#21131a',tr:2,bpm:76},
-  {f:41,name:'竜骨の谷',desc:'巨大な骨が転がる谷。焼けた岩がまだ熱い。',tint:'#231610',tr:-1,bpm:78},
-  {f:61,name:'血塗られた城',desc:'地の底に築かれた、吸血鬼の居城。',tint:'#220e14',tr:3,bpm:80},
-  {f:81,name:'深淵の神殿',desc:'水没した神殿。世界の元凶の気配がすぐそこにある。',tint:'#0e1724',tr:-4,bpm:84}
+  {f:21,name:'竜骨の谷',desc:'巨大な骨が転がる谷。焼けた岩がまだ熱い。',tint:'#231610',tr:-1,bpm:74},
+  {f:41,name:'血塗られた城',desc:'地の底に築かれた、吸血鬼の居城。',tint:'#220e14',tr:3,bpm:77},
+  {f:61,name:'深淵の神殿',desc:'水没した神殿。冷たい水の奥で、何かがうごめく。',tint:'#0e1724',tr:-4,bpm:80},
+  {f:81,name:'世界の底',desc:'光も音も届かない場所。元凶の気配がすぐそこにある。',tint:'#100c18',tr:-2,bpm:84}
 ];
 const DEEP=['奈落の回廊','虚無の書庫','星喰いの洞','終わりなき螺旋','時の澱'];
 const DEEP_D=['どこまでも続く、光の届かない回廊。','誰も読まない書物が、音もなく朽ちていく。','星の光さえ呑みこむ、黒い洞窟。','降りても降りても、同じ景色が続く。','時が止まり、すべてがよどんだ場所。'];
@@ -2022,8 +2019,11 @@ function zoneAt(F){
   if(F>100){const i=Math.floor((F-101)/20);return {f:101+i*20,name:DEEP[i%DEEP.length],desc:DEEP_D[i%DEEP.length],tint:['#120f1e','#0f1a1a','#1e0f1a','#1a1a0f','#101010'][i%5],tr:[0,-5,2,-3,4][i%5],bpm:82+Math.min(16,i*2)};}
   let z=ZONES[0];for(const x of ZONES)if(F>=x.f)z=x;return z;
 }
-const BOSS_FLOOR={20:'オーガの玉座',40:'竜の寝床',60:'吸血鬼の城門',80:'海底神殿の奥',100:'世界の底'};
+const BOSS_FLOOR={20:'オーガの玉座',40:'竜の寝床',60:'吸血鬼の城門',80:'海底神殿の奥',100:'元凶の座'};
 function bossKindAt(F){const n=Math.max(1,Math.round(F/20));return n%5===0?'abyss':['ogre','dragon','vampire','kraken'][(n-1)%5];}
+const placeOf=f=>f%20===0?bossFloorName(f):`第${chapOf(f)}章 ${zoneAt(f).name}`;
+const chapOf=F=>Math.ceil(Math.max(1,F)/20);
+function chapBanner(F){const z=zoneAt(F),k=bossKindAt(z.f+19);showBanner(`B${F}F・第${chapOf(F)}章`,z.name,k==='abyss'?'奥で、世界の元凶が待つ。':`奥に ${EK[k].icon} ${EK[k].name}が眠る。`);}
 function bossFloorName(F){return F<=100?BOSS_FLOOR[F]:`${zoneAt(F-1).name}の主の間`;}
 const ROSTER=[[2,'bat'],[6,'zombie'],[8,'bomb'],[12,'spider'],[16,'ghost'],[21,'golem'],[26,'shaman']];
 const floorOf=()=>(S&&S.floor)||1;
@@ -2040,7 +2040,7 @@ function advanceFloor(msgs){
     showBanner(`B${F}F`,bossFloorName(F),k==='abyss'?'世界の元凶が、目を覚ました。':`${EK[k].icon} ${EK[k].name}が待ち構えている。倒すまで先へは進めない。`,'#ff8a7a');
     msgs.push(`B${F}F ${bossFloorName(F)}`);sfx('boss');return;}
   const z=zoneAt(F);
-  if(z.f===F&&F>100){showBanner(`B${F}F`,z.name,z.desc);msgs.push(`B${F}F「${z.name}」へ`);sfx('descend');}
+  if(z.f===F&&F>1){chapBanner(F);msgs.push(`第${chapOf(F)}章「${z.name}」へ`);sfx('descend');}
 }
 function checkBoss(msgs){
   if(!S.bossUp||bossAlive()||S.bossFlag)return;
@@ -2087,7 +2087,7 @@ function drawBanner(now,cs){
 }
 function floorTip(){
   const F=floorOf(),z=zoneAt(F),boss=S.bossFlag||bossAlive();
-  return tipHead('🕳️',`B${F}F ${F%20===0?bossFloorName(F):z.name}`)+
+  return tipHead('🕳️',`B${F}F ${placeOf(F)}`)+
     `${z.desc}<br>ターン ${S.turn}<br>`+(boss?'<span style="color:#ff9a9a">ボスを倒すまで 下へ進めない</span>':`次の階まで あと${2-(S.fprog||0)}ターン`)+
     `<br>${F<100?`目標：B100Fの世界の元凶（あと${100-F}階）`:'終わりなき深層'}`;
 }
@@ -2284,8 +2284,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1};setBgmVol();sav
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.77';
+const VERSION='0.4.78';
 const CHANGELOG=[
+  {v:'0.4.78',d:'2026-12-06',items:['ダンジョンを20階ごとの「章」にまとめました。章が変わると、その章の名前が短く出ます','戦績の「倒れた階」を章ごとに並べました']},
   {v:'0.4.77',d:'2026-12-06',items:['🏰重騎士の盾が、敵に当たるのと同時に見えるようにしました','階に着いたときの表示を短くしました','戦績の「倒れた場所」を「倒れた階」にして、10階ごとに浅い順で並べました']},
   {v:'0.4.76',d:'2026-11-30',items:['📐 縦が短い画面で、職業・装備の行が盤面の上の案内に隠れていたのを直しました（盤面のほうを小さくして収めます）']},
   {v:'0.4.75',d:'2026-11-30',items:['📲 iPhoneで「ホーム画面に追加」の案内を、開いているブラウザ（Safari・Chromeなど）に合わせて出すようにしました']},
@@ -2747,7 +2748,7 @@ const VC={c1:'#3987e5',c2:'#d95926',c3:'#199e70',c4:'#c98500',grid:'#3a3238',ink
 const CLS_COL={warrior:VC.c1,thief:VC.c2,mage:VC.c3,cleric:VC.c4,vampire:'#d55181',zombie:'#0ca30c',hunter:'#9085e9',dragoon:'#9085e9',gambler:'#9085e9',knight:'#9085e9',alchemist:'#9085e9',heavy:'#c9a24a'};
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const fmtD=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()}`;};
-const placeOf=f=>f%20===0?bossFloorName(f):zoneAt(f).name;
+
 /* rounded-top bar anchored to the baseline */
 function barPath(x,y,w,h,r){if(h<=0)return '';r=Math.min(r,w/2,h);return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`;}
 function hbarPath(x,y,w,h,r){if(w<=0)return '';r=Math.min(r,h/2,w);return `M${x},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h-r}Q${x+w},${y+h} ${x+w-r},${y+h}H${x}Z`;}
@@ -2787,10 +2788,10 @@ function showStats(back,bl){
   const clsRows=ks.map(k=>{const c=CLASSES[k],rr=runs.filter(r=>r.c===k),ok=classOk(k);
     return {label:`${c.ic} ${c.n}`,v:rr.length,col:CLS_COL[k],txt:!ok?'🔒':rr.length?`${rr.length}回・B${Math.max(...rr.map(r=>r.f))}F${rr.some(r=>r.cl)?'・👑'+rr.filter(r=>r.cl).length:''}`:'—'};});
   const monRows=BEAST_ORDER.filter(k=>UNL.kills[k]).map(k=>({label:`${EK[k].icon} ${EK[k].name}`,v:UNL.kills[k]})).sort((a,b)=>b.v-a.v);
-  /* 倒れた階を10階ごとにまとめ、浅い順に並べる（B101F以降はひとまとめ） */
-  const dB=runs.filter(r=>!r.e&&!(r.cl&&r.f<=100)).map(r=>r.f>100?10:Math.floor((r.f-1)/10)),dCnt=Array(11).fill(0);dB.forEach(b=>dCnt[b]++);
+  /* 倒れた階を章（20階）ごとにまとめ、浅い順に並べる（B101F以降はひとまとめ） */
+  const dB=runs.filter(r=>!r.e&&!(r.cl&&r.f<=100)).map(r=>Math.min(5,chapOf(r.f)-1)),dCnt=Array(6).fill(0);dB.forEach(b=>dCnt[b]++);
   const dMax=dB.length?Math.max(...dB):-1;
-  const deathRows=dCnt.slice(0,dMax+1).map((v,b)=>({label:b===10?'B101F〜':`B${b*10+1}〜${b*10+10}F`,v,col:VC.c2}));
+  const deathRows=dCnt.slice(0,dMax+1).map((v,b)=>({label:b===5?'B101F〜':`${b+1}章 B${b*20+1}〜${b*20+20}`,v,col:VC.c2}));
   openModal(`${pgHead('📊 戦績',bl)}<p style="text-align:center;margin:0 0 4px;color:#d9cfc2;font-size:14.5px">👤 ${esc(getName())}</p>
     <div class="vz-tiles">${tile('冒険',games+'<span>回</span>')}${tile('👑 クリア',clears+'<span>回</span>')}${tile('最深',bf?`B${bf}F`:'-')}
       ${tile('撃破',kills+'<span>体</span>')}${tile('🔗 最長',chainMax+'<span>連</span>')}
