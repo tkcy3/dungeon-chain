@@ -2,7 +2,7 @@
 // - ネットを先に見に行き、3秒たってもつながらなければ保存してある分ですぐ始める（電波が弱い場所でも待たせない）
 // - 消すのは自分の古い保存（dchain-…）だけ。同じサイトのほかのゲームの保存には触らない
 // - 書体は一度読み込んだものを保存して、オフラインでも使う
-const P='dchain-',C=P+'v28',RT=P+'rt',WAIT=3000,FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+const P='dchain-',C=P+'v29',RT=P+'rt',WAIT=3000,FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 const SCOPE=new URL(self.registration.scope).pathname;
 const EXT={fixed:/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//,fresh:null};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting();});

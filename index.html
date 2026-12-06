@@ -277,7 +277,7 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 .a2g{display:flex;justify-content:center;gap:26px;margin:18px 0 6px;font-size:13px;color:#c9bfcf;text-align:center}.a2g span{display:block;font-size:30px}
 #cloud{font-size:12.5px;color:#8f8396;margin-top:14px}
 #ver{font-size:12.5px;color:#7f7682;margin-top:6px;background:none;border:0;padding:4px 8px;font-family:inherit}#ver.new{color:#e8b33a}
-.chg h3{font-size:14px;margin:12px 0 4px;color:#f0d9a8}.chg h3 small{color:#8f8396;font-weight:400;margin-left:6px}.chg ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:#d9d0dc}
+.chg h3{font-size:16px;margin:12px 0 4px;color:#f0d9a8}.chg h3 small{color:#8f8396;font-weight:400;margin-left:6px}.chg ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:#d9d0dc}
 .big{font-size:44px}
 #tip{position:fixed;z-index:20;max-width:290px;background:#2b2131;border:1px solid #7a6488;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.6;color:#eee;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.6)}
 #tip .th{font-weight:700;font-size:16px;margin-bottom:4px}#tip small{color:#b9a9bd;font-size:13px}
@@ -2513,9 +2513,10 @@ function verUnseen(){let v=null;try{v=localStorage.getItem(LS_VER);}catch(e){}
   if(v===VERSION)return false;if(!v&&!((ACH&&ACH.st&&ACH.st.games)||0)){try{localStorage.setItem(LS_VER,VERSION);}catch(e){}return false;}return true;}
 function refreshVer(){const b=$('ver');if(!b)return;const n=verUnseen();b.textContent=`v${VERSION}`+(n?' ・ 更新内容を見る':'');b.classList.toggle('new',n);}
 function showChangelog(back){try{localStorage.setItem(LS_VER,VERSION);}catch(e){}refreshVer();
-  const top=CHANGELOG[0],D=chgByDay().map(g=>({...g,items:g.items.filter(x=>!top.items.includes(x))})).filter(g=>g.items.length),day=g=>`<ul>${g.items.map(x=>`<li>${x}</li>`).join('')}</ul>`,dt=g=>g.d.slice(5).replace('-','/');
+  /* 6本共通の見せ方: 日付ごとにまとめ、いちばん新しい日はぜんぶ開いて、それより前の日はたたむ */
+  const D=chgByDay(),top=D[0],day=g=>`<ul>${g.items.map(x=>`<li>${x}</li>`).join('')}</ul>`,dt=g=>g.d.slice(5).replace('-','/');
   openModal(`${pgHead('📋 更新内容','設定','chgB')}<p style="text-align:center;margin:0 0 6px"><span class="chip">v${VERSION}</span></p><div class="chg">
-    <h3>✨ ${dt(top)}</h3>${day(top)}${D.map(g=>`<details><summary>${dt(g)}</summary>${day(g)}</details>`).join('')}</div>`);
+    <h3>✨ ${dt(top)}</h3>${day(top)}${D.slice(1).map(g=>`<details><summary>${dt(g)}</summary>${day(g)}</details>`).join('')}</div>`);
   $('chgB').onclick=()=>{if(back)back();else closeModal();};}
 function showSettings(back,msg){
   if(back!==undefined)settingsBack=back;
