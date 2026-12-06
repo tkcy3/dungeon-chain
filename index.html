@@ -2513,10 +2513,10 @@ function verUnseen(){let v=null;try{v=localStorage.getItem(LS_VER);}catch(e){}
   if(v===VERSION)return false;if(!v&&!((ACH&&ACH.st&&ACH.st.games)||0)){try{localStorage.setItem(LS_VER,VERSION);}catch(e){}return false;}return true;}
 function refreshVer(){const b=$('ver');if(!b)return;const n=verUnseen();b.textContent=`v${VERSION}`+(n?' ・ 更新内容を見る':'');b.classList.toggle('new',n);}
 function showChangelog(back){try{localStorage.setItem(LS_VER,VERSION);}catch(e){}refreshVer();
-  /* 6本共通の見せ方: 日付ごとにまとめ、いちばん新しい日はぜんぶ開いて、それより前の日はたたむ */
-  const D=chgByDay(),top=D[0],day=g=>`<ul>${g.items.map(x=>`<li>${x}</li>`).join('')}</ul>`,dt=g=>g.d.slice(5).replace('-','/');
+  /* 6本＋ポータル共通の見せ方: いちばん新しい更新だけ開いて見せ、それより前(同じ日のほかの更新も)は日付ごとにたたむ */
+  const top=CHANGELOG[0],D=chgByDay().map(g=>({...g,items:g.items.filter(x=>!top.items.includes(x))})).filter(g=>g.items.length),day=g=>`<ul>${g.items.map(x=>`<li>${x}</li>`).join('')}</ul>`,dt=g=>g.d.slice(5).replace('-','/');
   openModal(`${pgHead('📋 更新内容','設定','chgB')}<p style="text-align:center;margin:0 0 6px"><span class="chip">v${VERSION}</span></p><div class="chg">
-    <h3>✨ ${dt(top)}</h3>${day(top)}${D.slice(1).map(g=>`<details><summary>${dt(g)}</summary>${day(g)}</details>`).join('')}</div>`);
+    <h3>✨ ${dt(top)}</h3>${day(top)}${D.map(g=>`<details><summary>${dt(g)}</summary>${day(g)}</details>`).join('')}</div>`);
   $('chgB').onclick=()=>{if(back)back();else closeModal();};}
 function showSettings(back,msg){
   if(back!==undefined)settingsBack=back;
