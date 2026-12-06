@@ -2028,7 +2028,7 @@ function bossFloorName(F){return F<=100?BOSS_FLOOR[F]:`${zoneAt(F-1).name}の主
 const ROSTER=[[2,'bat'],[6,'zombie'],[8,'bomb'],[12,'spider'],[16,'ghost'],[21,'golem'],[26,'shaman']];
 const floorOf=()=>(S&&S.floor)||1;
 function bossAlive(){if(!S)return false;for(const row of S.board)for(const e of row)if(isEnemy(e)&&e.boss)return true;return false;}
-let BANNER=null;const BANNER_MS=3800;
+let BANNER=null;const BANNER_MS=2300;
 function showBanner(top,main,sub,col){BANNER={top,main,sub,col:col||'#ffe08a',t0:performance.now()};}
 function bannerLeft(){return BANNER?Math.max(0,BANNER_MS-(performance.now()-BANNER.t0)):0;}
 function flashFloor(){const e=$('tTurn');e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
@@ -2284,8 +2284,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1};setBgmVol();sav
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.76';
+const VERSION='0.4.77';
 const CHANGELOG=[
+  {v:'0.4.77',d:'2026-12-06',items:['🏰重騎士の盾が、敵に当たるのと同時に見えるようにしました','階に着いたときの表示を短くしました','戦績の「倒れた場所」を「倒れた階」にして、10階ごとに浅い順で並べました']},
   {v:'0.4.76',d:'2026-11-30',items:['📐 縦が短い画面で、職業・装備の行が盤面の上の案内に隠れていたのを直しました（盤面のほうを小さくして収めます）']},
   {v:'0.4.75',d:'2026-11-30',items:['📲 iPhoneで「ホーム画面に追加」の案内を、開いているブラウザ（Safari・Chromeなど）に合わせて出すようにしました']},
   {v:'0.4.74',d:'2026-11-30',items:['📶 電波がなくても遊べるようにしました（つながりにくい場所でもすぐ始まる・オフライン中のプレイ記録はつながったときに送る）']},
@@ -2582,8 +2583,8 @@ const CLSFX={
       ctx.globalAlpha=a;ctx.fillStyle=g;const w=cs*(.55-.2*e);ctx.fillRect(x-w/2,0,w,y+cs*.4);ctx.fillStyle='#fffbe0';for(let j=0;j<6;j++){const ph=(e*1.6+j/6)%1;ctx.globalAlpha=a*(1-ph);ctx.beginPath();ctx.arc(x+Math.sin(j*2.1)*cs*.22,y-cs*.6+ph*cs*.9,cs*.03,0,7);ctx.fill();}},i*110);});if(ps.length)sfx('holy');},
   /* 重騎士：つないだ🛡️から、となりの敵へ盾をゴンと叩きつける */
   heavy(hits,shields){hits.slice(0,8).forEach(([r,c],i)=>{let src=shields[0],bd=99;for(const p of shields){const d=Math.max(Math.abs(p[0]-r),Math.abs(p[1]-c));if(d<bd){bd=d;src=p;}}const [x0,y0]=cxy(src[0],src[1]),[x,y]=cxy(r,c);
-      cfx(420,(e,cs)=>{const k=e<.4?(e/.4)**2:1,px=x0+(x-x0)*k*.75,py=y0+(y-y0)*k*.75,a=e<.4?1:1-(e-.4)/.6;ctx.globalAlpha=a;ctx.font=`${cs*(.5+.15*Math.min(1,e/.4))}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛡️',px,py);
-        if(e>.4){const q=(e-.4)/.6;ctx.strokeStyle='#8fc8ff';ctx.lineWidth=cs*.07*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.2+.55*q),0,7);ctx.stroke();ctx.lineWidth=cs*.035*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.1+.35*q),0,7);ctx.stroke();}},i*110);
+      cfx(300,(e,cs)=>{const k=e<.15?(e/.15)**2:1,px=x0+(x-x0)*k*.75,py=y0+(y-y0)*k*.75,a=e<.15?1:1-(e-.15)/.85;ctx.globalAlpha=a;ctx.font=`${cs*(.5+.15*Math.min(1,e/.15))}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛡️',px,py);
+        if(e>.15){const q=(e-.15)/.85;ctx.strokeStyle='#8fc8ff';ctx.lineWidth=cs*.07*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.2+.55*q),0,7);ctx.stroke();ctx.lineWidth=cs*.035*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.1+.35*q),0,7);ctx.stroke();}},i*20);
       setTimeout(()=>sfx('bash'),i*110+170);});},
   /* ヴァンパイア：倒した敵の血が、HPのバーへ吸われていく */
   vampire(ps){if(!ps.length)ps=[[2,2]];ps.slice(0,5).forEach(([r,c])=>{const [x,y]=cxy(r,c);cfx(420,(e,cs)=>{ctx.globalAlpha=(1-e)*.5;ctx.fillStyle='#c8142a';ctx.beginPath();ctx.arc(x,y,cs*(.25+.25*e),0,7);ctx.fill();});});
@@ -2786,8 +2787,10 @@ function showStats(back,bl){
   const clsRows=ks.map(k=>{const c=CLASSES[k],rr=runs.filter(r=>r.c===k),ok=classOk(k);
     return {label:`${c.ic} ${c.n}`,v:rr.length,col:CLS_COL[k],txt:!ok?'🔒':rr.length?`${rr.length}回・B${Math.max(...rr.map(r=>r.f))}F${rr.some(r=>r.cl)?'・👑'+rr.filter(r=>r.cl).length:''}`:'—'};});
   const monRows=BEAST_ORDER.filter(k=>UNL.kills[k]).map(k=>({label:`${EK[k].icon} ${EK[k].name}`,v:UNL.kills[k]})).sort((a,b)=>b.v-a.v);
-  const deathMap={};runs.filter(r=>!r.e&&!(r.cl&&r.f<=100)).forEach(r=>{const p=placeOf(r.f);deathMap[p]=(deathMap[p]||0)+1;});
-  const deathRows=Object.entries(deathMap).map(([p,v])=>({label:p,v,col:VC.c2})).sort((a,b)=>b.v-a.v).slice(0,8);
+  /* 倒れた階を10階ごとにまとめ、浅い順に並べる（B101F以降はひとまとめ） */
+  const dB=runs.filter(r=>!r.e&&!(r.cl&&r.f<=100)).map(r=>r.f>100?10:Math.floor((r.f-1)/10)),dCnt=Array(11).fill(0);dB.forEach(b=>dCnt[b]++);
+  const dMax=dB.length?Math.max(...dB):-1;
+  const deathRows=dCnt.slice(0,dMax+1).map((v,b)=>({label:b===10?'B101F〜':`B${b*10+1}〜${b*10+10}F`,v,col:VC.c2}));
   openModal(`${pgHead('📊 戦績',bl)}<p style="text-align:center;margin:0 0 4px;color:#d9cfc2;font-size:14.5px">👤 ${esc(getName())}</p>
     <div class="vz-tiles">${tile('冒険',games+'<span>回</span>')}${tile('👑 クリア',clears+'<span>回</span>')}${tile('最深',bf?`B${bf}F`:'-')}
       ${tile('撃破',kills+'<span>体</span>')}${tile('🔗 最長',chainMax+'<span>連</span>')}
@@ -2795,7 +2798,7 @@ function showStats(back,bl){
     <h3 class="vz-h">📈 到達階層</h3>${chartFloors()}
     <h3 class="vz-h">🧑‍🤝‍🧑 職業</h3>${chartRows(clsRows,'回',118)}
     <h3 class="vz-h">⚔️ 倒した魔物</h3>${chartRows(monRows,'体')}
-    <h3 class="vz-h">🪦 倒れた場所</h3>${chartRows(deathRows,'回')}
+    <h3 class="vz-h">🪦 倒れた階</h3>${chartRows(deathRows,'回')}
     <button class="opt" id="vzRep" style="text-align:center">📝 戦績をコピー</button>`);
   const R=RUNS.slice(-30),fl=$('vzFloors');
   if(fl)fl.querySelectorAll('rect[data-run]').forEach(el=>el.onclick=()=>{const r=R[+el.dataset.run],c=CLASSES[r.c]||CLASSES.warrior;
