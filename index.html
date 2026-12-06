@@ -162,7 +162,8 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 .prow .ri{font-size:24px;width:30px;text-align:center}.prow .rt{flex:1}.prow .rs{font-size:13px;color:#b9adc0}.prow.danger{border-color:#8a3a3a;color:#ffc4c4}.prow:active{background:#3a2f42}
 .srow{display:flex;align-items:center;gap:10px;width:100%;background:#2a2230;border:1px solid #4a3d52;border-radius:12px;padding:8px 10px 8px 12px;margin:0 0 8px;color:#ece4d8;font-size:16px;min-height:56px}
 .srow .ri{font-size:24px;width:30px;text-align:center}.srow .rt{flex:1;line-height:1.3}.srow .lk{display:block;background:none;border:0;padding:4px 0 0;color:#b9adc0;font-size:min(13px,3.7vw);white-space:nowrap;text-decoration:underline;text-align:left}
-.seg{display:flex;background:#1b1520;border-radius:10px;padding:3px;gap:3px;flex:none}.seg button{min-width:44px;min-height:40px;border:0;border-radius:8px;background:transparent;color:#b9adc0;font-size:15px;font-weight:700}
+.seg{display:flex;background:#1b1520;border-radius:10px;padding:3px;gap:3px;flex:none}#top .bgm1 svg{width:17px;height:17px}
+.seg button{min-width:44px;min-height:40px;border:0;border-radius:8px;background:transparent;color:#b9adc0;font-size:15px;font-weight:700}
 #stM button{padding:0 10px;font-size:14px}.seg button.on{background:#e8b33a;color:#211a25}
 .newb{background:#e8b33a;color:#211a25;font-size:11px;font-weight:700;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:middle}
 .chg details{margin:0 0 6px}.chg summary{font-size:15px;color:#c9bfcf;padding:8px 0;cursor:pointer}.chg ul{font-size:14px!important;line-height:1.7!important}
@@ -1801,6 +1802,20 @@ function sched(){
 }
 function bgmStart(){ensureAudio();if(!AU.ctx||AU.playing)return;AU.playing=true;AU.step=0;AU.loop=0;AU.next=AU.ctx.currentTime+.1;AU.timer=setInterval(sched,25);}
 function bgmStop(){AU.playing=false;clearInterval(AU.timer);}
+var BGM1={on:()=>!!AU.on.bgm,
+  toggle(){AU.on.bgm=!AU.on.bgm;if(!AU.on.bv)AU.on.bv=2;saveAudio();setBgmVol();refreshAudioBtns();if(AU.on.bgm){if(inGame||AU.mode==='amb')bgmStart();}else bgmStop();},
+  place(mk){const t=$('top'),m=$('menuBtn');if(t&&m)t.insertBefore(mk('ibtn','display:flex;padding:3px 6px',null,'flex'),m);}};
+/* ---------- BGMワンタップ(5本共通): メニュー・設定ボタンのすぐ左の♪。押すとBGMだけ消える／もう一度で戻る(音量は覚えておく) ---------- */
+(function(){
+  var NOTE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="sl" d="M3.5 3.5l17 17"/></svg>';
+  var st=document.createElement('style');st.textContent='.bgm1{align-items:center;justify-content:center}.bgm1 svg{display:block;pointer-events:none}.bgm1 .sl{display:none}.bgm1.off .sl{display:inline}.bgm1.off svg{opacity:.45}';document.head.appendChild(st);
+  // 隣のボタン(mirror)が隠れているときは一緒に隠れ、上下の位置もそろえる
+  function sync(){var on=BGM1.on();Array.prototype.forEach.call(document.querySelectorAll('.bgm1'),function(b){b.classList.toggle('off',!on);b.setAttribute('aria-label',on?'BGMを消す':'BGMをつける');
+    var m=b._mirror;if(m){var cs=getComputedStyle(m);b.style.display=cs.display==='none'?'none':(b._disp||'');b.style.visibility=cs.visibility;if(b._ftop)b.style.top=m.offsetTop+'px';}});}
+  function mk(cls,css,mirror,disp,ftop){var b=document.createElement('button');b.type='button';b.className=(cls?cls+' ':'')+'bgm1';b.innerHTML=NOTE;if(css)b.style.cssText=css;
+    b._mirror=mirror||null;b._disp=disp||'';b._ftop=!!ftop;b.addEventListener('click',function(e){e.stopPropagation();BGM1.toggle();sync();});return b;}
+  BGM1.place(mk);sync();setInterval(sync,400);
+})();
 /* --- sound effects --- */
 const T0=()=>AU.ctx?AU.ctx.currentTime+.01:0;
 let HURT_AT=0;
@@ -2367,8 +2382,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.80';
+const VERSION='0.4.81';
 const CHANGELOG=[
+  {v:'0.4.81',d:'2026-12-06',items:['🎵 メニュー（設定）ボタンのすぐ左に♪ボタンを置きました。1回押すとBGMだけ消え、もう1回で元の音量に戻ります（ポッドキャストなどを聞きながら遊ぶときに）']},
   {v:'0.4.80',d:'2026-12-06',items:['🎵 しゃろう風のBGMに「怖さ」を戻しました。和音を暗い色（Am(maj9)・半音ずつ下がるベース・G7(♭9)・三全音はなれたB♭7）に、跳ねないハーフタイムの重いビート、テルミンのようにゆれる「おばけの声」のリード、オルゴールのような響き、低いAの持続音と遠い鐘']},
   {v:'0.4.79',d:'2026-12-06',items:['🎵 BGMを、しゃろうさんへのリスペクトをこめて作り直しました（メロディはそのまま）。9th・13thの和音、跳ねるLo-fiのビート、エレピ、なめらかに歌うリード、テープの音のゆらぎ。8小節目は和音が半音ずつ下がって戻ってきます','🎼 設定の「曲」で、元の曲にも切りかえられます']},
   {v:'0.4.78',d:'2026-12-06',items:['ダンジョンを20階ごとの「章」にまとめました。章が変わると、その章の名前が短く出ます','戦績の「倒れた階」を章ごとに並べました']},
