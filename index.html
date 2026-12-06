@@ -1425,7 +1425,7 @@ function updateAll(){
   if(!S)return;musicZone();
   $('tTurn').textContent=`B${floorOf()}F`;$('tKill').textContent=S.kills;$('tLv').textContent=S.level;
   setBar('bHp',S.hp,S.maxHp,`❤️ HP ${S.hp} / ${S.maxHp}`);
-  setBar('bAr',S.armor,S.maxArmor,`🛡️ 防御 ${S.armor}/${S.maxArmor}`);
+  setBar('bAr',S.armor,S.maxArmor,`🛡️ 防御 ${S.armor}/${S.maxArmor}`+(S.dr?`　🪨-${S.dr}`:''));
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
@@ -1446,7 +1446,7 @@ function updatePreview(){
   if(AIM){if(!AIM.c){pv.innerHTML=`<div>🎯 <b>狙う場所をタップ</b></div><div class="sub">もう一度🎯を押すとやめる</div>`;return;}
     const u=SKD.snipe();let h=0,k=0;aimCells(AIM.c).forEach(([r,c,m])=>{const t=S.board[r][c];if(isEnemy(t)){h++;if(wouldDie(t,dmgTo(t,u*m)))k++;}});
     pv.innerHTML=`<div>🎯 敵${h}体に命中（撃破${k}）</div><div class="sub"><b>同じ場所をもう一度タップで発射</b>／別の場所で狙い直し</div>`;return;}
-  if(!chain.length){const t=enemyTotal();pv.innerHTML=`<div>次のターンの敵の攻撃：<b>${S.anom==='fog'?'？':t}</b>（防御${S.armor}で受け止め）${S.cls==='gambler'?`　🃏 <b>？</b>`:''}</div><span class="sub">${S.anom?`<span style="color:#c9a2ff">${ANOMS[S.anom].ic}${ANOMS[S.anom].n}：${ANOMS[S.anom].d}</span> ／ `:''}${S.bless>0?`<span style="color:#ffe08a">🌟祝福中：あと${S.bless}ターン チェーン+3扱い</span>`:'3つ以上なぞってつなごう ／ 長押しで説明'}</span>`;return;}
+  if(!chain.length){const t=enemyTotal();pv.innerHTML=`<div>次のターンの敵の攻撃：<b>${S.anom==='fog'?'？':t}</b>（防御${S.armor}で受け止め${S.dr?`・🪨さらに-${S.dr}`:''}）${S.cls==='gambler'?`　🃏 <b>？</b>`:''}</div><span class="sub">${S.anom?`<span style="color:#c9a2ff">${ANOMS[S.anom].ic}${ANOMS[S.anom].n}：${ANOMS[S.anom].d}</span> ／ `:''}${S.bless>0?`<span style="color:#ffe08a">🌟祝福中：あと${S.bless}ターン チェーン+3扱い</span>`:'3つ以上なぞってつなごう ／ 長押しで説明'}</span>`;return;}
   const tiles=chain.map(tileAt);const g=groupOf(tiles[0].t);const n=chain.length;
   let main='',kills=new Set();
   const bn=chainBonus(n);let mu=chainMult(n),mixPv=0;
@@ -2391,8 +2391,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.82';
+const VERSION='0.4.83';
 const CHANGELOG=[
+  {v:'0.4.83',d:'2026-12-06',items:['🪨鉄の皮膚で減らせるダメージが、防御の横に出るようにしました','隠し職業をすべて集めたあとは、元凶を倒したときの集まり具合の表示を出さないようにしました']},
   {v:'0.4.82',d:'2026-12-06',items:['🎵 タイトル画面にもBGMを流すようにしました（ほかのゲームとそろえました）。しゃろう風はビートを抜いた静かな形、元の曲を選んでいるときは元の曲がそのまま流れます']},
   {v:'0.4.81',d:'2026-12-06',items:['🎵 メニュー（設定）ボタンのすぐ左に♪ボタンを置きました。1回押すとBGMだけ消え、もう1回で元の音量に戻ります（ポッドキャストなどを聞きながら遊ぶときに）']},
   {v:'0.4.80',d:'2026-12-06',items:['🎵 しゃろう風のBGMに「怖さ」を戻しました。和音を暗い色（Am(maj9)・半音ずつ下がるベース・G7(♭9)・三全音はなれたB♭7）に、跳ねないハーフタイムの重いビート、テルミンのようにゆれる「おばけの声」のリード、オルゴールのような響き、低いAの持続音と遠い鐘']},
@@ -2618,7 +2619,8 @@ const H2=()=>Object.keys(CLASSES).filter(k=>CLASSES[k].hidden===2&&!CLASSES[k].r
 const h2Ready=()=>MAIN_CLS.every(classOk)&&playsN()>=3;
 function rewardHtml(k){const n=h2Got(),t=H2().length,bar=`<div class="rwbar"><div style="width:${n/t*100}%"></div></div>`;
   if(k===false)return `<div class="rwd">🔒 隠し職業は 3回目の冒険から${bar}<small>${n} / ${t}</small></div>`;
-  const head=k?`🎁 隠し職業「${CLASSES[k].ic}${CLASSES[k].n}」を獲得！`:'🎁 隠し職業はすべて獲得済み';
+  if(k===null)return '';
+  const head=`🎁 隠し職業「${CLASSES[k].ic}${CLASSES[k].n}」を獲得！`;
   return `<div class="rwd">${head}${bar}<small>${n} / ${t}${n<t?'':'　コンプリート！'}</small></div>`;}
 function clearReward(force){const pool=H2().filter(k=>!UNL.got['h_'+k]);if(!pool.length)return null;
   if(!force&&!h2Ready())return false;const k=pool[rnd(pool.length)];unlockClass(k);return k;}
@@ -2971,7 +2973,7 @@ function skillInfo(i){
 }
 const BAR_TIPS={
   bHp:()=>tipHead('❤️','HP')+`0になるとゲームオーバー。🧪で回復します（1個${S.healPer}）。`,
-  bAr:()=>tipHead('🛡️','防御')+`敵の攻撃は、まず防御が1につき1ダメージ受け止めます。🛡️1枚で+${S.armorPer}。`,
+  bAr:()=>tipHead('🛡️','防御')+`敵の攻撃は、まず防御が1につき1ダメージ受け止めます。🛡️1枚で+${S.armorPer}。`+(S.dr?`<br>🪨 鉄の皮膚：防御で受けきれなかったダメージを、さらに-${S.dr}。`:''),
   bXp:()=>tipHead('✨','経験値')+'敵を倒すとたまります（ボスは6）。満タンでレベルアップし、スキルか能力強化を選べます。',
   bGd:()=>tipHead('💰','お金')+'満タンになるとショップで強化を1つ選べます。必要額は買うたびに増えます。',
   bSh:()=>tipHead('🔨','盾ポイント')+'防御が満タンのときに消した🛡️の分がたまります。満タンで防具を鍛えられます。'
