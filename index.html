@@ -1693,33 +1693,35 @@ function chomp(t,P,big){const c=AU.ctx;if(!c)return;if(!AU.curve){const n=2048,c
 var CHOMP=[120,70,700,1100,.16,5],CHOMP_V=.42;
 function withVar(fn){SVAR=1+(Math.random()*.1-.05);try{fn();}finally{SVAR=1;}}
 /* --- BGM: original 8-bar loop in A minor ---
-   しゃろうさんリスペクト版: メロディは元のまま。和音を9th・13thのテンションに、8分は跳ねるシャッフルに。
-   エレピ(FM)の和音、歌うリード(しゃくり上げ+後からかかるビブラート)、やわらかいLo-fiのビート、
-   テープの音程のゆらぎ。8小節目は7sus2を半音ずつ下げて主和音へ着地するターンアラウンド */
+   しゃろうさんリスペクト版(「さみしいおばけと東京の月」「神隠しの真相」のような、不思議で少し怖いほう)。メロディは元のまま。
+   和音はテンションを残しつつ暗い色に: Am(maj9) の G#、ラメントのベース(A→G#→G→F)、G7(♭9)、E7(♭9,♭13)、
+   8小節目は E から三全音はなれた B♭7(#11) を通って戻る。8分は跳ねさせず、ハーフタイムの重いLo-fiビート。
+   エレピはオルゴールのような金属っぽい響き、リードはテルミンのように大きくゆれてすべる「おばけの声」。
+   低いAの持続音、ループの頭の遠い鐘、ブレイク前に逆回転のような「スーッ」。テープの音程のゆらぎは深く遅く */
 let STEP=60/70/2;AU.tr=0;
 function musicZone(){if(!S)return;const z=zoneAt(floorOf()),b=S.bossFlag||bossAlive();AU.tr=b?-6:z.tr;STEP=60/(z.bpm+(b?12:0))/2;}
 // 和音: 小節ごとに [位置(8分), ベース, エレピの音(ルートを省いた形)]
 const CH=[
-  [[0,45,[60,64,67,71]]],                                   // Am9
-  [[0,41,[57,60,64,67]]],                                   // FM9
-  [[0,48,[59,62,64,67]]],                                   // CM9
-  [[0,43,[59,64,65,69]]],                                   // G13
-  [[0,45,[60,64,67,71]],[4,43,[60,64,67,71]]],              // Am9 → Am9/G
-  [[0,41,[57,60,64,67]]],                                   // FM9
-  [[0,40,[56,62,65,71]]],                                   // E7(b9)
-  [[0,48,[58,62,67,72]],[3,47,[57,61,66,71]],[6,46,[56,60,65,70]]]  // C7sus2 → B7sus2 → B♭7sus2 →(Am9)
+  [[0,45,[60,64,68,71]]],                                   // Am(maj9)
+  [[0,41,[57,60,64]]],                                      // FM7
+  [[0,48,[59,64,67]]],                                      // CM7
+  [[0,43,[59,65,68]]],                                      // G7(♭9)
+  [[0,45,[60,64,68,71]],[4,44,[60,64,71]]],                 // Am(maj9) → Am/G#  (ベースが半音ずつ下がる)
+  [[0,43,[60,64,67,71]],[4,41,[57,60,64]]],                 // Am9/G → FM7
+  [[0,40,[56,62,65,71]]],                                   // E7(♭9)
+  [[0,40,[56,60,62,65]],[4,46,[56,62,64,67]]]               // E7(♭9,♭13) → B♭7(#11) →(Am)
 ];
 const MEL=[[76,null,72,74,76,null,74,72],[69,null,72,null,77,76,74,72],[79,null,76,null,72,74,76,null],[74,null,71,null,67,null,71,74],
            [76,77,76,74,72,null,69,null],[72,null,74,72,69,null,65,null],[68,null,71,null,74,null,76,null],[76,null,null,null,null,null,null,null]];
-const SWING=.2;   // 裏の8分を少しうしろへ(跳ねるノリ)
+const SWING=0;   // 跳ねさせない(重く、まっすぐ)
 function chAt(bar,pos){const c=CH[bar];let r=c[0];for(const x of c)if(x[0]<=pos)r=x;return r;}
 // テープのゆらぎ(ゆっくり2つの波を重ねて、音程をかすかに上下させる)
 function bgmWow(){const c=AU.ctx;if(AU.wow)return AU.wow;const sum=c.createGain();sum.gain.value=1;
-  [[.53,6],[.19,4]].forEach(([f,d])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=d;o.connect(g);g.connect(sum);o.start();});return AU.wow=sum;}
+  [[.31,9],[.13,6]].forEach(([f,d])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=d;o.connect(g);g.connect(sum);o.start();});return AU.wow=sum;}
 function wowOn(o){try{bgmWow().connect(o.detune);}catch(e){}}
-// エレピ(FM): やわらかいアタックとゆっくり消える響き
+// エレピ(FM): 鳴りはじめだけ金属っぽく(オルゴールのような不思議な響き)、すぐに丸くなって長くのこる
 function ep(m,t,dur,gain){const c=AU.ctx,f=mf(m),car=c.createOscillator(),mod=c.createOscillator(),mg=c.createGain(),g=c.createGain();
-  car.frequency.value=f;mod.frequency.value=f;mg.gain.setValueAtTime(f*1.2,t);mg.gain.exponentialRampToValueAtTime(f*.04,t+.7);mod.connect(mg);mg.connect(car.frequency);
+  car.frequency.value=f;mod.frequency.value=f*3.5;mg.gain.setValueAtTime(f*.9,t);mg.gain.exponentialRampToValueAtTime(f*.02,t+.35);mod.connect(mg);mg.connect(car.frequency);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.012);g.gain.exponentialRampToValueAtTime(gain*.45,t+.45);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
   car.connect(g);g.connect(AU.bgm);wowOn(car);const e=c.createGain();e.gain.value=.25;g.connect(e);e.connect(AU.echoIn);
   car.start(t);mod.start(t);car.stop(t+dur+.05);mod.stop(t+dur+.05);}
@@ -1727,16 +1729,16 @@ function ep(m,t,dur,gain){const c=AU.ctx,f=mf(m),car=c.createOscillator(),mod=c.
 // のばした音には後からビブラート。1音ずつ鳴らし直すと途切れて聞こえるので、フレーズのあいだは同じ声で歌い続ける
 function sing(m,t,dur,gain){const c=AU.ctx,f=mf(m),L=AU.lead;
   if(L&&t<L.end+.03){   // 前の音がまだ鳴っている: すべらせてつなぐ
-    [L.o,L.o2].forEach((x,k)=>{const pf=k?L.f*2:L.f,nf=k?f*2:f;x.frequency.cancelScheduledValues(t);x.frequency.setValueAtTime(pf,t);x.frequency.exponentialRampToValueAtTime(nf,t+.055);x.stop(t+dur+.3);});
+    [L.o,L.o2].forEach((x,k)=>{const pf=k?L.f*2:L.f,nf=k?f*2:f;x.frequency.cancelScheduledValues(t);x.frequency.setValueAtTime(pf,t);x.frequency.exponentialRampToValueAtTime(nf,t+.11);x.stop(t+dur+.3);});
     L.g.gain.cancelScheduledValues(t);L.g.gain.setTargetAtTime(gain*.78,t,.012);L.g.gain.setTargetAtTime(gain,t+.04,.05);L.g.gain.setTargetAtTime(.0001,t+dur,.07);
-    L.vg.gain.cancelScheduledValues(t);L.vg.gain.setTargetAtTime(2,t,.02);L.vg.gain.setTargetAtTime(14,t+.28,.12);
+    L.vg.gain.cancelScheduledValues(t);L.vg.gain.setTargetAtTime(4,t,.02);L.vg.gain.setTargetAtTime(24,t+.25,.15);
     L.f=f;L.end=t+dur;return;}
   const o=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain(),v=c.createOscillator(),vg=c.createGain(),g2=c.createGain();
-  o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.18;
-  [o,o2].forEach(x=>{x.detune.setValueAtTime(-60,t);x.detune.linearRampToValueAtTime(0,t+.08);wowOn(x);});   // フレーズの頭のしゃくり
-  v.frequency.value=5.3;vg.gain.setValueAtTime(0,t);vg.gain.setTargetAtTime(14,t+.3,.12);v.connect(vg);vg.connect(o.detune);vg.connect(o2.detune);
-  lp.type='lowpass';lp.frequency.value=1700;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.035);g.gain.setTargetAtTime(.0001,t+dur,.07);
-  o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(AU.bgm);const e=c.createGain();e.gain.value=.35;g.connect(e);e.connect(AU.echoIn);
+  o.type='sine';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.12;
+  [o,o2].forEach(x=>{x.detune.setValueAtTime(-140,t);x.detune.linearRampToValueAtTime(0,t+.16);wowOn(x);});   // フレーズの頭は下からぬるっと入る
+  v.frequency.value=4.6;vg.gain.setValueAtTime(0,t);vg.gain.setTargetAtTime(24,t+.25,.15);v.connect(vg);vg.connect(o.detune);vg.connect(o2.detune);
+  lp.type='lowpass';lp.frequency.value=1400;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.06);g.gain.setTargetAtTime(.0001,t+dur,.07);
+  o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(AU.bgm);const e=c.createGain();e.gain.value=.5;g.connect(e);e.connect(AU.echoIn);
   [o,o2,v].forEach(x=>{x.start(t);x.stop(t+dur+.3);});
   AU.lead={o,o2,g,vg,f,end:t+dur};}
 // 次の音までの8分の数(小節をまたいで探す)。フレーズの切れ目(6つ以上あく)では切る
@@ -1745,30 +1747,34 @@ function melGap(bar,pos){for(let k=1;k<=6;k++){const i=bar*8+pos+k,b=(i>>3)%8,p=
 function glock(m,t,gain){tone(mf(m),t,.9,{type:'sine',gain,dest:AU.bgm,echo:.5});tone(mf(m)*2.76,t,.18,{type:'sine',gain:gain*.25,dest:AU.bgm});}
 // Lo-fiのビート: こもったキック、リムのようなスネア、小さなハイハット
 function lkick(t,v){tone(110,t,.28,{type:'sine',gain:.16*v,slideTo:46,dest:AU.bgm,attack:.004});}
-function lsnare(t,v){noise(t,.13,.05*v,1800,{dest:AU.bgm,type:'bandpass',q:.9});tone(190,t,.07,{type:'triangle',gain:.035*v,slideTo:150,dest:AU.bgm});}
+function lsnare(t,v){noise(t,.16,.05*v,1300,{dest:AU.bgm,type:'bandpass',q:.9,echo:.45});tone(170,t,.08,{type:'triangle',gain:.035*v,slideTo:130,dest:AU.bgm});}
+// 遠い鐘(ループの頭)と、逆回転のような「スーッ」(ブレイクの前)
+function toll(t,m){[[1,.05,3.2],[2.4,.018,2.2],[3.9,.01,1.4]].forEach(([r,g,d])=>tone(mf(m)*r,t,d,{type:'sine',gain:g,dest:AU.bgm,attack:.006,echo:.6}));}
+function swell(t,d){noise(t,d,.035,300,{dest:AU.bgm,type:'bandpass',q:1.2,sweepTo:3200,attack:d*.92});}
 function lhat(t,v){noise(t,.035,.016*v,7000,{dest:AU.bgm});}
 function lbass(m,t,dur,v){tone(mf(m),t,dur,{type:'sine',gain:.1*v,attack:.02,dest:AU.bgm});tone(mf(m+12),t,dur*.6,{type:'triangle',gain:.018*v,attack:.02,filter:600,dest:AU.bgm});}
 function playStep(i,t){
   const bar=i>>3,pos=i&7,tr=AU.tr||0,D=AU.bgm,boss=S&&(S.bossFlag||bossAlive()),sec=AU.loop%4;
   const tt=t+((pos&1)?STEP*SWING:0),cur=chAt(bar,pos),segStart=cur[0]===pos;
   const segLen=(()=>{const c=CH[bar],j=c.indexOf(cur);return ((j+1<c.length?c[j+1][0]:8)-cur[0]);})();
-  if(segStart){cur[2].forEach((m,j)=>ep(m+tr,tt+j*.018,STEP*segLen+.6,AU.mode==='amb'?.016:.022));
-    if(AU.mode==='amb')tone(mf(cur[1]+tr-12),t,STEP*segLen+.4,{type:'sine',gain:.06,attack:.6,dest:D});}
+  if(segStart){cur[2].forEach((m,j)=>ep(m+tr,tt+j*.03,STEP*segLen+.8,AU.mode==='amb'?.016:.02));
+    cur[2].forEach(m=>tone(mf(m+tr-12),t,STEP*segLen+.4,{type:'triangle',gain:.012,attack:.6,filter:700,dest:D}));}   // 低くこもった和音(暗い床)
+  if(pos===0)tone(mf(45+tr-24),t,STEP*8.4,{type:'sine',gain:.04,attack:.9,dest:D});   // ずっと鳴っている低いA(足もとの不安)
   if(AU.mode==='amb')return;
-  // ベース(ルートをのばし、裏で軽く刻む)
-  if(segStart)lbass(cur[1]+tr,tt,STEP*Math.min(segLen,3)*.95,1);
-  else if(pos===3||pos===7)lbass(cur[1]+tr+(pos===7?7:0),tt,STEP*.8,.55);
-  // エレピの裏のつつき(跳ねる位置で)
-  if(!segStart&&pos===5)cur[2].forEach((m,j)=>ep(m+tr,tt+j*.01,STEP*1.4,.011));
-  // ビート: 4周目はブレイク(ハイハットだけ)
+  if(bar===0&&pos===0)toll(t,45+tr);                                                   // 遠い鐘
+  if(bar===7&&pos===2&&(sec===2||sec===3))swell(t,STEP*6);                            // 逆回転のような「スーッ」
+  // ベース(ルートを重くのばす)
+  if(segStart)lbass(cur[1]+tr,tt,STEP*Math.min(segLen,4)*.95,1);
+  else if(pos===6&&!boss)lbass(cur[1]+tr,tt,STEP*1.5,.45);
+  // ハーフタイムの重いビート(3拍目にスネア)。4周目はブレイク。ボスのときは急かす
   const drums=sec!==3||boss;
-  if(drums){if(pos===0||pos===3||(boss&&(pos===4||pos===7)))lkick(tt,boss?1.25:1);
-    if(pos===2||pos===6)lsnare(tt,boss?1.2:1);}
-  lhat(tt,(pos&1)?.55:1);
-  // メロディは1・3周目。2周目はグロッケンのアルペジオ、4周目は静かにエレピだけ
+  if(drums){if(pos===0||(boss&&(pos===3||pos===6)))lkick(tt,boss?1.25:1);
+    if(pos===4||(boss&&pos===7))lsnare(tt,boss?1.2:1);}
+  if(!(pos&1)&&(drums||pos===0))lhat(tt,pos===4?.4:.7);
+  // メロディは1・3周目。2周目はオルゴールのようなアルペジオ、4周目は静かにエレピと鐘だけ
   if(sec===0||sec===2){const m0=MEL[bar][pos],m=m0===null?null:m0+tr-12;if(m!==null){const gp=melGap(bar,pos);
-      sing(m,tt,STEP*(gp>=6?4:gp+.3),.06);if(sec===2)glock(m+12,tt,.018);}}
-  else if(sec===1&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,.03);}
+      sing(m,tt,STEP*(gp>=6?4:gp+.3),.048);if(sec===2)glock(m+12,tt,.014);}}
+  else if(sec===1&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,.026);}
 }
 /* 元の曲(設定で選べる): しゃろうさんリスペクト版にする前のBGMを、そのまま */
 const CH0=[[45,'m'],[41,'M'],[48,'M'],[43,'M'],[45,'m'],[41,'M'],[40,'M'],[40,'M']];
@@ -2361,8 +2367,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.79';
+const VERSION='0.4.80';
 const CHANGELOG=[
+  {v:'0.4.80',d:'2026-12-06',items:['🎵 しゃろう風のBGMに「怖さ」を戻しました。和音を暗い色（Am(maj9)・半音ずつ下がるベース・G7(♭9)・三全音はなれたB♭7）に、跳ねないハーフタイムの重いビート、テルミンのようにゆれる「おばけの声」のリード、オルゴールのような響き、低いAの持続音と遠い鐘']},
   {v:'0.4.79',d:'2026-12-06',items:['🎵 BGMを、しゃろうさんへのリスペクトをこめて作り直しました（メロディはそのまま）。9th・13thの和音、跳ねるLo-fiのビート、エレピ、なめらかに歌うリード、テープの音のゆらぎ。8小節目は和音が半音ずつ下がって戻ってきます','🎼 設定の「曲」で、元の曲にも切りかえられます']},
   {v:'0.4.78',d:'2026-12-06',items:['ダンジョンを20階ごとの「章」にまとめました。章が変わると、その章の名前が短く出ます','戦績の「倒れた階」を章ごとに並べました']},
   {v:'0.4.77',d:'2026-12-06',items:['🏰重騎士の盾が、敵に当たるのと同時に見えるようにしました','階に着いたときの表示を短くしました','戦績の「倒れた場所」を「倒れた階」にして、10階ごとに浅い順で並べました']},
