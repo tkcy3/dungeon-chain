@@ -1652,7 +1652,7 @@ function ensureAudio(){
       const c=new C();AU.ctx=c;AU.master=c.createGain();AU.master.gain.value=.9;{const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=4;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.2;AU.master.connect(lim);lim.connect(c.destination);}
       AU.bgm=c.createGain();AU.bgm.gain.value=BGM_VOL[AU.on.bv||2];{const w=c.createBiquadFilter(),tr=c.createGain();w.type='lowpass';w.Q.value=.3;AU.bgm.connect(w);w.connect(tr);tr.connect(AU.master);AU.warm=w;AU.trim=tr;bgmTone();}
       AU.sfx=c.createGain();AU.sfx.gain.value=.8;AU.sfx.connect(AU.master);
-      {const ei=c.createGain(),dl=c.createDelay(1.5),fb=c.createGain(),lp=c.createBiquadFilter(),wet=c.createGain();dl.delayTime.value=.34;AU.echoDl=dl;fb.gain.value=.42;lp.type='lowpass';lp.frequency.value=2200;wet.gain.value=.55;
+      {const ei=c.createGain(),dl=c.createDelay(1.5),fb=c.createGain(),lp=c.createBiquadFilter(),wet=c.createGain();dl.delayTime.value=.34;fb.gain.value=.42;lp.type='lowpass';lp.frequency.value=2200;wet.gain.value=.55;
         ei.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(wet);wet.connect(AU.master);AU.echoIn=ei;}
       const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=b;}
     if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});
@@ -1806,7 +1806,6 @@ function drip(t){const f=1300+Math.random()*900;tone(f,t,.1,{type:'sine',gain:.0
 function sched(){
   const c=AU.ctx;if(!c||!AU.playing)return;
   if(AU.next<c.currentTime-.1)AU.next=c.currentTime+.05;
-  {const d=AU.echoDl,want=AU.on.orig?.34:STEP;if(d&&Math.abs((AU.echoWant||0)-want)>.001){AU.echoWant=want;d.delayTime.setTargetAtTime(want,c.currentTime,.3);}}   // やまびこ: しゃろう風は曲の8分にそろえる(v0.4.85。固定の0.34秒だと、グロッケンや歌の山びこが拍からずれて聞こえた)。元の曲はそのまま
   while(AU.next<c.currentTime+.2){if(AU.on.bgm)(AU.on.orig?playStepOld:playStep)(AU.step,AU.next);AU.step=(AU.step+1)%64;if(AU.step===0)AU.loop++;AU.next+=STEP;}
   if(AU.nextDrip===undefined||AU.nextDrip<c.currentTime-1)AU.nextDrip=c.currentTime+2;
   if(c.currentTime+.2>AU.nextDrip){if(AU.on.bgm)drip(AU.nextDrip);AU.nextDrip+=2.5+Math.random()*5.5;}
@@ -2398,9 +2397,8 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.85';
+const VERSION='0.4.84';
 const CHANGELOG=[
-  {v:'0.4.85',d:'2026-12-07',items:['🎵 しゃろう風のBGMで、オルゴールのような音や歌の山びこが拍から少しずれて聞こえていたのを直しました。山びこが曲のテンポに合わせて返ってきます']},
   {v:'0.4.84',d:'2026-12-07',items:['☰ 冒険中のメニューの並びを、LAPIS・PHOTONとそろえました（遊び方・設定・図鑑・実績のタイル → 記録・タイトルへ → あきらめる → いちばん下に閉じる）。図鑑と実績も、ここから直接開けます']},
   {v:'0.4.83',d:'2026-12-06',items:['🪨鉄の皮膚で減らせるダメージが、防御の横に出るようにしました','隠し職業をすべて集めたあとは、元凶を倒したときの集まり具合の表示を出さないようにしました']},
   {v:'0.4.82',d:'2026-12-06',items:['🎵 タイトル画面にもBGMを流すようにしました（ほかのゲームとそろえました）。しゃろう風はビートを抜いた静かな形、元の曲を選んでいるときは元の曲がそのまま流れます']},
