@@ -569,7 +569,7 @@ const anySave=()=>[0,1,2].some(i=>slotJson(i));
 let DB=null,UID=null,cloudOn=false;
 
 const $=id=>document.getElementById(id);
-const cv=$('board'),ctx=cv.getContext('2d');
+const cv=$('board');let ctx=cv.getContext('2d');
 const rnd=n=>Math.floor(Math.random()*n);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 const groupOf=t=>(t==='sword'||t==='skull')?'atk':(typeof S!=='undefined'&&S&&S.cls==='alchemist'&&!TUT&&(t==='coin'||t==='potion'))?'mix':t;
@@ -1546,11 +1546,13 @@ cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',end
 /* ---------- atmosphere: lantern light, dust, dripping water ---------- */
 const MOTES=Array.from({length:22},()=>({x:Math.random(),y:Math.random(),v:.012+Math.random()*.03,ph:Math.random()*6.28,s:.5+Math.random()}));
 let DROP=null,nextDrop=0;
+var ATM_C=null;
 function drawAtmos(now,cs){
   const W=cv.width,fl=Math.sin(now/170)*.5+Math.sin(now/430+1)*.3+Math.sin(now/97+2)*.2;
-  const g=ctx.createRadialGradient(W*.5,W*.4,W*.12,W*.5,W*.5,W*.8);
-  g.addColorStop(0,`rgba(255,168,88,${.045+fl*.015})`);g.addColorStop(.5,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${.66+fl*.05})`);
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,W);
+  /* 灯りのゆらぎ：グラデーションは一度だけ作っておき、濃さだけ変える */
+  if(!ATM_C||ATM_C.width!==W){ATM_C=document.createElement('canvas');ATM_C.width=ATM_C.height=W;const x=ATM_C.getContext('2d'),g=x.createRadialGradient(W*.5,W*.4,W*.12,W*.5,W*.5,W*.8);
+    g.addColorStop(0,'rgba(255,168,88,.0484)');g.addColorStop(.5,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.71)');x.fillStyle=g;x.fillRect(0,0,W,W);}
+  ctx.globalAlpha=(.66+fl*.05)/.71;ctx.drawImage(ATM_C,0,0);ctx.globalAlpha=1;
   for(const m of MOTES){m.y-=m.v*FDT;m.x+=Math.sin(now/1600+m.ph)*.0005;if(m.y<-.02){m.y=1.02;m.x=Math.random();}
     ctx.globalAlpha=.09+.07*Math.sin(now/800+m.ph);ctx.fillStyle='#d8c8a8';ctx.beginPath();ctx.arc(m.x*W,m.y*W,cs*.017*m.s,0,6.283);ctx.fill();}
   ctx.globalAlpha=1;
@@ -1563,7 +1565,7 @@ function drawAtmos(now,cs){
   }
 }
 /* ---------- render ---------- */
-let dpr=1,lastT=0,FDT=0;
+let dpr=1,lastT=0,FDT=0,skipOdd=false;
 function layout(){
   const app=$('app');const other=['top','bars','stats','preview','log','skills'].reduce((a,id)=>a+$(id).offsetHeight,0)+5*7+14;
   const avail=Math.min(app.clientWidth-4,app.clientHeight-other,500);
@@ -1579,28 +1581,22 @@ function label(txt,x,y,color,size,align){ctx.font=`800 ${size}px system-ui,sans-
 function frame(t){
   const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;FDT=dt;
   if(S&&inGame){
-    for(let r=0;r<N;r++)for(let c=0;c<N;c++){const tl=S.board[r][c];if(tl.ry===undefined)tl.ry=r;if(tl.ry<r)tl.ry=Math.min(r,tl.ry+dt*7.5);else if(tl.ry>r)tl.ry=r;}
-    draw(t);
+    let fall=false;
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){const tl=S.board[r][c];if(tl.ry===undefined)tl.ry=r;if(tl.ry<r){tl.ry=Math.min(r,tl.ry+dt*7.5);fall=true;}else if(tl.ry>r)tl.ry=r;if(tl.hit&&t-tl.hit<300)fall=true;}
+    /* 何も動いていないときは30コマ/秒に落とす（背景のゆらぎだけなので見た目は変わらず、電池と発熱を抑える） */
+    const quiet=!fall&&!chain.length&&!dragging&&!AIM&&!BANNER&&!POP&&!FLASH&&!FLOATS.length&&!PARTS.length&&!RINGS.length&&!BOLTS.length&&!CFX.length&&!ZLUNGE.length&&!RETS.length&&!(TUT&&TUT.path);
+    if(quiet&&!(skipOdd=!skipOdd)){FDT=0;}else{FDT=quiet?dt*2:dt;draw(t);}
   }
   requestAnimationFrame(frame);
 }
-function draw(now){
-  const W=cv.width,cs=W/N,pad=cs*.05;ctx.fillStyle=(floorOf()%20===0&&(S.bossFlag||bossAlive()))?'#2a0e12':zoneAt(floorOf()).tint;ctx.fillRect(0,0,W,W);
-  const inChain=new Set(chain.map(p=>p[0]*N+p[1]));
-  let dmg=0,g=null;if(chain.length){g=groupOf(tileAt(chain[0]).t);if(g==='atk')dmg=chainDmg(chain);}
-  /* 狙撃手：狙い撃ちの的になる敵（照準を出す） */
-  const snp=(S.cls==='hunter'&&g==='atk'&&chain.length)?lastEnemyOf(chain):null,snpK=snp?snp[0]*N+snp[1]:-1;
-  const emojiFont=`${cs*.46}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    const t=S.board[r][c];const x=c*cs,y=t.ry*cs;const sel=inChain.has(r*N+c);
-    const dim=chain.length&&!sel&&groupOf(t.t)!==g;
-    ctx.globalAlpha=dim?.4:1;
-    rr(x+pad,y+pad,cs-pad*2,cs-pad*2,cs*.16);ctx.fillStyle=BG[t.t];ctx.fill();
-    if(t.boss){ctx.lineWidth=3*dpr;ctx.strokeStyle='#e8b33a';ctx.stroke();}
-    else if(t.mini){ctx.lineWidth=3*dpr;ctx.strokeStyle='#ff7ad9';ctx.stroke();}
-    else if(t.elite){ctx.lineWidth=2*dpr;ctx.strokeStyle='#c9a2ff';ctx.stroke();}
-    if(sel){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fill();ctx.lineWidth=3*dpr;ctx.strokeStyle='#fff';ctx.stroke();}
-    if(t.hit&&now-t.hit<260){ctx.fillStyle=`rgba(255,80,80,${.6*(1-(now-t.hit)/260)})`;ctx.fill();}
+/* 盤面のマスの絵（絵文字と数字）は、中身が変わったときだけ描き直す。毎コマ絵文字を描くとスマホが熱くなって重くなるため */
+const FACE_C=new Map();
+function faceKey(t,cs){const kd=isEnemy(t)&&kindOf(t);let k=Math.round(cs)+'|'+t.t+'|'+(isEnemy(t)?icoOf(t)+'|'+bhOf(t):'')+'|'+(t.ic||'');
+  if(kd){const fog=S.anom==='fog'&&!t.boss&&!t.mini;k+='|'+kd+'|'+(t.frz||0)+'|'+(t.zap?1:0)+'|'+(t.zmb||0)+'|'+(t.zatk||0)+'|'+(fog?1:0)+'|'+(t.cnt||0)+'|'+atkNow(t)+'|'+t.atk+'|'+t.hp+'|'+(t.armor||0)+'|'+(t.mini?1:0)+'|'+(t.boss?1:0)+'|'+(!t.boss&&guarded(t)?1:0)+'|'+(t.elite?1:0)+'|'+(t.fresh?1:0)+'|'+(t.rest?1:0)+'|'+(t.ch||0);}
+  return k;}
+function faceCache(key,cs,paint){let c=FACE_C.get(key);if(c)return c;if(FACE_C.size>400)FACE_C.clear();
+  c=document.createElement('canvas');c.width=c.height=Math.ceil(cs);const keep=ctx;ctx=c.getContext('2d');try{paint();}finally{ctx=keep;}FACE_C.set(key,c);return c;}
+function tileFace(t,cs,emojiFont,x,y){const pad=cs*.05;
     ctx.font=emojiFont;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
     {const kd=isEnemy(t)&&kindOf(t);if(kd&&TINT[kd]&&!t.ic)ctx.drawImage(tintCanvas(kd,icoOf(t),cs),x,y,cs,cs);else{const fl=kd&&EK[kd].flt;if(fl)ctx.filter=fl;ctx.fillText(isEnemy(t)?icoOf(t):ICON[t.t],x+cs/2,y+cs*.46);if(fl)ctx.filter='none';}}
     if(isEnemy(t)){
@@ -1625,6 +1621,29 @@ function draw(now){
       else if(k==='golem'&&t.rest)label('💤',bx,by,'#fff',fs*.75,'left');
       else if(k==='dragon')label('🔥'+(3-(t.ch||0)),bx,by,'#ffb36b',fs*.75,'left');
       else if(k==='abyss')label('🌀'+(3-(t.ch||0)),bx,by,'#c9a2ff',fs*.75,'left');
+      ctx.textBaseline='middle';
+    }
+}
+function draw(now){
+  const W=cv.width,cs=W/N,pad=cs*.05;ctx.fillStyle=(floorOf()%20===0&&(S.bossFlag||bossAlive()))?'#2a0e12':zoneAt(floorOf()).tint;ctx.fillRect(0,0,W,W);
+  const inChain=new Set(chain.map(p=>p[0]*N+p[1]));
+  let dmg=0,g=null;if(chain.length){g=groupOf(tileAt(chain[0]).t);if(g==='atk')dmg=chainDmg(chain);}
+  /* 狙撃手：狙い撃ちの的になる敵（照準を出す） */
+  const snp=(S.cls==='hunter'&&g==='atk'&&chain.length)?lastEnemyOf(chain):null,snpK=snp?snp[0]*N+snp[1]:-1;
+  const emojiFont=`${cs*.46}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const t=S.board[r][c];const x=c*cs,y=t.ry*cs;const sel=inChain.has(r*N+c);
+    const dim=chain.length&&!sel&&groupOf(t.t)!==g;
+    ctx.globalAlpha=dim?.4:1;
+    rr(x+pad,y+pad,cs-pad*2,cs-pad*2,cs*.16);ctx.fillStyle=BG[t.t];ctx.fill();
+    if(t.boss){ctx.lineWidth=3*dpr;ctx.strokeStyle='#e8b33a';ctx.stroke();}
+    else if(t.mini){ctx.lineWidth=3*dpr;ctx.strokeStyle='#ff7ad9';ctx.stroke();}
+    else if(t.elite){ctx.lineWidth=2*dpr;ctx.strokeStyle='#c9a2ff';ctx.stroke();}
+    if(sel){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fill();ctx.lineWidth=3*dpr;ctx.strokeStyle='#fff';ctx.stroke();}
+    if(t.hit&&now-t.hit<260){ctx.fillStyle=`rgba(255,80,80,${.6*(1-(now-t.hit)/260)})`;ctx.fill();}
+    {const key=faceKey(t,cs),ce=faceCache(key,cs,()=>tileFace(t,cs,emojiFont,0,0));ctx.drawImage(ce,x,y);}
+    if(isEnemy(t)){
+      const fs=cs*.24;
       const isSnp=r*N+c===snpK,ed=isSnp?Math.round(dmg*HUNT):dmg,kil=sel&&wouldDie(t,dmgTo(t,ed));
       if(isSnp){/* 照準：外の輪と十字。倒せるときは赤、届かないときは金 */
         const cx=x+cs/2,cy=y+cs/2,R=cs*.36,col=kil?'rgba(255,60,60,.95)':'rgba(255,200,80,.95)',pulse=1+.06*Math.sin(performance.now()/120);
@@ -2428,8 +2447,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.11';
+const VERSION='0.21.12';
 const CHANGELOG=[
+  {v:'0.21.12',d:'2026-12-13',items:['画面の描き方を軽くして、長く遊んでもスマホが熱くなりにくく・重くなりにくくしました']},
   {v:'0.21.11',d:'2026-12-13',items:['🎼 設定の「曲」（しゃろう風／元の曲）をなくしました。曲はしゃろう風に決めました']},
   {v:'0.21.10',d:'2026-12-13',items:['🎵 BGMの「小・中・大」をなくして、ON／OFFだけにしました（音量はこれまでの「中」。いま小や大にしていた人も「中」で鳴ります）','🔊 敵を倒したときの音・爆発の音・大ダメージの音が、BGMより大きく驚くほどだったので小さくしました（たくさん倒すほど大きくなるのはそのまま）']},
   {v:'0.21.9',d:'2026-12-13',items:['🎵 BGMがスマホのスピーカーで小さく聞こえていたので、「おばけの声」のリードを1オクターブ上げて輪郭をはっきりさせました（こもらせていた音も少し明るく）']},
