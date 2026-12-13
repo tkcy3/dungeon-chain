@@ -314,25 +314,59 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 #tip .th{font-weight:700;font-size:16px;margin-bottom:4px}#tip small{color:#b9a9bd;font-size:13px}
 .bar,#stats,.sk,#itFloor{touch-action:none;-webkit-touch-callout:none}
 .sk.off{opacity:.45}
-/*CLKCSS-BEGIN 時計の帯（全ゲーム共通。色と飾りだけゲームごと）*/
+/*CLKCSS-BEGIN 時計の帯（全ゲーム共通。色・書体・まん中の演出・電池の絵だけゲームごと）*/
 :root{--clk:0px}
 html.clk{--clk:20px}
-#clk{display:none;position:fixed;left:0;right:0;top:0;height:20px;z-index:45;align-items:center;justify-content:space-between;padding:0 12px;font:600 12px/20px system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;pointer-events:none;user-select:none;-webkit-user-select:none}
+#clk{display:none;position:fixed;left:0;right:0;top:0;height:20px;z-index:45;align-items:center;justify-content:space-between;padding:0 12px;font:600 12px/20px system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;pointer-events:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 html.clk #clk{display:flex}
-.clkF{display:flex;align-items:center;gap:6px;height:20px}
+.clkL,.clkB{display:flex;align-items:center;gap:6px;height:20px;position:relative;z-index:1}
+.clkC{position:absolute;left:50%;top:0;width:170px;height:20px;margin-left:-85px;overflow:hidden}
+.clkBi{display:inline-block;position:relative;width:18px;height:9px;border:1.5px solid currentColor;border-radius:2.5px;opacity:.85}
+.clkBi::after{content:"";position:absolute;right:-4px;top:2px;width:2px;height:3px;border-radius:0 1px 1px 0;background:currentColor}
+.clkBi i{position:absolute;left:1px;top:1px;bottom:1px;max-width:calc(100% - 2px);background:currentColor;border-radius:1px}
 /*CLKCSS-END*/
-/* 時計の飾り（Dungeon Chain）：1時間かけて燃えつきるろうそく。分が変わるたびに炎がゆれ、毎正時に新しく灯る。丑三つ時(2:00〜2:30)は赤い文字と青い炎 */
-#clk{background:#0b0a0c;color:#c9bfcc;border-bottom:1px solid #1e1922}
-#clk[data-ph=night]{color:#a596ad}
-#clk[data-ph=ushi]{color:#e0574a}
-#clk .cph{font-size:11px;font-weight:500;opacity:.85}
+/* 時計の帯（Dungeon Chain）：英字の書体。右の電池は「ろうそく」（残りが減るほど短くなる。充電中は炎が明るい）。
+   まん中では、分が変わるたびに骸骨やゾンビがこっそり数秒だけ踊る（昼は全身の骸骨、夜はゾンビ、毎正時は行進、2:00〜2:30はおばけ） */
+#clk{background:#0b0a0c;color:#c9bfcc;border-bottom:1px solid #1e1922;font-family:"Cinzel",Georgia,serif;font-weight:700}
+#clk .clkT{letter-spacing:.06em}
+#clk.ushi .clkT{color:#e0574a}
+#clk .clkB{gap:5px;font-size:11px;letter-spacing:.04em}
+#clk.clkLow .clkB{color:#e0574a}
 #clk .cdl{position:relative;width:6px;height:18px}
 #clk .wax{position:absolute;left:0;bottom:2px;width:6px;border-radius:1.5px 1.5px 1px 1px;background:linear-gradient(90deg,#d9ccb2,#f1e7d2 45%,#c6b89c)}
 #clk .fl{position:absolute;left:50%;width:4px;height:6px;margin-left:-2px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 50% 70%,#fff6cf 0,#ffc861 45%,#ee6a2e 100%);transform-origin:50% 100%;animation:clkFlick .8s ease-out 1}
-#clk[data-ph=ushi] .fl{background:radial-gradient(circle at 50% 70%,#f0f8ff 0,#8fc8ff 45%,#3561d6 100%)}
-#clk .lit .fl{animation:clkLight 1.4s ease-out 1}
+#clk.clkChg .fl{background:radial-gradient(circle at 50% 70%,#fff 0,#ffe7a0 50%,#ffb347 100%);box-shadow:0 0 4px #ffcf6b}
+#clk.ushi .fl{background:radial-gradient(circle at 50% 70%,#f0f8ff 0,#8fc8ff 45%,#3561d6 100%);box-shadow:none}
 @keyframes clkFlick{0%{transform:none}30%{transform:scale(.8,1.25) skewX(-6deg)}60%{transform:scale(1.1,.9) skewX(4deg)}100%{transform:none}}
-@keyframes clkLight{0%{transform:scale(0);opacity:0}40%{transform:scale(1.4,1.6);opacity:1}100%{transform:none;opacity:1}}
+#clk .clkC{display:flex;justify-content:center;align-items:center}
+#clk .dn{display:flex;gap:4px;opacity:0;font:12px/20px system-ui,"Noto Color Emoji","Apple Color Emoji",sans-serif;filter:saturate(.5) brightness(.85);animation:dnFade 4.8s linear 1 forwards}
+#clk .dn i{display:inline-block;font-style:normal;transform-origin:50% 90%}
+#clk .dS i{animation:dS .7s ease-in-out 6}
+#clk .dZ i{animation:dZ 1.1s ease-in-out 4 alternate}
+#clk .dG i{animation:dG 1.4s ease-in-out 3 alternate}
+#clk .dB{animation:dnFly 3.2s linear 1 forwards}
+#clk .dC{animation:dnMarch 7s linear 1 forwards}
+#clk .dC i{animation:dS .5s ease-in-out 14}
+#clk .dsk{width:11px;height:16px;overflow:visible;stroke:#ddd5c6;stroke-width:1.3;stroke-linecap:round;fill:none}
+#clk .dsk *{transform-box:view-box}
+#clk .dsk .hd{fill:#ddd5c6;stroke:none}#clk .dsk .ey{fill:#0b0a0c;stroke:none}
+#clk .dS .dsk{animation:skBob .5s ease-in-out 9}
+#clk .dS .al{transform-origin:6px 7px;animation:skArmL .5s ease-in-out 9}
+#clk .dS .ar{transform-origin:6px 7px;animation:skArmR .5s ease-in-out 9}
+#clk .dS .ll{transform-origin:5px 11px;animation:skLegL 1s ease-in-out 4.5}
+#clk .dS .lr{transform-origin:7px 11px;animation:skLegR 1s ease-in-out 4.5}
+#clk .dS i{animation:none}
+@keyframes skBob{0%,100%{transform:none}50%{transform:translateY(-1.5px)}}
+@keyframes skArmL{0%,100%{transform:rotate(0)}50%{transform:rotate(120deg)}}
+@keyframes skArmR{0%,100%{transform:rotate(0)}50%{transform:rotate(-120deg)}}
+@keyframes skLegL{0%,100%{transform:none}25%{transform:rotate(35deg)}}
+@keyframes skLegR{0%,100%{transform:none}75%{transform:rotate(-35deg)}}
+@keyframes dnFade{0%{opacity:0}8%{opacity:.85}88%{opacity:.85}100%{opacity:0}}
+@keyframes dS{0%,50%,100%{transform:none}25%{transform:translateY(-3px) rotate(-10deg)}75%{transform:translateY(-3px) rotate(10deg)}}
+@keyframes dZ{0%{transform:rotate(-10deg) translateX(-1px)}100%{transform:rotate(10deg) translateX(1px)}}
+@keyframes dG{0%{transform:none;opacity:.9}100%{transform:translateY(-3px);opacity:.4}}
+@keyframes dnFly{0%{opacity:0;transform:translate(-90px,3px)}15%{opacity:.85}50%{transform:translate(0,-3px)}85%{opacity:.85}100%{opacity:0;transform:translate(90px,2px)}}
+@keyframes dnMarch{0%{opacity:0;transform:translateX(-110px)}10%{opacity:.85}90%{opacity:.85}100%{opacity:0;transform:translateX(110px)}}
 html.clk #app{margin-top:20px;height:calc(100vh - 20px)}
 @supports(height:100dvh){html.clk #app{height:calc(100dvh - 20px)}}
 html.clk .ov,html.clk #story,html.clk #instOv{top:20px}
@@ -2638,27 +2672,40 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();CLK.reset();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-/*CLK-BEGIN 時計（全ゲーム共通の作り 2026-12-14）。上の端に1行。左に時刻、右はゲームごとの飾り(flavor)。
-  更新は分が変わる瞬間に1回だけ（ずっと動く処理はなし）。裏に回ったら止め、戻ったらすぐ合わせる。
+/*CLK-BEGIN 時計とバッテリー（全ゲーム共通の作り 2026-12-14）。上の端に1行。
+  左：時刻、右：バッテリー、まん中：ゲームごとのちょっとした演出(flavor)。
+  時刻の更新は分が変わる瞬間に1回だけ。バッテリーはスマホから変化の知らせが来たときだけ描き直す（ずっと動く処理はなし）。
+  裏に回ったら止め、戻ったらすぐ合わせる。バッテリーを読めないブラウザ（iPhoneなど）では右側を出さない。
   ON/OFF は localStorage[key]（'0' で OFF、ないときは ON）。html に clk クラスが付くと、--clk に帯の高さが入る */
 var CLK=(function(){
-  var KEY='',el=null,tEl=null,fEl=null,timer=null,flavor=null;
+  var KEY='',el=null,tEl=null,cEl=null,bEl=null,timer=null,O={},BAT=null;
   function on(){try{return localStorage.getItem(KEY)!=='0'}catch(e){return true}}
   function stop(){if(timer){clearTimeout(timer);timer=null}}
   function tick(){
     stop();if(!el||!on()||document.hidden)return;
     var d=new Date();
     tEl.textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
-    if(flavor){try{flavor(d,fEl,el)}catch(e){}}
+    if(O.flavor){try{O.flavor(d,cEl,el)}catch(e){}}
     timer=setTimeout(tick,60000-d.getSeconds()*1000-d.getMilliseconds()+50);
   }
-  function apply(){document.documentElement.classList.toggle('clk',on());if(on())tick();else stop()}
+  function bat(){
+    if(!el)return;
+    if(!BAT){bEl.style.display='none';return}
+    bEl.style.display='';
+    var lv=Math.round(BAT.level*100),ch=!!BAT.charging;
+    el.classList.toggle('clkLow',lv<=15&&!ch);el.classList.toggle('clkChg',ch);
+    if(O.battery){try{O.battery(lv,ch,bEl,el)}catch(e){}}
+    else bEl.innerHTML='<span class="clkBi"><i style="width:'+lv+'%"></i></span>'+lv+'%';
+  }
+  function apply(){document.documentElement.classList.toggle('clk',on());if(on()){tick();bat()}else stop()}
   function init(o){
-    KEY=o.key;flavor=o.flavor||null;
+    O=o||{};KEY=O.key;
     el=document.createElement('div');el.id='clk';el.setAttribute('aria-hidden','true');
-    el.innerHTML='<span class="clkT"></span><span class="clkF"></span>';
-    tEl=el.firstChild;fEl=el.lastChild;document.body.appendChild(el);
-    document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else tick()});
+    el.innerHTML='<span class="clkL"><b class="clkT"></b></span><span class="clkC"></span><span class="clkB"></span>';
+    tEl=el.querySelector('.clkT');cEl=el.querySelector('.clkC');bEl=el.querySelector('.clkB');
+    document.body.appendChild(el);bat();
+    document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else{tick();bat()}});
+    try{if(navigator.getBattery)navigator.getBattery().then(function(b){BAT=b;b.addEventListener('levelchange',bat);b.addEventListener('chargingchange',bat);bat()},function(){})}catch(e){}
     apply();
   }
   return {init:init,on:on,apply:apply,set:function(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}apply()},
@@ -2667,16 +2714,27 @@ var CLK=(function(){
 /*CLK-END*/
 
 /* 時計（Dungeon Chain の飾り） */
-CLK.init({key:'dchain_clock',flavor:(d,f,el)=>{
-  const h=d.getHours(),m=d.getMinutes(),t=h*60+m,ush=t>=120&&t<150;
-  const ph=ush?'丑三つ時':h<4?'深夜':h<6?'夜明け':h<10?'朝':h<16?'昼':h<19?'夕暮れ':'夜';
-  el.dataset.ph=ush?'ushi':(h>=19||h<6)?'night':'day';
-  const wax=Math.max(1,Math.round(10*(60-m)/60));   // 1時間で燃えつきる(分ごとに短くなる)
-  f.innerHTML=`<span class="cph">${ph}</span><span class="cdl${m===0?' lit':''}"><i class="wax" style="height:${wax}px"></i><i class="fl" style="bottom:${wax+2}px"></i></span>`;
-}});
-const VERSION='0.24.0';
+let CLK_DT=null;
+CLK.init({key:'dchain_clock',
+  battery:(lv,ch,b)=>{const wax=Math.max(1,Math.round(10*lv/100));   // ろうそくの長さ＝電池の残り
+    b.innerHTML=`<span>${ch?'ϟ':''}${lv}%</span><span class="cdl"><i class="wax" style="height:${wax}px"></i><i class="fl" style="bottom:${wax+2}px"></i></span>`;},
+  flavor:(d,c,el)=>{
+    const h=d.getHours(),m=d.getMinutes(),t=h*60+m,ush=t>=120&&t<150,night=h>=19||h<5;
+    el.classList.toggle('ushi',ush);
+    const SK='<svg class="dsk" viewBox="0 0 12 18"><circle class="hd" cx="6" cy="3.2" r="2.7"/><rect class="ey" x="4.4" y="2.6" width="1.2" height="1.2"/><rect class="ey" x="6.4" y="2.6" width="1.2" height="1.2"/><path d="M6 6v5M4.2 7.6h3.6M4.6 9.2h2.8M4.6 11h2.8"/><path class="al" d="M6 7L2.6 10"/><path class="ar" d="M6 7l3.4 3"/><path class="ll" d="M5 11l-.9 5.6"/><path class="lr" d="M7 11l.9 5.6"/></svg>';   // 踊る骸骨(全身)
+    const row=(cls,chars)=>`<span class="dn ${cls}">${chars.map((x,k)=>`<i style="animation-delay:${(k*.13).toFixed(2)}s">${x}</i>`).join('')}</span>`;
+    const n=1+m%3;
+    c.innerHTML=m===0?row('dC',[SK,'🧟','👻','🦇',SK,'🧟'])          // 毎正時：みんなで行進
+      :ush?row('dG',Array(n).fill('👻'))                                    // 丑三つ時：おばけ
+      :m%15===7?row('dB',['🦇'])                                            // ときどきコウモリが横切る
+      :night?row('dZ',Array(n).fill('🧟'))                                  // 夜：ゾンビ
+      :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
+    clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
+  }});
+const VERSION='0.24.1';
 const CHANGELOG=[
-  {v:'0.24.0',d:'2026-12-14',items:['🕰️ 画面のいちばん上に時計を出しました（設定でON／OFF）。右のろうそくは1時間かけて燃えつき、毎正時に新しく灯ります。時間帯の名前も出ます（丑三つ時はご用心）']},
+  {v:'0.24.1',d:'2026-12-14',items:['🕰️ 上の時計を「時刻・電池」に変えました。電池はろうそくの長さで表示（充電中は炎が明るい）','💀 時計のまん中で、分が変わるたびに骸骨やゾンビがこっそり踊ります（毎正時はみんなで行進）']},
+  {v:'0.24.0',d:'2026-12-14',items:['🕰️ 画面のいちばん上に時計を出しました（設定でON／OFF）']},
   {v:'0.23.1',d:'2026-12-14',items:['🔮 魔術師の魔法も使うほど育つようになりました。代わりに「📖魔力」をなくし、魔法の威力は2倍にしました']},
   {v:'0.23.0',d:'2026-12-14',items:['✨ 魔法は使うほど育つようになりました（Lv5まで）。威力が上がり、次に使えるまでのターンも短くなります。魔術師は魔力で育つので対象外です','🧱 鉄壁は、次の敵の攻撃で防御が受け止めたぶんを、はね返すようになりました','🛡️💰 鎧・盾の補強・🛡️1枚の防御とショップの値段を、元の数字に戻しました（強くなりすぎたため）']},
   {v:'0.22.3',d:'2026-12-13',items:['💪 ……（傷）']},
