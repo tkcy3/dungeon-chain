@@ -998,7 +998,7 @@ function commitChain(){
     {const [bk,bx]=dragApply(cells,remove,msgs);killed+=bk;xp+=bx;}
     zmbBite(cells,msgs);
     S.kills+=killed;if(xp)gainXp(xp);anomKills(killed);
-    if(S.cls==='warrior')CLSFX.warrior(cells.filter(p=>isEnemy(tileAt(p))));
+    /* 戦士は特別な能力がないので、専用の演出も出さない（2026-12-13） */
     msgs.push(hitN?`敵に${dmg}ダメージ${killed?`、${killed}体撃破`:''}`:`剣${swords}本を消費`);vampDrain(killed,msgs,cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}));
   }else{
     cells.forEach(p=>remove.add(p[0]*N+p[1]));
@@ -2516,8 +2516,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.16';
+const VERSION='0.21.17';
 const CHANGELOG=[
+  {v:'0.21.17',d:'2026-12-13',items:['💪戦士の攻撃に出ていた専用の演出をなくしました（戦士は特別な能力のない、基本の職業のため）']},
   {v:'0.21.16',d:'2026-12-13',items:['🎵 BGMの女声は3周目だけにしました。1周目は、メロディなしの回とオルゴールがメロディを奏でる回が、交互に来ます']},
   {v:'0.21.15',d:'2026-12-13',items:['🎵 BGMの歌声からスキャットをなくしました']},
   {v:'0.21.14',d:'2026-12-13',items:['🎵 BGMの2周目・4周目は歌が入らないパートに戻しました']},
