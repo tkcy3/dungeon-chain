@@ -559,7 +559,7 @@ const LS_SAVE='dchain_save_v1',LS_BEST='dchain_best_v1';
 const SKILLS={
   fire:{name:'火球',icon:'🔥',cd:14,desc:'盤面の敵全員にダメージ',scale:1},
   heal:{name:'治癒',icon:'💚',cd:18,desc:'HPを最大値の40%回復'},
-  wall:{name:'鉄壁',icon:'🧱',cd:14,desc:'防御を最大まで回復'},
+  wall:{name:'鉄壁',icon:'🧱',cd:14,desc:'防御を最大まで回復し、次の敵の攻撃で防御が受け止めたぶんを、攻撃してきた敵にはね返す'},
   alchemy:{name:'錬金',icon:'⚗️',cd:12,desc:'盤面の🛡️を全て💰に変える'},
   arm:{name:'武装',icon:'🗡️',cd:12,desc:'盤面の🧪を全て⚔️に変える'},
   quake:{name:'地殻変動',icon:'🌀',cd:10,desc:'敵以外のタイルを全て入れ替える'},
@@ -577,7 +577,12 @@ const UNDEAD=k=>/^(skel|zombie|ghost|lich|vampire)/.test(k||'');
 const atkP=()=>S?S.baseDmg+3*S.weaponDmg:7;
 /* 魔術師はスキルで戦う：攻撃スキルの威力は剣ではなく「魔力」で決まる */
 const pw=()=>S&&S.cls==='mage'?Math.round((atkP()+(S.mag||6))*3):atkP();
-const SKD={fire:()=>Math.round(.6*pw()+(S?S.turn:0)/9),thunder:()=>Math.round(pw()+(S?S.turn:0)/5),snipe:()=>Math.round(.6*pw()+(S?S.turn:0)/9)};
+/* 魔法は使うほど育つ(2026-12-13)。魔術師は魔力で育つので対象外（入れるとランダム強化で平均B132→B182になった）：使った回数で Lv1〜5。威力は1つ上がるごとに+SKG_P、再使用までのターンは-SKG_C。SKG=false で育たない */
+const SKG=true,SKG_LV=[3,7,12,18],SKG_P=.12,SKG_C=.07;
+const skLvOf=sk=>!SKG||!sk||(S&&S.cls==='mage')?1:1+SKG_LV.filter(n=>(sk.uses||0)>=n).length;
+const skLv=id=>skLvOf(S&&S.skills.find(x=>x.id===id));
+const skPow=id=>1+SKG_P*(skLv(id)-1);
+const SKD={fire:()=>Math.round((.6*pw()+(S?S.turn:0)/9)*skPow('fire')),thunder:()=>Math.round((pw()+(S?S.turn:0)/5)*skPow('thunder')),snipe:()=>Math.round((.6*pw()+(S?S.turn:0)/9)*skPow('snipe'))};
 /* 狙撃の範囲：中心3・となり2・その外1（菱形） */
 const AIMK=[3,2,1];function aimCells(c){const o=[];for(let r=0;r<N;r++)for(let k=0;k<N;k++){const d=Math.abs(r-c[0])+Math.abs(k-c[1]);if(d<=2)o.push([r,k,AIMK[d]]);}return o;}
 let AIM=null;
@@ -903,10 +908,10 @@ function zmbAnimate(msgs,then){const L=zmbList();if(!L.length||window.BOTFAST||T
 function enemyPhase(msgs,skipZ){
   const all=()=>{const l=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const e=S.board[r][c];if(isEnemy(e))l.push([e,r,c]);}return l;};
   if(!skipZ)zmbPhase(msgs);
-  let total=0,pierce=0;const exploded=new Set();S._topA=0;S._topK='';
+  let total=0,pierce=0;const exploded=new Set(),atks=[];S._topA=0;S._topK='';
   for(const [e,r,c] of all()){
     if(e.fresh||e.frz>0||e.zmb>0)continue;
-    const a=enemyAtk(e),k=bhOf(e),D=EK[kindOf(e)]||{};total+=a.d;pierce+=a.p;if(a.d+a.p>(S._topA||0)){S._topA=a.d+a.p;S._topK=kindOf(e);}
+    const a=enemyAtk(e),k=bhOf(e),D=EK[kindOf(e)]||{};total+=a.d;pierce+=a.p;if(a.d>0)atks.push([e,r,c,a.d]);if(a.d+a.p>(S._topA||0)){S._topA=a.d+a.p;S._topK=kindOf(e);}
     if(D.st&&S.gold>0){const g=Math.min(S.gold,1+Math.floor(e.atk/2));S.gold-=g;msgs.push(`${D.icon} 💰を${g}盗まれた`);}
     if(D.sb&&S.armor>0){S.armor--;msgs.push(`${D.icon} 防御を1削られた`);}
     if(k==='golem')e.rest=!e.rest;
@@ -915,12 +920,17 @@ function enemyPhase(msgs,skipZ){
     if(k==='bomb'){e.cnt=(e.cnt||4)-1;if(e.cnt<=0){exploded.add(r*N+c);msgs.push('💣 爆発！');}}
   }
   const sum=total+pierce;
-  if(sum>0){const bl=Math.min(S.armor,total);S.armor-=bl;let d=total-bl+pierce;if(d>0&&S.dr)d=Math.max(0,d-S.dr);S.hp-=d;
+  S._bl=0;if(sum>0){const bl=Math.min(S.armor,total);S._bl=bl;S.armor-=bl;let d=total-bl+pierce;if(d>0&&S.dr)d=Math.max(0,d-S.dr);S.hp-=d;
     msgs.push(`敵の攻撃${sum}`+(bl?`（防御${bl}）`:'')+(pierce?`（すり抜け${pierce}）`:'')+(d?` → HP-${d}`:''));
     {const hd=hurtDelay()*1000,gd=bl&&d>0?90:0;HURT_AT=performance.now()+hd+gd;
      if(bl||d<=0)setTimeout(()=>{if(bl)flash('bAr');sfx('guard');},hd);
      if(d>0){const hr=d/Math.max(1,S.maxHp),hl=hr>=.25?2:hr>=.05?1:0;setTimeout(()=>{if(hl)shake();flash('bHp');sfx('hurt',hl);},hd+gd);}}}
-  if(exploded.size){sfx('boom');S._boom=true;removeAndFill(exploded);}
+  /* 鉄壁のはね返し：防御で受け止めたぶんを、攻撃してきた敵にそれぞれ返す */
+  const boomN=exploded.size;
+  if(S.refl){const rf=S.refl;S.refl=0;const bl=S._bl||0;if(bl>0&&total>0){const dead=new Set();let k=0,xp=0;
+    for(const [e,r,c,ad] of atks){const d=Math.round(ad*bl/total*rf);if(d<=0||S.board[r][c]!==e)continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else e.hit=performance.now();}
+    msgs.push(`🧱 はね返した`+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);}}}
+  if(exploded.size){if(boomN){sfx('boom');S._boom=true;}removeAndFill(exploded);}
   const live=all();
   for(const [e,r,c] of live){
     if(e.fresh||e.frz>0||e.zmb>0)continue;const k=bhOf(e);
@@ -981,7 +991,7 @@ function removeAndFill(set){
 let logTimer=null;
 function log(msg){$('log').textContent=msg;clearTimeout(logTimer);logTimer=setTimeout(()=>{$('log').textContent='';},4000);}
 function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
-const GUTS=true;
+const GUTS=true,REFL=1;   // 鉄壁：防御で受けたぶんを敵に返す倍率
 /* ゾンビが🛡️で傷をふさぐ量：1枚あたり最大HPの4%（前は1。2026-12-13、剣と体力＋武装で平均B99→B126） */
 const Z_HEAL=.04,zHealPer=()=>Math.max(1,S.maxHp*Z_HEAL);
 /* ギリギリ耐えた演出：画面のふちが赤く2回脈打ち、心臓の音が2回。HPのバーが白く光る */
@@ -1024,7 +1034,7 @@ const gRoll=()=>1;/* 予告は伏せ札なので×1で見せる */
 const lastEnemyOf=cells=>{let b=null,bv=-1;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp+t.armor>bv){bv=t.hp+t.armor;b=p;}}return b;};
 const HUNT=3;
 function bonusTxtOf(n){const m=chainMult(n),b=chainBonus(n);return (m>1?`効果×${fmtM(m)}`:'')+(b?`・経験値+${b}`:'');}
-function addGold(a){S.gold+=a;while(S.gold>=S.goldNeed){S.gold-=S.goldNeed;(S.prices||(S.prices=[])).push(S.goldNeed);S.goldNeed=SHOP_STEP?S.goldNeed+Math.round(SHOP_STEP*(S.cls==='thief'?THIEF_K:1)):Math.round(S.goldNeed*1.12+24*(S.cls==='thief'?2.2:1));S.pending.push('shop');}}
+function addGold(a){S.gold+=a;while(S.gold>=S.goldNeed){S.gold-=S.goldNeed;(S.prices||(S.prices=[])).push(S.goldNeed);S.goldNeed=SHOP_STEP?S.goldNeed+Math.round(SHOP_STEP*(S.cls==='thief'?THIEF_K:1)):Math.round(S.goldNeed*1.12+24*(S.cls==='thief'?THIEF_K:1));S.pending.push('shop');}}
 function commitChain(){
   const hp0=S.hp,full0=S.hp>=S.maxHp;
   const cells=chain.slice();chain=[];
@@ -1099,8 +1109,8 @@ function useSkill(i,at){
   const eachEnemy=f=>{for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(isEnemy(t))f(t,r,c);}};
   switch(sk.id){
     case 'fire':{const d=SKD.fire();let k=0,xp=0;eachEnemy((t,r,c)=>{fx.push([r,c]);hitNum(r,c,dmgTo(t,d),SKCOL.fire,d/t.maxHp);embers(r,c);applyDmg(t,d);if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);}else t.hit=now;});S.kills+=k;if(xp)gainXp(xp);msg=`火球！全ての敵に${d}ダメージ${k?`、${k}体撃破`:''}`;break;}
-    case 'heal':{const h=Math.min(Math.ceil(S.maxHp*0.4),S.maxHp-S.hp);S.hp+=h;msg=`治癒：HP+${h}`;flash('bHp');break;}
-    case 'wall':{msg=`鉄壁：防御+${S.maxArmor-S.armor}`;S.armor=S.maxArmor;flash('bAr');break;}
+    case 'heal':{const h=Math.min(Math.ceil(S.maxHp*0.4*skPow('heal')),S.maxHp-S.hp);S.hp+=h;msg=`治癒：HP+${h}`;flash('bHp');break;}
+    case 'wall':{msg=`鉄壁：防御+${S.maxArmor-S.armor}、次の敵の攻撃をはね返す`;S.armor=S.maxArmor;S.refl=REFL*skPow('wall');flash('bAr');break;}
     case 'alchemy':{let k=0;for(const row of S.board)row.forEach((t,c)=>{if(t.t==='shield'){row[c]={t:'coin',ry:t.ry};k++;fx.push([S.board.indexOf(row),c]);}});msg=`錬金：${k}枚を💰に`;break;}
     case 'arm':{let k=0;for(const row of S.board)row.forEach((t,c)=>{if(t.t==='potion'){row[c]={t:'sword',ry:t.ry};k++;fx.push([S.board.indexOf(row),c]);}});msg=`武装：${k}個を⚔️に`;break;}
     case 'quake':{rerollNonEnemies();msg='地殻変動：盤面が入れ替わった';break;}
@@ -1117,7 +1127,8 @@ function useSkill(i,at){
     case 'execute':{let k=0,xp=0;eachEnemy((t,r,c)=>{if(!t.boss&&t.hp<=execLine(t)){fx.push([r,c]);remove.add(r*N+c);k++;xp+=xpOf(t);}});S.kills+=k;xp=Math.round(xp*1.5);if(xp)gainXp(xp);msg=k?`処刑：${k}体撃破（経験値1.5倍）`:'処刑：対象なし';break;}
   }
   if(S.run){S.run.sk=(S.run.sk||0)+1;const su=S.run.sku||(S.run.sku={});su[sk.id]=(su[sk.id]||0)+1;}
-  sk.cur=sk.cd;{const dr=vampDrain(S.kills-kb,null,[...remove].map(k=>[(k/N)|0,k%N]).filter(p=>isEnemy(tileAt(p))));if(dr)msg+=' ／ '+dr;}sfx('skill');skillFx(sk.id,fx,S.kills-kb);if(S.cls==='mage')CLSFX.mage();
+  {const l0=skLvOf(sk);sk.uses=(sk.uses||0)+1;const l1=skLvOf(sk);if(l1>l0){msg+=` ／ ${SKILLS[sk.id].icon}${SKILLS[sk.id].name}がLv${l1}に`;sfx('level');}}
+  sk.cur=SKG?Math.max(4,Math.round(sk.cd*(1-SKG_C*(skLvOf(sk)-1)))):sk.cd;{const dr=vampDrain(S.kills-kb,null,[...remove].map(k=>[(k/N)|0,k%N]).filter(p=>isEnemy(tileAt(p))));if(dr)msg+=' ／ '+dr;}sfx('skill');skillFx(sk.id,fx,S.kills-kb);if(S.cls==='mage')CLSFX.mage();
   if(!TUT){achStat('skills');achKills([...remove].map(i=>S.board[(i/N)|0][i%N]).filter(isEnemy));
     if(sk.id==='thunder'&&S.kills-kb>=3)unlock('thunder3');if(sk.id==='freeze'&&S.board.flat().some(e=>isEnemy(e)&&kindOf(e)==='dragon'))unlock('s_frzdragon');}
   anomKills(S.kills-kb);
@@ -1155,9 +1166,10 @@ function shopOptions(){
   if(S.goldPer<(S.cls==='thief'||S.cls==='gambler'?6:4))p.push({label:'🧤 盗賊の手袋',desc:`💰1枚の価値+1（現在${S.goldPer}）`,apply:()=>S.goldPer++});
   return pick(p,3);
 }
-/* 盾の強化は最大HPに合わせて伸び、🛡️1枚で戻る防御も防御の上限に合わせて増える。ショップの値段は毎回+30ずつ（盗賊は元のまま。もともと💰が得意で、ゆるめると強くなりすぎた）（2026-12-13）。
+/* 2026-12-14：ショップの値段と盾の数字は元の形に戻した（全部入れるとランダム強化の戦士が平均B190で強すぎた）。
+   以下は試した仕組みとして残す。盾の強化は最大HPに合わせて伸び、🛡️1枚で戻る防御も防御の上限に合わせて増える。ショップの値段は毎回+30ずつ（盗賊は元のまま。もともと💰が得意で、ゆるめると強くなりすぎた）（2026-12-13）。
    AR_PCT=[0,0],SHOP_STEP=0,AR_TILE=0 で前の形に戻る */
-const AR_PCT=[.15,.08],SHOP_STEP=30,AR_TILE=.06,THIEF_K=1,SURI=2,THIEF_2=false;   // 盗賊(2026-12-13)：店の値段も選べる数もみんなと同じ。剣で倒した敵1体ごとに💰SURI枚ぶんを抜き取る(スリ)。前の形は THIEF_K=2.2,SURI=0,THIEF_2=true
+const AR_PCT=[0,0],SHOP_STEP=0,AR_TILE=0,THIEF_K=1,SURI=2,THIEF_2=false;   // 盗賊(2026-12-13)：店の値段も選べる数もみんなと同じ。剣で倒した敵1体ごとに💰SURI枚ぶんを抜き取る(スリ)。前の形は THIEF_K=2.2,SURI=0,THIEF_2=true
 const arPer=()=>Math.max(S.armorPer,Math.round(S.maxArmor*AR_TILE));
 const arUp=(base,pct)=>Math.max(base,Math.round((S?S.maxHp:0)*pct));
 function shieldOptions(){
@@ -1544,7 +1556,7 @@ function updateAll(){
   $('stats').innerHTML=`<span class="clsChip${S.cls==='warrior'&&GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   for(let i=0;i<4;i++){const s=S.skills[i];const b=document.createElement('button');b.className='sk'+(s?'':' empty');
-    if(s){const d=SKILLS[s.id];b.innerHTML=`<span class="ic">${d.icon}</span><span>${d.name}</span>`+(s.cur>0?`<span class="cd">あと${s.cur}</span>`:'');if(s.cur>0)b.classList.add('off');}
+    if(s){const d=SKILLS[s.id];b.innerHTML=`<span class="ic">${d.icon}</span><span>${d.name}${skLvOf(s)>1?`<small style="color:#ffd54a">Lv${skLvOf(s)}</small>`:''}</span>`+(s.cur>0?`<span class="cd">あと${s.cur}</span>`:'');if(s.cur>0)b.classList.add('off');}
     else b.innerHTML='<span class="ic">・</span><span>空き</span>';
     if(s&&TUT&&!TUT.lock&&TSTEPS[TUT.i].wait==='skill'&&i===0)b.classList.add('pulse');
     if(AIM&&AIM.i===i)b.classList.add('aiming');
@@ -2601,8 +2613,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.22.3';
+const VERSION='0.23.0';
 const CHANGELOG=[
+  {v:'0.23.0',d:'2026-12-14',items:['✨ 魔法は使うほど育つようになりました（Lv5まで）。威力が上がり、次に使えるまでのターンも短くなります。魔術師は魔力で育つので対象外です','🧱 鉄壁は、次の敵の攻撃で防御が受け止めたぶんを、はね返すようになりました','🛡️💰 鎧・盾の補強・🛡️1枚の防御とショップの値段を、元の数字に戻しました（強くなりすぎたため）']},
   {v:'0.22.3',d:'2026-12-13',items:['💪 ……（傷）']},
   {v:'0.22.2',d:'2026-12-13',items:['💪 ……']},
   {v:'0.22.1',d:'2026-12-13',items:['💪 戦士がほんの少しだけ、しぶとくなりました','🧟 ゾンビが🛡️で傷をふさぐ量を、最大HPに合わせて大きくしました']},
