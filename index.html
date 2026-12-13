@@ -985,7 +985,7 @@ const gRoll=()=>1;/* 予告は伏せ札なので×1で見せる */
 const lastEnemyOf=cells=>{let b=null,bv=-1;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp+t.armor>bv){bv=t.hp+t.armor;b=p;}}return b;};
 const HUNT=3;
 function bonusTxtOf(n){const m=chainMult(n),b=chainBonus(n);return (m>1?`効果×${fmtM(m)}`:'')+(b?`・経験値+${b}`:'');}
-function addGold(a){S.gold+=a;while(S.gold>=S.goldNeed){S.gold-=S.goldNeed;(S.prices||(S.prices=[])).push(S.goldNeed);S.goldNeed=SHOP_STEP&&S.cls!=='thief'?S.goldNeed+SHOP_STEP:Math.round(S.goldNeed*1.12+24*(S.cls==='thief'?2.2:1));S.pending.push('shop');}}
+function addGold(a){S.gold+=a;while(S.gold>=S.goldNeed){S.gold-=S.goldNeed;(S.prices||(S.prices=[])).push(S.goldNeed);S.goldNeed=SHOP_STEP?S.goldNeed+Math.round(SHOP_STEP*(S.cls==='thief'?THIEF_K:1)):Math.round(S.goldNeed*1.12+24*(S.cls==='thief'?2.2:1));S.pending.push('shop');}}
 function commitChain(){
   const hp0=S.hp,full0=S.hp>=S.maxHp;
   const cells=chain.slice();chain=[];
@@ -1004,6 +1004,7 @@ function commitChain(){
     {const [bk,bx]=dragApply(cells,remove,msgs);killed+=bk;xp+=bx;}
     zmbBite(cells,msgs);
     S.kills+=killed;if(xp)gainXp(xp);anomKills(killed);
+    if(S.cls==='thief'&&killed&&SURI){const g=killed*SURI*S.goldPer;addGold(g);msgs.push(`🗝️ 懐から💰+${g}`);flyTo(cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}),'bGd','💰');}
     /* 戦士は特別な能力がないので、専用の演出も出さない（2026-12-13） */
     msgs.push(hitN?`敵に${dmg}ダメージ${killed?`、${killed}体撃破`:''}`:`剣${swords}本を消費`);vampDrain(killed,msgs,cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}));
   }else{
@@ -1115,7 +1116,7 @@ function shopOptions(){
 }
 /* 盾の強化は最大HPに合わせて伸び、🛡️1枚で戻る防御も防御の上限に合わせて増える。ショップの値段は毎回+30ずつ（盗賊は元のまま。もともと💰が得意で、ゆるめると強くなりすぎた）（2026-12-13）。
    AR_PCT=[0,0],SHOP_STEP=0,AR_TILE=0 で前の形に戻る */
-const AR_PCT=[.15,.08],SHOP_STEP=30,AR_TILE=.06;
+const AR_PCT=[.15,.08],SHOP_STEP=30,AR_TILE=.06,THIEF_K=1,SURI=2,THIEF_2=false;   // 盗賊(2026-12-13)：店の値段も選べる数もみんなと同じ。剣で倒した敵1体ごとに💰SURI枚ぶんを抜き取る(スリ)。前の形は THIEF_K=2.2,SURI=0,THIEF_2=true
 const arPer=()=>Math.max(S.armorPer,Math.round(S.maxArmor*AR_TILE));
 const arUp=(base,pct)=>Math.max(base,Math.round((S?S.maxHp:0)*pct));
 function shieldOptions(){
@@ -1147,7 +1148,7 @@ function showNextPending(){
   else if(kind==='shield')openModal(`<div class="smithhd"><span>🛡️</span><span class="hm">🔨</span></div>`+optsHtml,'m-smith');
   else openModal(`<h2>${head[0]}</h2><p style="text-align:center">${head[1]}</p>`+optsHtml);
   $('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking)return;const o=opts[+b.dataset.i];if(o.replaceId){chooseReplace(o.replaceId,kind,opts);return;}
-    const go=()=>{S._picking=0;if(kind==='shop'&&S.run)S.run.shops=(S.run.shops||0)+1;upCount(o);o.apply();if(kind==='shop'&&S.cls==='thief'&&!S._sh2&&opts.length>1){S._sh2=1;showShop2(opts.filter(x=>x!==o));return;}S._sh2=0;finishPending();};
+    const go=()=>{S._picking=0;if(kind==='shop'&&S.run)S.run.shops=(S.run.shops||0)+1;upCount(o);o.apply();if(kind==='shop'&&S.cls==='thief'&&THIEF_2&&!S._sh2&&opts.length>1){S._sh2=1;showShop2(opts.filter(x=>x!==o));return;}S._sh2=0;finishPending();};
     if(!window.BOTFAST){S._picking=1;gotAnim(b,kind);setTimeout(go,460);}else go();});
 }
 /* 選んだ強化を数える（記録用）。ラベルから絵文字と「新スキル」の飾りを除く */
@@ -1166,7 +1167,7 @@ function gotAnim(b,kind){b.classList.add('got');
       const an=Math.random()*Math.PI*2,d=40+Math.random()*90;requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transform=`translate(${Math.cos(an)*d}px,${Math.sin(an)*d-20}px)`;c.style.opacity='0';}));setTimeout(()=>c.remove(),600);}}
   else sfx('level');vib(30);}
 /* 盗賊はショップでもう1つ選べる */
-function showShop2(rest){updateAll();openModal(shopHead('🗝️ お目が高い。もう1つどうぞ',0)+rest.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}<small>${o.desc}</small></button>`).join(''),'m-shop');
+function showShop2(rest){updateAll();openModal(shopHead('🗝️ もう1つ、こっそり盗み取る',0)+rest.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}<small>${o.desc}</small></button>`).join(''),'m-shop');
   $('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking)return;const fin=()=>{S._picking=0;upCount(rest[+b.dataset.i]);rest[+b.dataset.i].apply();S._sh2=0;finishPending();};if(window.BOTFAST){fin();return;}S._picking=1;gotAnim(b,'shop');setTimeout(fin,460);});}
 function finishPending(){S.pending.shift();closeModal();if(!TUT){achState();achSave();}saveGame();updateAll();showNextPending();if(TUT&&TSTEPS[TUT.i].wait==='level'&&!S.pending.length)tutDone();}
 function chooseReplace(k,kind,opts){
@@ -2527,8 +2528,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.19';
+const VERSION='0.21.20';
 const CHANGELOG=[
+  {v:'0.21.20',d:'2026-12-13',items:['🗝️ 盗賊を作り直しました。店の値段と選べる数はほかの職業と同じになり、代わりに剣で倒した敵の懐から💰を抜き取ります']},
   {v:'0.21.19',d:'2026-12-13',items:['🛡️ 鎧と盾の補強で増える防御を、最大HPに合わせて大きくしました。🛡️1枚で戻る防御も、防御の上限が大きいほど増えます','💰 ショップの値段の上がり方をゆるやかにしました（毎回+30。盗賊はこれまでどおり）']},
   {v:'0.21.18',d:'2026-12-13',items:['🔮魔術師の魔力を上の段に📖で表示。レベルアップで「📖魔力」を選ぶとき、持っている攻撃スキルのダメージがいくつからいくつになるかを出すようにしました']},
   {v:'0.21.17',d:'2026-12-13',items:['💪戦士の攻撃に出ていた専用の演出をなくしました（戦士は特別な能力のない、基本の職業のため）']},
@@ -2796,7 +2798,7 @@ function showRecords(back){
 /* classes */
 const CLASSES={
   warrior:{ic:'💪',n:'戦士',d:'剣の扱いに長けた、頑丈な探索者。',fx:'頑丈な体と剣ひとつで、どんな迷宮にも挑める。迷ったらまずこの人。❤️60・🛡️最大5',stage:'s0'},
-  thief:{ic:'🗝️',n:'盗賊',d:'金目のものに目がない、身軽な流れ者。',fx:'稼いだぶんだけ強くなる。店では強化を2つ選び取れ、💰の価値は最大6まで跳ね上がる。❤️40',stage:'s1'},
+  thief:{ic:'🗝️',n:'盗賊',d:'金目のものに目がない、身軽な流れ者。',fx:'剣で倒した敵の懐から、すかさず💰を抜き取る。💰の価値は最大6まで跳ね上がる。❤️40',stage:'s1'},
   mage:{ic:'🔮',n:'魔術師',d:'古い術を受け継ぐ、線の細い学者。',fx:'🔥火球を手に旅立つ術師。スキルは3倍の威力ですぐまた撃てて、📖魔力を育てるほど強くなる。集中の効果も大きい。剣は苦手。❤️40',stage:'s3'},
   cleric:{ic:'📿',n:'僧侶',d:'祈りで傷を癒やしてきた、穏やかな巡礼者。',fx:'🧪をつなげば祈りが届き、💀🧟👻アンデッドは1ターンひるんで動けない。🧪1個で3回復、あふれた癒しは経験値に。❤️34',stage:'s2'},
   heavy:{ic:'🏰',n:'重騎士',d:'城壁のような鎧をまとった、動かぬ守り手。',fx:'🛡️をつなげば、そのまわりの敵を盾で殴りつける。🛡️1枚で防御2、最大8の鉄壁。剣は苦手。❤️50',stage:'s0'},
@@ -2869,7 +2871,7 @@ function vampDrain(k,msgs,ps){if(S.cls!=='vampire'||k<=0)return '';const mul=1+(
 function applyClass(s,k){
   s.cls=k;
   if(k==='warrior'){s.maxHp=60;s.hp=60;s.maxArmor=5;}
-  if(k==='thief'){s.goldNeed=Math.round(s.goldNeed*2.2);s.maxHp=40;s.hp=40;}
+  if(k==='thief'){s.goldNeed=Math.round(s.goldNeed*THIEF_K);s.maxHp=40;s.hp=40;}
   if(k==='mage'){s.mag=6;s.baseUp=3;s.wpnUp=1;s.maxHp=40;s.hp=40;s.cdMul=.75;s.skills=[{id:'fire',cd:Math.max(4,Math.round(SKILLS.fire.cd*.75)),cur:0}];}
   if(k==='cleric'){s.healPer=3;s.maxHp=34;s.hp=34;}
   if(k==='heavy'){s.maxArmor=8;s.armorPer=2;s.baseUp=3;s.wpnUp=1;s.maxHp=50;s.hp=50;}
