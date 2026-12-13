@@ -576,10 +576,12 @@ const IRON=2,MAG_UP=8,HOLY_N=3,BASH=.5,BASH_ADJ=true;
 const UNDEAD=k=>/^(skel|zombie|ghost|lich|vampire)/.test(k||'');
 const atkP=()=>S?S.baseDmg+3*S.weaponDmg:7;
 /* 魔術師はスキルで戦う：攻撃スキルの威力は剣ではなく「魔力」で決まる */
-const pw=()=>S&&S.cls==='mage'?Math.round((atkP()+(S.mag||6))*3):atkP();
-/* 魔法は使うほど育つ(2026-12-13)。魔術師は魔力で育つので対象外（入れるとランダム強化で平均B132→B182になった）：使った回数で Lv1〜5。威力は1つ上がるごとに+SKG_P、再使用までのターンは-SKG_C。SKG=false で育たない */
+/* 魔術師(2026-12-14)：魔法が育つ仕組みはみんなと同じ。代わりに「魔力」をなくした(MAG_ON)。MAGE_K は魔法の威力の倍率 */
+const MAG_ON=false,MAGE_K=2;   // 3倍＋育つ だと平均B198、2倍でB142（それまでの魔術師はB132）
+const pw=()=>S&&S.cls==='mage'?Math.round((atkP()+(S.mag||6))*MAGE_K):atkP();
+/* 魔法は使うほど育つ(2026-12-13)。全職業同じ：使った回数で Lv1〜5。威力は1つ上がるごとに+SKG_P、再使用までのターンは-SKG_C。SKG=false で育たない */
 const SKG=true,SKG_LV=[3,7,12,18],SKG_P=.12,SKG_C=.07;
-const skLvOf=sk=>!SKG||!sk||(S&&S.cls==='mage')?1:1+SKG_LV.filter(n=>(sk.uses||0)>=n).length;
+const skLvOf=sk=>!SKG||!sk?1:1+SKG_LV.filter(n=>(sk.uses||0)>=n).length;
 const skLv=id=>skLvOf(S&&S.skills.find(x=>x.id===id));
 const skPow=id=>1+SKG_P*(skLv(id)-1);
 const SKD={fire:()=>Math.round((.6*pw()+(S?S.turn:0)/9)*skPow('fire')),thunder:()=>Math.round((pw()+(S?S.turn:0)/5)*skPow('thunder')),snipe:()=>Math.round((.6*pw()+(S?S.turn:0)/9)*skPow('snipe'))};
@@ -1151,7 +1153,7 @@ function levelOptions(){
     {label:'💪 腕力強化',desc:`基礎攻撃力+${S.baseUp||5}（現在${S.baseDmg}）`,apply:()=>{S.baseDmg+=S.baseUp||5;}}];
   if(S.skills.length){const fo=S.cls==='mage'?5:3,mn=S.cls==='mage'?3:4;stat.push({label:'🧘 集中',desc:`スキルの再使用ターン-${fo}　${S.skills.map(x=>`${SKILLS[x.id].icon}${x.cd}→${Math.max(mn,x.cd-fo)}`).join(' ')}`,apply:()=>S.skills.forEach(s=>s.cd=Math.max(mn,s.cd-fo))});}
   if(S.cls==='cleric'&&S.healPer<14)stat.push({label:'🧪 祈り',desc:`🧪1個の回復量+2（現在${S.healPer}）`,apply:()=>{S.healPer+=2;}});
-  if(S.cls==='mage')opts.push({label:'📖 魔力',desc:magUpDesc(),apply:()=>{S.mag=(S.mag||6)+MAG_UP;}});
+  if(S.cls==='mage'&&MAG_ON)opts.push({label:'📖 魔力',desc:magUpDesc(),apply:()=>{S.mag=(S.mag||6)+MAG_UP;}});
   shuffle(stat);while(opts.length<3&&stat.length)opts.push(stat.pop());
   return opts;
 }
@@ -1553,7 +1555,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip${S.cls==='warrior'&&GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip${S.cls==='warrior'&&GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   for(let i=0;i<4;i++){const s=S.skills[i];const b=document.createElement('button');b.className='sk'+(s?'':' empty');
     if(s){const d=SKILLS[s.id];b.innerHTML=`<span class="ic">${d.icon}</span><span>${d.name}${skLvOf(s)>1?`<small style="color:#ffd54a">Lv${skLvOf(s)}</small>`:''}</span>`+(s.cur>0?`<span class="cd">あと${s.cur}</span>`:'');if(s.cur>0)b.classList.add('off');}
@@ -2613,8 +2615,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.23.0';
+const VERSION='0.23.1';
 const CHANGELOG=[
+  {v:'0.23.1',d:'2026-12-14',items:['🔮 魔術師の魔法も使うほど育つようになりました。代わりに「📖魔力」をなくし、魔法の威力は2倍にしました']},
   {v:'0.23.0',d:'2026-12-14',items:['✨ 魔法は使うほど育つようになりました（Lv5まで）。威力が上がり、次に使えるまでのターンも短くなります。魔術師は魔力で育つので対象外です','🧱 鉄壁は、次の敵の攻撃で防御が受け止めたぶんを、はね返すようになりました','🛡️💰 鎧・盾の補強・🛡️1枚の防御とショップの値段を、元の数字に戻しました（強くなりすぎたため）']},
   {v:'0.22.3',d:'2026-12-13',items:['💪 ……（傷）']},
   {v:'0.22.2',d:'2026-12-13',items:['💪 ……']},
@@ -2889,7 +2892,7 @@ function showRecords(back){
 const CLASSES={
   warrior:{ic:'💪',n:'戦士',d:'剣の扱いに長けた、頑丈な探索者。',fx:'頑丈な体と剣ひとつで、どんな迷宮にも挑める。迷ったらまずこの人。❤️60・🛡️最大5',stage:'s0'},
   thief:{ic:'🗝️',n:'盗賊',d:'金目のものに目がない、身軽な流れ者。',fx:'剣で倒した敵の懐から、すかさず💰を抜き取る。💰の価値は最大6まで跳ね上がる。❤️40',stage:'s1'},
-  mage:{ic:'🔮',n:'魔術師',d:'古い術を受け継ぐ、線の細い学者。',fx:'🔥火球を手に旅立つ術師。スキルは3倍の威力ですぐまた撃てて、📖魔力を育てるほど強くなる。集中の効果も大きい。剣は苦手。❤️40',stage:'s3'},
+  mage:{ic:'🔮',n:'魔術師',d:'古い術を受け継ぐ、線の細い学者。',fx:'🔥火球を手に旅立つ術師。スキルは2倍の威力ですぐまた撃てる。集中の効果も大きい。剣は苦手。❤️40',stage:'s3'},
   cleric:{ic:'📿',n:'僧侶',d:'祈りで傷を癒やしてきた、穏やかな巡礼者。',fx:'🧪をつなげば祈りが届き、💀🧟👻アンデッドは1ターンひるんで動けない。🧪1個で3回復、あふれた癒しは経験値に。❤️34',stage:'s2'},
   heavy:{ic:'🏰',n:'重騎士',d:'城壁のような鎧をまとった、動かぬ守り手。',fx:'🛡️をつなげば、そのまわりの敵を盾で殴りつける。🛡️1枚で防御2、最大8の鉄壁。剣は苦手。❤️50',stage:'s0'},
   vampire:{ic:'🧛',n:'ヴァンパイア',hidden:1,d:'血の渇きに導かれ、地の底へ還る夜の貴族。',fx:'敵を倒すたび血を吸って回復。🧪は飲めず血としてため、次の吸血を強める。HP満タンで吸った血は、最大❤️をふやす。❤️46',
