@@ -330,11 +330,11 @@ html.clk #clk{display:flex}
 #clk{background:#0b0a0c;color:#c9bfcc;border-bottom:1px solid #1e1922}
 #clk .clkT{letter-spacing:.06em}
 #clk.ushi .clkT{color:#e0574a}
-#clk .clkB{gap:5px;font-size:11px;letter-spacing:.04em}
+#clk .clkB{gap:6px;font-size:11px;letter-spacing:.04em}
 #clk.clkLow .clkB{color:#e0574a}
-#clk .cdl{position:relative;width:6px;height:18px}
-#clk .wax{position:absolute;left:0;bottom:2px;width:6px;border-radius:1.5px 1.5px 1px 1px;background:linear-gradient(90deg,#d9ccb2,#f1e7d2 45%,#c6b89c)}
-#clk .fl{position:absolute;left:50%;width:4px;height:6px;margin-left:-2px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 50% 70%,#fff6cf 0,#ffc861 45%,#ee6a2e 100%);transform-origin:50% 100%;animation:clkFlick .8s ease-out 1}
+#clk .cdl{position:relative;width:5px;height:14px}
+#clk .wax{position:absolute;left:0;bottom:0;width:5px;border-radius:1.5px 1.5px 1px 1px;background:linear-gradient(90deg,#d9ccb2,#f1e7d2 45%,#c6b89c)}
+#clk .fl{position:absolute;left:50%;width:4px;height:5px;margin-left:-2px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 50% 70%,#fff6cf 0,#ffc861 45%,#ee6a2e 100%);transform-origin:50% 100%;animation:clkFlick .8s ease-out 1}
 #clk.clkChg .fl{background:radial-gradient(circle at 50% 70%,#fff 0,#ffe7a0 50%,#ffb347 100%);box-shadow:0 0 4px #ffcf6b}
 #clk.ushi .fl{background:radial-gradient(circle at 50% 70%,#f0f8ff 0,#8fc8ff 45%,#3561d6 100%);box-shadow:none}
 @keyframes clkFlick{0%{transform:none}30%{transform:scale(.8,1.25) skewX(-6deg)}60%{transform:scale(1.1,.9) skewX(4deg)}100%{transform:none}}
@@ -2716,8 +2716,8 @@ var CLK=(function(){
 /* 時計（Dungeon Chain の飾り） */
 let CLK_DT=null;
 CLK.init({key:'dchain_clock',
-  battery:(lv,ch,b)=>{const wax=Math.max(1,Math.round(10*lv/100));   // ろうそくの長さ＝電池の残り
-    b.innerHTML=`<span>${ch?'ϟ':''}${lv}%</span><span class="cdl"><i class="wax" style="height:${wax}px"></i><i class="fl" style="bottom:${wax+2}px"></i></span>`;},
+  battery:(lv,ch,b)=>{const wax=Math.max(1,Math.round(8*lv/100));   // ろうそくの長さ＝電池の残り
+    b.innerHTML=`<span>${ch?'ϟ':''}${lv}%</span><span class="cdl"><i class="wax" style="height:${wax}px"></i><i class="fl" style="bottom:${wax}px"></i></span>`;},
   flavor:(d,c,el)=>{
     const h=d.getHours(),m=d.getMinutes(),t=h*60+m,ush=t>=120&&t<150,night=h>=19||h<5;
     el.classList.toggle('ushi',ush);
@@ -2731,8 +2731,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.24.3';
+const VERSION='0.24.4';
 const CHANGELOG=[
+  {v:'0.24.4',d:'2026-12-14',items:['🕰️ 時計の右端のろうそくをひとまわり小さくして、上下にゆとりを持たせました']},
   {v:'0.24.3',d:'2026-12-14',items:['🕰️ 時計のまん中で踊る骸骨の頭が上で切れていたのを直しました']},
   {v:'0.24.2',d:'2026-12-14',items:['🕰️ 上の時計の文字を、すっきりした書体に変えました']},
   {v:'0.24.1',d:'2026-12-14',items:['🕰️ 上の時計を「時刻・電池」に変えました。電池はろうそくの長さで表示（充電中は炎が明るい）','💀 時計のまん中で、分が変わるたびに骸骨やゾンビがこっそり踊ります（毎正時はみんなで行進）']},
