@@ -325,9 +325,9 @@ html.clk #clk{display:flex}
 .clkBi::after{content:"";position:absolute;right:-4px;top:2px;width:2px;height:3px;border-radius:0 1px 1px 0;background:currentColor}
 .clkBi i{position:absolute;left:1px;top:1px;bottom:1px;max-width:calc(100% - 2px);background:currentColor;border-radius:1px}
 /*CLKCSS-END*/
-/* 時計の帯（Dungeon Chain）：英字の書体。右の電池は「ろうそく」（残りが減るほど短くなる。充電中は炎が明るい）。
+/* 時計の帯（Dungeon Chain）：書体はウロコのない共通のもの。右の電池は「ろうそく」（残りが減るほど短くなる。充電中は炎が明るい）。
    まん中では、分が変わるたびに骸骨やゾンビがこっそり数秒だけ踊る（昼は全身の骸骨、夜はゾンビ、毎正時は行進、2:00〜2:30はおばけ） */
-#clk{background:#0b0a0c;color:#c9bfcc;border-bottom:1px solid #1e1922;font-family:"Cinzel",Georgia,serif;font-weight:700}
+#clk{background:#0b0a0c;color:#c9bfcc;border-bottom:1px solid #1e1922}
 #clk .clkT{letter-spacing:.06em}
 #clk.ushi .clkT{color:#e0574a}
 #clk .clkB{gap:5px;font-size:11px;letter-spacing:.04em}
@@ -2731,8 +2731,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.24.1';
+const VERSION='0.24.2';
 const CHANGELOG=[
+  {v:'0.24.2',d:'2026-12-14',items:['🕰️ 上の時計の文字を、すっきりした書体に変えました']},
   {v:'0.24.1',d:'2026-12-14',items:['🕰️ 上の時計を「時刻・電池」に変えました。電池はろうそくの長さで表示（充電中は炎が明るい）','💀 時計のまん中で、分が変わるたびに骸骨やゾンビがこっそり踊ります（毎正時はみんなで行進）']},
   {v:'0.24.0',d:'2026-12-14',items:['🕰️ 画面のいちばん上に時計を出しました（設定でON／OFF）']},
   {v:'0.23.1',d:'2026-12-14',items:['🔮 魔術師の魔法も使うほど育つようになりました。代わりに「📖魔力」をなくし、魔法の威力は2倍にしました']},
