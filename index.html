@@ -347,6 +347,27 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 </div>
 
 <script>
+/* 全体の音量(6本共通): スマホゲームの目安(-18 LUFS前後)に近づけるため、出口で約6dB(2倍)上げる。
+   BGMも効果音も同じだけ上がるのでバランスは変わらない。上限をこえて音が割れないよう、最後にリミッターをかける */
+(function(){
+  var C = window.AudioContext || window.webkitAudioContext; if (!C || AudioNode.prototype.__tkBoost) return;
+  var oc = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function(d){
+    if (typeof AudioDestinationNode !== 'undefined' && d instanceof AudioDestinationNode) {
+      var c = d.context;
+      if (!c.__tkOut) {
+        var g = c.createGain(); g.gain.value = 2;
+        var l = c.createDynamicsCompressor(); l.threshold.value = -3; l.knee.value = 0; l.ratio.value = 20; l.attack.value = .002; l.release.value = .15;
+        oc.call(g, l); oc.call(l, d); c.__tkOut = g;
+      }
+      var a = Array.prototype.slice.call(arguments); a[0] = c.__tkOut; return oc.apply(this, a);
+    }
+    return oc.apply(this, arguments);
+  };
+  AudioNode.prototype.__tkBoost = 1;
+})();
+</script>
+<script>
 /* AI実況収録モード（URLに ?rec を付けたときだけ）：保存先を「hiyori:」付きのキーに切り替える。
    普段のプレイのセーブ・実績・設定とは混ざらず、作者へのプレイデータ送信も行わない */
 (function(){if(!/[?&]rec(=|&|$)/.test(location.search))return;window.REC_MODE=true;
@@ -2397,8 +2418,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.84';
+const VERSION='0.4.85';
 const CHANGELOG=[
+  {v:'0.4.85',d:'2026-12-13',items:['🔊 全体の音（BGMと効果音）を大きくしました。ふつうのスマホゲームと同じくらいの大きさになります（BGMと効果音のバランスはそのまま。音割れしないよう上限をおさえています）']},
   {v:'0.4.84',d:'2026-12-07',items:['☰ 冒険中のメニューの並びを、LAPIS・PHOTONとそろえました（遊び方・設定・図鑑・実績のタイル → 記録・タイトルへ → あきらめる → いちばん下に閉じる）。図鑑と実績も、ここから直接開けます']},
   {v:'0.4.83',d:'2026-12-06',items:['🪨鉄の皮膚で減らせるダメージが、防御の横に出るようにしました','隠し職業をすべて集めたあとは、元凶を倒したときの集まり具合の表示を出さないようにしました']},
   {v:'0.4.82',d:'2026-12-06',items:['🎵 タイトル画面にもBGMを流すようにしました（ほかのゲームとそろえました）。しゃろう風はビートを抜いた静かな形、元の曲を選んでいるときは元の曲がそのまま流れます']},
