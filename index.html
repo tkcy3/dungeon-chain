@@ -347,20 +347,15 @@ html.clk #clk{display:flex}
 #clk .dB{animation:dnFly 3.2s linear 1 forwards}
 #clk .dC{animation:dnMarch 7s linear 1 forwards}
 #clk .dC i{animation:dS .5s ease-in-out 14}
-#clk .dsk{display:block;width:11px;height:16px;overflow:visible;stroke:#ddd5c6;stroke-width:1.3;stroke-linecap:round;fill:none}
-#clk .dsk *{transform-box:view-box}
-#clk .dsk .hd{fill:#ddd5c6;stroke:none}#clk .dsk .ey{fill:#0b0a0c;stroke:none}
-#clk .dS .dsk{animation:skBob .5s ease-in-out 9}
-#clk .dS .al{transform-origin:6px 7px;animation:skArmL .5s ease-in-out 9}
-#clk .dS .ar{transform-origin:6px 7px;animation:skArmR .5s ease-in-out 9}
-#clk .dS .ll{transform-origin:5px 11px;animation:skLegL 1s ease-in-out 4.5}
-#clk .dS .lr{transform-origin:7px 11px;animation:skLegR 1s ease-in-out 4.5}
+#clk .psk{display:block;width:11px;height:16px;fill:#ddd5c6;shape-rendering:crispEdges}
+#clk .psk .f2{opacity:0}
+#clk .dS .psk{animation:skBob .56s ease-in-out 8}
+#clk .dS .psk .f1,#clk .dC .psk .f1{animation:pkA .56s steps(1) 8}
+#clk .dS .psk .f2,#clk .dC .psk .f2{animation:pkB .56s steps(1) 8}
 #clk .dS i{animation:none}
-@keyframes skBob{0%,100%{transform:none}50%{transform:translateY(-1.5px)}}
-@keyframes skArmL{0%,100%{transform:rotate(0)}50%{transform:rotate(120deg)}}
-@keyframes skArmR{0%,100%{transform:rotate(0)}50%{transform:rotate(-120deg)}}
-@keyframes skLegL{0%,100%{transform:none}25%{transform:rotate(35deg)}}
-@keyframes skLegR{0%,100%{transform:none}75%{transform:rotate(-35deg)}}
+@keyframes skBob{0%,100%{transform:none}50%{transform:translateY(-1px)}}
+@keyframes pkA{0%{opacity:1}50%{opacity:0}}
+@keyframes pkB{0%{opacity:0}50%{opacity:1}}
 @keyframes dnFade{0%{opacity:0}8%{opacity:.85}88%{opacity:.85}100%{opacity:0}}
 @keyframes dS{0%,50%,100%{transform:none}25%{transform:translateY(-3px) rotate(-10deg)}75%{transform:translateY(-3px) rotate(10deg)}}
 @keyframes dZ{0%{transform:rotate(-10deg) translateX(-1px)}100%{transform:rotate(10deg) translateX(1px)}}
@@ -2722,7 +2717,7 @@ CLK.init({key:'dchain_clock',
   flavor:(d,c,el)=>{
     const h=d.getHours(),m=d.getMinutes(),t=h*60+m,ush=t>=120&&t<150,night=h>=19||h<5;
     el.classList.toggle('ushi',ush);
-    const SK='<svg class="dsk" viewBox="0 0 12 18"><circle class="hd" cx="6" cy="3.2" r="2.7"/><rect class="ey" x="4.4" y="2.6" width="1.2" height="1.2"/><rect class="ey" x="6.4" y="2.6" width="1.2" height="1.2"/><path d="M6 6v5M4.2 7.6h3.6M4.6 9.2h2.8M4.6 11h2.8"/><path class="al" d="M6 7L2.6 10"/><path class="ar" d="M6 7l3.4 3"/><path class="ll" d="M5 11l-.9 5.6"/><path class="lr" d="M7 11l.9 5.6"/></svg>';   // 踊る骸骨(全身)
+    const SK='<svg class="psk" viewBox="0 0 11 16"><g class="f1"><rect x="3" y="0" width="5" height="1"/><rect x="2" y="1" width="7" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="2" y="3" width="2" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="7" y="3" width="2" height="1"/><rect x="3" y="4" width="5" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="4" y="6" width="3" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="2" y="7" width="3" height="1"/><rect x="6" y="7" width="3" height="1"/><rect x="4" y="8" width="3" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="4" y="10" width="3" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="3" y="12" width="5" height="1"/><rect x="2" y="13" width="1" height="1"/><rect x="8" y="13" width="1" height="1"/><rect x="1" y="14" width="1" height="1"/><rect x="9" y="14" width="1" height="1"/><rect x="0" y="15" width="2" height="1"/><rect x="9" y="15" width="2" height="1"/></g><g class="f2"><rect x="3" y="0" width="5" height="1"/><rect x="2" y="1" width="7" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="2" y="3" width="2" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="7" y="3" width="2" height="1"/><rect x="3" y="4" width="5" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="2" y="6" width="7" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="3" y="7" width="2" height="1"/><rect x="6" y="7" width="2" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="4" y="8" width="3" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="0" y="9" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="4" y="10" width="3" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="3" y="12" width="5" height="1"/><rect x="3" y="13" width="1" height="1"/><rect x="7" y="13" width="1" height="1"/><rect x="3" y="14" width="1" height="1"/><rect x="7" y="14" width="1" height="1"/><rect x="2" y="15" width="2" height="1"/><rect x="7" y="15" width="2" height="1"/></g></svg>';   // 踊る骸骨（ドット絵2コマ）
     const row=(cls,chars)=>`<span class="dn ${cls}">${chars.map((x,k)=>`<i style="animation-delay:${(k*.13).toFixed(2)}s">${x}</i>`).join('')}</span>`;
     const n=1+m%3;
     c.innerHTML=m===0?row('dC',[SK,'🧟','👻','🦇',SK,'🧟'])          // 毎正時：みんなで行進
@@ -2732,8 +2727,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.24.5';
+const VERSION='0.24.6';
 const CHANGELOG=[
+  {v:'0.24.6',d:'2026-12-14',items:['💀 時計のまん中で踊る骸骨を、棒人間からドット絵の骸骨に描き直しました']},
   {v:'0.24.5',d:'2026-12-14',items:['冒険中にメニューや遊び方を開いて閉じると、盤面に触れなくなることがあったのを直しました']},
   {v:'0.24.4',d:'2026-12-14',items:['🕰️ 時計の右端のろうそくをひとまわり小さくして、上下にゆとりを持たせました']},
   {v:'0.24.3',d:'2026-12-14',items:['🕰️ 時計のまん中で踊る骸骨の頭が上で切れていたのを直しました']},
