@@ -325,19 +325,16 @@ html.clk #clk{display:flex}
 .clkBi::after{content:"";position:absolute;right:-4px;top:2px;width:2px;height:3px;border-radius:0 1px 1px 0;background:currentColor}
 .clkBi i{position:absolute;left:1px;top:1px;bottom:1px;max-width:calc(100% - 2px);background:currentColor;border-radius:1px}
 /*CLKCSS-END*/
-/* 時計の帯（Dungeon Chain）：書体はウロコのない共通のもの。右の電池は「ろうそく」（残りが減るほど短くなる。充電中は炎が明るい）。
+/* 時計の帯（Dungeon Chain）：書体はウロコのない共通のもの。右の電池はゲームのHPバーと同じ赤いバー（充電中は緑）。
    まん中では、冒険を3回終えた人にだけ、分が変わるたびに骸骨やゾンビがこっそり数秒だけ踊る（起動直後は踊らない）（昼は全身の骸骨、夜はゾンビ、毎正時は行進、2:00〜2:30はおばけ） */
 #clk{background:#0b0a0c;color:#c9bfcc;border-bottom:1px solid #1e1922}
 #clk .clkT{letter-spacing:.06em}
 #clk.ushi .clkT{color:#e0574a}
 #clk .clkB{gap:6px;font-size:11px;letter-spacing:.04em}
 #clk.clkLow .clkB{color:#e0574a}
-#clk .cdl{position:relative;width:5px;height:14px}
-#clk .wax{position:absolute;left:0;bottom:0;width:5px;border-radius:1.5px 1.5px 1px 1px;background:linear-gradient(90deg,#d9ccb2,#f1e7d2 45%,#c6b89c)}
-#clk .fl{position:absolute;left:50%;width:4px;height:5px;margin-left:-2px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 50% 70%,#fff6cf 0,#ffc861 45%,#ee6a2e 100%);transform-origin:50% 100%;animation:clkFlick .8s ease-out 1}
-#clk.clkChg .fl{background:radial-gradient(circle at 50% 70%,#fff 0,#ffe7a0 50%,#ffb347 100%);box-shadow:0 0 4px #ffcf6b}
-#clk.ushi .fl{background:radial-gradient(circle at 50% 70%,#f0f8ff 0,#8fc8ff 45%,#3561d6 100%);box-shadow:none}
-@keyframes clkFlick{0%{transform:none}30%{transform:scale(.8,1.25) skewX(-6deg)}60%{transform:scale(1.1,.9) skewX(4deg)}100%{transform:none}}
+#clk .hpb{position:relative;width:20px;height:10px;border-radius:3px;background:#241c27;border:1px solid #4d3f57;overflow:hidden}
+#clk .hpb i{position:absolute;left:1px;top:1px;bottom:1px;border-radius:1.5px;background:linear-gradient(#d0434f,#8e1f2b)}
+#clk.clkChg .hpb i{background:linear-gradient(#5fd07a,#2f8a47)}
 #clk .clkC{display:flex;justify-content:center;align-items:center}
 #clk .dn{display:flex;gap:4px;opacity:0;font:12px/20px system-ui,"Noto Color Emoji","Apple Color Emoji",sans-serif;filter:saturate(.5) brightness(.85);animation:dnFade 4.8s linear 1 forwards}
 #clk .dn i{display:flex;align-items:center;justify-content:center;height:20px;font-style:normal;transform-origin:50% 90%}
@@ -2713,8 +2710,8 @@ var CLK=(function(){
 /* 時計（Dungeon Chain の飾り） */
 let CLK_DT=null;
 CLK.init({key:'dchain_clock',
-  battery:(lv,ch,b)=>{const wax=Math.max(1,Math.round(8*lv/100));   // ろうそくの長さ＝電池の残り
-    b.innerHTML=`<span>${ch?'ϟ':''}${lv}%</span><span class="cdl"><i class="wax" style="height:${wax}px"></i><i class="fl" style="bottom:${wax}px"></i></span>`;},
+  battery:(lv,ch,b)=>{   // ゲームのHPバーと同じ赤いバー（充電中は緑）
+    b.innerHTML=`<span>${ch?'ϟ':''}${lv}%</span><span class="hpb"><i style="width:${Math.max(1,Math.round(16*lv/100))}px"></i></span>`;},
   flavor:(d,c,el,fresh)=>{
     const h=d.getHours(),m=d.getMinutes(),t=h*60+m,ush=t>=120&&t<150,night=h>=19||h<5;
     el.classList.toggle('ushi',ush);
@@ -2730,8 +2727,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.24.7';
+const VERSION='0.24.8';
 const CHANGELOG=[
+  {v:'0.24.8',d:'2026-12-14',items:['🔋 時計の電池の表示を、ろうそくからHPバーと同じ赤いバーに変えました（充電中は緑）']},
   {v:'0.24.7',d:'2026-12-14',items:['🕰️ 時計のまん中の踊りは、開いた直後には出さず、遊んでいる途中で分が変わったときだけにしました']},
   {v:'0.24.6',d:'2026-12-14',items:['💀 時計のまん中で踊る骸骨を、棒人間からドット絵の骸骨に描き直しました']},
   {v:'0.24.5',d:'2026-12-14',items:['冒険中にメニューや遊び方を開いて閉じると、盤面に触れなくなることがあったのを直しました']},
