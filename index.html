@@ -1774,7 +1774,71 @@ function ep(m,t,dur,gain){const c=AU.ctx,f=mf(m),car=c.createOscillator(),mod=c.
   car.start(t);mod.start(t);car.stop(t+dur+.05);mod.stop(t+dur+.05);}
 // 歌うリード(モノフォニック・レガート): フレーズの頭だけ少ししゃくり上げ、音と音のあいだは切らずに音程をすべらせる。
 // のばした音には後からビブラート。1音ずつ鳴らし直すと途切れて聞こえるので、フレーズのあいだは同じ声で歌い続ける
-function sing(m,t,dur,gain){const c=AU.ctx,f=mf(m),L=AU.lead;
+/* 歌声(2026-12-13)：テルミンのようだったので、人の声の仕組み（のどの震え→口の形）で作った女声「あー」に。
+   短い音のつなぎで、ときどきスキャット（ル・ダ・ラ）が入る。BGM_VOX=false で前の「おばけの声」に戻る */
+const BGM_VOX=true,VOX_SCAT=.2,VOX_GAIN=1.8;
+/* 女声リード（フォルマント合成）
+   声帯の音（倍音の多い波）→ 口の形の山（フォルマント4つ）→ 息の音を少し混ぜる。
+   ビブラートは音をのばしてから遅れてかかり、音程のつなぎは短く（テルミンのように長くすべらせない）。 */
+var VOX_V={a:[850,1220,2810,3800],o:[560,920,2830,3750],u:[380,900,2700,3750],e:[600,2100,2900,3900]};
+var VOX_BW=[90,110,170,250],VOX_FG=[1,.6,.32,.18];
+var VOX_WAVE=null,VOX_NOISE=null;
+function voxWave(c){if(VOX_WAVE&&VOX_WAVE.c===c)return VOX_WAVE.w;const n=48,re=new Float32Array(n),im=new Float32Array(n);
+  for(let k=1;k<n;k++)im[k]=Math.pow(k,-1.15)*(k===2?1.15:1);const w=c.createPeriodicWave(re,im);VOX_WAVE={c,w};return w;}
+function voxNoise(c){if(VOX_NOISE&&VOX_NOISE.c===c)return VOX_NOISE.b;const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;VOX_NOISE={c,b};return b;}
+function voxF1(F,f){return Math.max(F,f*1.06);}   // 高い音では口を開いて、いちばん下の山を声の高さに合わせる（ソプラノの歌い方）
+/* opt: {breath:息の量 0〜, scat:子音（ル・ダ・ラ）を入れる割合 0〜1（短い音だけ）, wow:fn(osc) } */
+function voxMake(c,dest,echoIn,opt){
+  const st={L:null};
+  function setVowel(L,v,f,t,tc){const F=VOX_V[v];L.fs.forEach((bp,i)=>{const fr=i===0?voxF1(F[0],f):F[i];bp.frequency.setTargetAtTime(fr,t,tc);});L.v=v;}
+  function start(m,t,dur,gain,f){
+    const o=c.createOscillator();o.setPeriodicWave(voxWave(c));o.frequency.setValueAtTime(f,t);
+    // ビブラート（遅れてかかる）と、人の声らしい小さなゆらぎ
+    const vb=c.createOscillator(),vg=c.createGain();vb.frequency.value=5.3+Math.random()*.4;vg.gain.setValueAtTime(0,t);vg.gain.setTargetAtTime(30,t+.32,.18);vb.connect(vg);vg.connect(o.detune);
+    const d1=c.createOscillator(),d1g=c.createGain();d1.frequency.value=.7+Math.random()*.4;d1g.gain.value=6;d1.connect(d1g);d1g.connect(o.detune);
+    const d2=c.createOscillator(),d2g=c.createGain();d2.frequency.value=2.1+Math.random()*.6;d2g.gain.value=3;d2.connect(d2g);d2g.connect(o.detune);
+    o.detune.setValueAtTime(-70,t);o.detune.linearRampToValueAtTime(0,t+.09);   // 頭だけ少し下から
+    if(opt.wow)opt.wow(o);
+    // フォルマント（口の形）
+    const sum=c.createGain();sum.gain.value=1;const fs=[];
+    const nz=c.createBufferSource();nz.buffer=voxNoise(c);nz.loop=true;const nh=c.createBiquadFilter();nh.type='highpass';nh.frequency.value=900;const ng=c.createGain();ng.gain.value=0;nz.connect(nh);nh.connect(ng);
+    for(let i=0;i<4;i++){const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=VOX_V.a[i];bp.Q.value=VOX_V.a[i]/VOX_BW[i];const fg=c.createGain();fg.gain.value=VOX_FG[i];
+      o.connect(bp);ng.connect(bp);bp.connect(fg);fg.connect(sum);fs.push(bp);}
+    // 息だけの「さー」という成分（口を通らない高い息）
+    const air=c.createBiquadFilter();air.type='bandpass';air.frequency.value=5200;air.Q.value=.8;const ag=c.createGain();ag.gain.value=0;nh.connect(air);air.connect(ag);ag.connect(sum);
+    const pres=c.createBiquadFilter();pres.type='peaking';pres.frequency.value=3000;pres.gain.value=4;pres.Q.value=1;   // 「歌声の輪」の明るさ
+    const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7500;
+    const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.07);g.gain.setTargetAtTime(.0001,t+dur,.09);
+    // 声の強さに少しだけ揺れ（ビブラートと一緒に）
+    const tg=c.createGain();tg.gain.value=1;const trs=c.createGain();trs.gain.value=.05;vb.connect(trs);trs.connect(tg.gain);
+    sum.connect(pres);pres.connect(lp);lp.connect(tg);tg.connect(g);g.connect(dest);if(echoIn){const e=c.createGain();e.gain.value=.5;g.connect(e);e.connect(echoIn);}
+    const br=opt.breath||0;ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(br*1.8,t+.03);ng.gain.setTargetAtTime(br,t+.08,.1);ag.gain.setValueAtTime(br*.35,t);
+    const L={o,vg,g,fs,ng,ag,f,v:'a',end:t+dur,all:[o,vb,d1,d2,nz],gain};
+    const sc=Math.random()<(opt.scat||0)*.6;setVowel(L,sc?'u':'a',f,t,.005);if(sc)setVowel(L,'a',f,t+.05,.035);   // ときどきフレーズの頭を「ル→ア」に
+    [o,vb,d1,d2,nz].forEach(x=>{x.start(t);x.stop(t+dur+.5);});
+    return L;}
+  function sing(m,t,dur,gain){const f=440*Math.pow(2,(m-69)/12),L=st.L;
+    if(L&&t<L.end+.03){   // つなぐ：短くすべらせる
+      L.o.frequency.cancelScheduledValues(t);L.o.frequency.setValueAtTime(L.f,t);L.o.frequency.exponentialRampToValueAtTime(f,t+.065);
+      L.all.forEach(x=>x.stop(t+dur+.5));
+      L.g.gain.cancelScheduledValues(t);
+      const sc=dur<.9&&Math.random()<(opt.scat||0);
+      if(sc){L.g.gain.setTargetAtTime(gain*.42,t,.008);L.g.gain.setTargetAtTime(gain,t+.035,.03);   // 子音で一瞬すぼまる（ダ・ラ）
+        const nv=['a','a','o','a','e','a'][Math.floor(Math.random()*6)];L.fs[0].frequency.cancelScheduledValues(t);L.fs[0].frequency.setTargetAtTime(330,t,.006);setVowel(L,nv,f,t+.03,.03);}
+      else{L.g.gain.setTargetAtTime(gain*.86,t,.012);L.g.gain.setTargetAtTime(gain,t+.04,.05);setVowel(L,'a',f,t,.05);}
+      L.g.gain.setTargetAtTime(.0001,t+dur,.09);
+      L.vg.gain.cancelScheduledValues(t);L.vg.gain.setTargetAtTime(6,t,.02);L.vg.gain.setTargetAtTime(30,t+.3,.18);
+      if(dur>.9)setVowel(L,'o',f,t+dur*.55,.25);   // 長い音は最後に少し「お」に寄る
+      const br=opt.breath||0;L.ng.gain.setTargetAtTime(br*1.5,t,.01);L.ng.gain.setTargetAtTime(br,t+.06,.08);
+      L.f=f;L.end=t+dur;return;}
+    st.L=start(m,t,dur,gain,f);
+    if(dur>.9)setVowel(st.L,'o',f,t+dur*.55,.25);}
+  sing.reset=()=>{st.L=null;};return sing;}
+function sing(m,t,dur,gain){if(!BGM_VOX)return singTheremin(m,t,dur,gain);const c=AU.ctx;if(!c)return;
+  if(!AU.lead||AU.lead.c!==c){AU.lead={c,fn:voxMake(c,AU.bgm,AU.echoIn,{breath:.018,scat:VOX_SCAT,wow:wowOn})};}
+  AU.lead.fn(m,t,dur,gain*VOX_GAIN);}
+function singTheremin(m,t,dur,gain){const c=AU.ctx,f=mf(m),L=AU.lead0;
   if(L&&t<L.end+.03){   // 前の音がまだ鳴っている: すべらせてつなぐ
     [L.o,L.o2].forEach((x,k)=>{const pf=k?L.f*2:L.f,nf=k?f*2:f;x.frequency.cancelScheduledValues(t);x.frequency.setValueAtTime(pf,t);x.frequency.exponentialRampToValueAtTime(nf,t+.11);x.stop(t+dur+.3);});
     L.g.gain.cancelScheduledValues(t);L.g.gain.setTargetAtTime(gain*.78,t,.012);L.g.gain.setTargetAtTime(gain,t+.04,.05);L.g.gain.setTargetAtTime(.0001,t+dur,.07);
@@ -1787,7 +1851,7 @@ function sing(m,t,dur,gain){const c=AU.ctx,f=mf(m),L=AU.lead;
   lp.type='lowpass';lp.frequency.value=BGM_BRIGHT?2600:1400;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.06);g.gain.setTargetAtTime(.0001,t+dur,.07);
   o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(AU.bgm);const e=c.createGain();e.gain.value=.5;g.connect(e);e.connect(AU.echoIn);
   [o,o2,v].forEach(x=>{x.start(t);x.stop(t+dur+.3);});
-  AU.lead={o,o2,g,vg,f,end:t+dur};}
+  AU.lead0={o,o2,g,vg,f,end:t+dur};}
 // 次の音までの8分の数(小節をまたいで探す)。フレーズの切れ目(6つ以上あく)では切る
 function melGap(bar,pos){for(let k=1;k<=6;k++){const i=bar*8+pos+k,b=(i>>3)%8,p=i&7;if(MEL[b][p]!==null)return k;}return 6;}
 // グロッケン(2つ目の分のあいだに鳴るきらきら)
@@ -2447,8 +2511,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.12';
+const VERSION='0.21.13';
 const CHANGELOG=[
+  {v:'0.21.13',d:'2026-12-13',items:['🎵 BGMの歌声を、テルミンのような音から、人の声に近い女声「あー」にしました。ときどきスキャットが入ります']},
   {v:'0.21.12',d:'2026-12-13',items:['画面の描き方を軽くして、長く遊んでもスマホが熱くなりにくく・重くなりにくくしました']},
   {v:'0.21.11',d:'2026-12-13',items:['🎼 設定の「曲」（しゃろう風／元の曲）をなくしました。曲はしゃろう風に決めました']},
   {v:'0.21.10',d:'2026-12-13',items:['🎵 BGMの「小・中・大」をなくして、ON／OFFだけにしました（音量はこれまでの「中」。いま小や大にしていた人も「中」で鳴ります）','🔊 敵を倒したときの音・爆発の音・大ダメージの音が、BGMより大きく驚くほどだったので小さくしました（たくさん倒すほど大きくなるのはそのまま）']},
@@ -2597,7 +2662,7 @@ function showSettings(back,msg){
     ${msg?`<p id="stMsg" style="text-align:center;color:#8fe08f;font-size:14.5px">${msg}</p>`:''}`);
   const segOn=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(+b.dataset.v);showSettings();});
   segOn('stB',n=>{AU.on.bgm=n===0;AU.on.bv=2;saveAudio();setBgmVol();refreshAudioBtns();if(AU.on.bgm){if(onTitle())titleBgm();else if(inGame)bgmStart();}if(!AU.on.bgm)bgmStop();});
-  segOn('stM',n=>{const o=n===1;if(o===!!AU.on.orig)return;AU.on.orig=o;AU.lead=null;saveAudio();bgmTone();if(AU.playing){const md=AU.mode;bgmStop();AU.mode=md;bgmStart();}});
+  segOn('stM',n=>{const o=n===1;if(o===!!AU.on.orig)return;AU.on.orig=o;AU.lead=null;AU.lead0=null;saveAudio();bgmTone();if(AU.playing){const md=AU.mode;bgmStop();AU.mode=md;bgmStart();}});
   segOn('stS',n=>{AU.on.sfx=n===0;saveAudio();refreshAudioBtns();});
   segOn('stV',n=>{AU.on.vib=n===0;saveAudio();refreshAudioBtns();if(AU.on.vib)vib(30);});
   document.querySelectorAll('#stR button').forEach(b=>b.onclick=()=>{
