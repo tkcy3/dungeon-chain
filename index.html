@@ -1217,10 +1217,11 @@ function shopOptions(){
   if(S.goldPer<(S.cls==='thief'||S.cls==='gambler'?6:4))p.push({label:'🧤 盗賊の手袋',desc:`💰1枚の価値+1（現在${S.goldPer}）`,apply:()=>S.goldPer++});
   return pick(p,3);
 }
-/* 2026-12-14：ショップの値段と盾の数字は元の形に戻した（全部入れるとランダム強化の戦士が平均B190で強すぎた）。
+/* 2026-12-14：ショップの値段は元の形のまま。盾の数字だけ弱めに見直した（鎧=最大HPの10%、補強=5%、🛡️1枚=最大防御の3%）。
+   戦士の育て方ごとの差が31階→10階にそろい、ランダム強化も平均B102で強くなりすぎない。
    以下は試した仕組みとして残す。盾の強化は最大HPに合わせて伸び、🛡️1枚で戻る防御も防御の上限に合わせて増える。ショップの値段は毎回+30ずつ（盗賊は元のまま。もともと💰が得意で、ゆるめると強くなりすぎた）（2026-12-13）。
    AR_PCT=[0,0],SHOP_STEP=0,AR_TILE=0 で前の形に戻る */
-const AR_PCT=[0,0],SHOP_STEP=0,AR_TILE=0,THIEF_K=1,SURI=2,THIEF_2=false;   // 盗賊(2026-12-13)：店の値段も選べる数もみんなと同じ。剣で倒した敵1体ごとに💰SURI枚ぶんを抜き取る(スリ)。前の形は THIEF_K=2.2,SURI=0,THIEF_2=true
+const AR_PCT=[.10,.05],SHOP_STEP=0,AR_TILE=.03,THIEF_K=1,SURI=2,THIEF_2=false;   // 盗賊(2026-12-13)：店の値段も選べる数もみんなと同じ。剣で倒した敵1体ごとに💰SURI枚ぶんを抜き取る(スリ)。前の形は THIEF_K=2.2,SURI=0,THIEF_2=true
 const arPer=()=>Math.max(S.armorPer,Math.round(S.maxArmor*AR_TILE));
 const arUp=(base,pct)=>Math.max(base,Math.round((S?S.maxHp:0)*pct));
 function shieldOptions(){
@@ -2727,8 +2728,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.24.9';
+const VERSION='0.24.10';
 const CHANGELOG=[
+  {v:'0.24.10',d:'2026-12-14',items:['🛡️ 鎧と盾の補強で増える防御、🛡️1枚で戻る防御を、体力に合わせて少し大きくしました。盾に振っても戦えるようになります']},
   {v:'0.24.9',d:'2026-12-14',items:['🔋 時計の電池のバーを、ふだんはポーションの緑にしました（残り15%以下だけ赤）']},
   {v:'0.24.8',d:'2026-12-14',items:['🔋 時計の電池の表示を、ろうそくからHPバーと同じ赤いバーに変えました（充電中は緑）']},
   {v:'0.24.7',d:'2026-12-14',items:['🕰️ 時計のまん中の踊りは、開いた直後には出さず、遊んでいる途中で分が変わったときだけにしました']},
