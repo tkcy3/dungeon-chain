@@ -1656,7 +1656,7 @@ function draw(now){
 const LS_AUDIO='dchain_audio_v1';
 const AU={ctx:null,master:null,bgm:null,sfx:null,noise:null,on:{bgm:true,sfx:true,bv:2},timer:null,step:0,loop:0,next:0,playing:false};
 AU.on.vib=true;
-try{const a=JSON.parse(localStorage.getItem(LS_AUDIO)||'null');if(a)AU.on={bgm:a.bgm!==false,sfx:a.sfx!==false,vib:a.vib!==false,bv:2,orig:a.orig===true};}catch(e){}
+try{const a=JSON.parse(localStorage.getItem(LS_AUDIO)||'null');if(a)AU.on={bgm:a.bgm!==false,sfx:a.sfx!==false,vib:a.vib!==false,bv:2,orig:false};   /* 曲はしゃろう風に固定(2026-12-13 曲の切りかえをなくした) */}catch(e){}
 AU.on.bv=2;
 /* BGMは ON/OFF だけ（2026-12-13 小・大をなくした。音量はかつての「中」） */
 const BGM_VOL=[0,.9,.9,.9],BGM_LB=['ON','OFF'];
@@ -2428,8 +2428,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.10';
+const VERSION='0.21.11';
 const CHANGELOG=[
+  {v:'0.21.11',d:'2026-12-13',items:['🎼 設定の「曲」（しゃろう風／元の曲）をなくしました。曲はしゃろう風に決めました']},
   {v:'0.21.10',d:'2026-12-13',items:['🎵 BGMの「小・中・大」をなくして、ON／OFFだけにしました（音量はこれまでの「中」。いま小や大にしていた人も「中」で鳴ります）','🔊 敵を倒したときの音・爆発の音・大ダメージの音が、BGMより大きく驚くほどだったので小さくしました（たくさん倒すほど大きくなるのはそのまま）']},
   {v:'0.21.9',d:'2026-12-13',items:['🎵 BGMがスマホのスピーカーで小さく聞こえていたので、「おばけの声」のリードを1オクターブ上げて輪郭をはっきりさせました（こもらせていた音も少し明るく）']},
   {v:'0.21.8',d:'2026-12-13',items:['🔢 バージョンの数え方を、ほかのゲームとそろえました（新しい遊びが増えたら2つ目の数、調整・直しは3つ目の数を上げます。0.4.87 → 0.21.8）','🎵 BGMの2周目・4周目が急に小さくなっていたので、音を少し厚くして聞こえやすくしました（怖さと強弱はそのまま）']},
@@ -2566,8 +2567,7 @@ function showSettings(back,msg){
   /* 並びはKROPKI・LAPISと同じ: 音 → このゲームの設定 → 記録の送信 → 更新内容 → ホーム画面に追加 → 消去 */
   openModal(`${pgHead('⚙️ 設定','戻る','stClose')}
     <div class="srow"><span class="ri">🎵</span><span class="rt">BGM</span>${seg('stB',BGM_LB,AU.on.bgm?0:1)}</div>
-    <div class="srow"><span class="ri">🎼</span><span class="rt">曲</span>${seg('stM',['しゃろう風','元の曲'],AU.on.orig?1:0)}</div>
-    <div class="srow"><span class="ri">🔊</span><span class="rt">効果音</span>${seg('stS',['ON','OFF'],AU.on.sfx?0:1)}</div>
+        <div class="srow"><span class="ri">🔊</span><span class="rt">効果音</span>${seg('stS',['ON','OFF'],AU.on.sfx?0:1)}</div>
     <div class="srow"><span class="ri">${VIB_IC==='振動'?'📳':VIB_IC}</span><span class="rt">振動</span>${seg('stV',['ON','OFF'],AU.on.vib?0:1)}</div>
     <button class="prow" id="stStory" style="margin-top:14px"><span class="ri">📜</span><span class="rt">物語をもう一度</span><span class="rs">›</span></button>
     <div class="srow" style="margin-top:14px"><span class="ri">📤</span><span class="rt">プレイ記録を送る<button class="lk" id="stCs">送信内容について ›</button></span>${seg('stR',['ON','OFF'],shareOn()?0:1)}</div>
