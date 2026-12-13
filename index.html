@@ -985,7 +985,7 @@ const gRoll=()=>1;/* 予告は伏せ札なので×1で見せる */
 const lastEnemyOf=cells=>{let b=null,bv=-1;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp+t.armor>bv){bv=t.hp+t.armor;b=p;}}return b;};
 const HUNT=3;
 function bonusTxtOf(n){const m=chainMult(n),b=chainBonus(n);return (m>1?`効果×${fmtM(m)}`:'')+(b?`・経験値+${b}`:'');}
-function addGold(a){S.gold+=a;while(S.gold>=S.goldNeed){S.gold-=S.goldNeed;(S.prices||(S.prices=[])).push(S.goldNeed);S.goldNeed=Math.round(S.goldNeed*1.12+24*(S.cls==='thief'?2.2:1));S.pending.push('shop');}}
+function addGold(a){S.gold+=a;while(S.gold>=S.goldNeed){S.gold-=S.goldNeed;(S.prices||(S.prices=[])).push(S.goldNeed);S.goldNeed=SHOP_STEP&&S.cls!=='thief'?S.goldNeed+SHOP_STEP:Math.round(S.goldNeed*1.12+24*(S.cls==='thief'?2.2:1));S.pending.push('shop');}}
 function commitChain(){
   const hp0=S.hp,full0=S.hp>=S.maxHp;
   const cells=chain.slice();chain=[];
@@ -1016,7 +1016,7 @@ function commitChain(){
       S.kills+=k;if(xp)gainXp(xp);anomKills(k);msgs.push(`${label}${d}ダメージ${k?`、${k}体撃破`:''}`);return hits;};
     const eff=(g,n)=>{
     if(g==='shield'&&S.cls==='zombie'){const h=Math.min(Math.round(n*mult),S.maxHp-S.hp);S.hp+=h;msgs.push(`🧟傷をふさいだ HP+${h}`);flash('bHp');}
-    else if(g==='shield'){const add=Math.round(n*S.armorPer*mult),used=Math.min(add,S.maxArmor-S.armor);S.armor+=used;const over=add-used;
+    else if(g==='shield'){const add=Math.round(n*arPer()*mult),used=Math.min(add,S.maxArmor-S.armor);S.armor+=used;const over=add-used;
       /* 重騎士：つないだ🛡️のまわり（8方向）にいる敵だけを盾で殴る */
       if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});const hb=aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');if(hb&&hb.length)CLSFX.heavy(hb,cells.filter(p=>tileAt(p).t==='shield'));}
       if(over>0){S.shieldPts+=over;while(S.shieldPts>=S.shieldNeed){S.shieldPts-=S.shieldNeed;S.shieldNeed=Math.round(S.shieldNeed*1.25)+10;S.pending.push('shield');}}
@@ -1105,7 +1105,7 @@ function levelOptions(){
 function shopOptions(){
   const p=[
     {label:'⚔️ 武器を鍛える',desc:`剣1本あたりの攻撃力+${S.wpnUp||2}（現在${S.weaponDmg}）`,apply:()=>{S.weaponDmg+=S.wpnUp||2;}},
-    {label:'🛡️ 鎧を新調',desc:'最大防御+5、防御+5',apply:()=>{S.maxArmor+=5;S.armor+=5;}},
+    {label:'🛡️ 鎧を新調',desc:`最大防御+${arUp(5,AR_PCT[0])}、防御+${arUp(5,AR_PCT[0])}`,apply:()=>{const u=arUp(5,AR_PCT[0]);S.maxArmor+=u;S.armor+=u;}},
     {label:'❤️ 生命の護符',desc:'最大HP+25、HP+25',apply:()=>{S.maxHp+=25;S.hp+=25;}}];
   if(S.cls==='zombie')p.splice(1,1);
   /* 秘伝書は誰でも🧪8まで。その先は僧侶の祈りだけ。ヴァンパイアは🧪を使えないので並ばない */
@@ -1113,9 +1113,14 @@ function shopOptions(){
   if(S.goldPer<(S.cls==='thief'?6:4))p.push({label:'🧤 盗賊の手袋',desc:`💰1枚の価値+1（現在${S.goldPer}）`,apply:()=>S.goldPer++});
   return pick(p,3);
 }
+/* 盾の強化は最大HPに合わせて伸び、🛡️1枚で戻る防御も防御の上限に合わせて増える。ショップの値段は毎回+30ずつ（盗賊は元のまま。もともと💰が得意で、ゆるめると強くなりすぎた）（2026-12-13）。
+   AR_PCT=[0,0],SHOP_STEP=0,AR_TILE=0 で前の形に戻る */
+const AR_PCT=[.15,.08],SHOP_STEP=30,AR_TILE=.06;
+const arPer=()=>Math.max(S.armorPer,Math.round(S.maxArmor*AR_TILE));
+const arUp=(base,pct)=>Math.max(base,Math.round((S?S.maxHp:0)*pct));
 function shieldOptions(){
   const p=[
-    {label:'🛡️ 盾の補強',desc:'最大防御+3、防御全回復',apply:()=>{S.maxArmor+=3;S.armor=S.maxArmor;}},
+    {label:'🛡️ 盾の補強',desc:`最大防御+${arUp(3,AR_PCT[1])}、防御全回復`,apply:()=>{S.maxArmor+=arUp(3,AR_PCT[1]);S.armor=S.maxArmor;}},
     {label:'🪨 鉄の皮膚',desc:`毎ターン受けるダメージ-${IRON}`+(S.dr?`（今は-${S.dr}）`:''),apply:()=>{S.dr=(S.dr||0)+IRON;}}];
   if(S.armorPer<(S.cls==='heavy'?8:3))p.push({label:'📘 盾の心得',desc:`🛡️1枚あたりの防御+1（現在${S.armorPer}）`,apply:()=>S.armorPer++});
   return pick(p,3);
@@ -1462,7 +1467,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip">${(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${S.armorPer}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip">${(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   for(let i=0;i<4;i++){const s=S.skills[i];const b=document.createElement('button');b.className='sk'+(s?'':' empty');
     if(s){const d=SKILLS[s.id];b.innerHTML=`<span class="ic">${d.icon}</span><span>${d.name}</span>`+(s.cur>0?`<span class="cd">あと${s.cur}</span>`:'');if(s.cur>0)b.classList.add('off');}
@@ -1492,7 +1497,7 @@ function updatePreview(){
   else{const pv1=(g,n)=>{let main='';
   if(g==='shield'&&S.cls==='zombie'){main=`🧟 HP +${Math.min(Math.round(n*mu),S.maxHp-S.hp)}`;}
   else if(g==='potion'&&S.cls==='vampire'){const b=Math.min(BLOOD_MAX,(S.blood||0)+bloodGain(n));main=`🩸 血をためる → 次に倒したとき吸血×${1+b*BLOOD_K}`;}
-  else if(g==='shield'){const a=Math.round(n*S.armorPer*mu),u=Math.min(a,S.maxArmor-S.armor);main=`🛡️ 防御 +${u}`+(a>u?`（盾pt +${a-u}）`:'');}
+  else if(g==='shield'){const a=Math.round(n*arPer()*mu),u=Math.min(a,S.maxArmor-S.armor);main=`🛡️ 防御 +${u}`+(a>u?`（盾pt +${a-u}）`:'');}
   else if(g==='potion'){const heal=Math.round(n*S.healPer*mu),h=Math.min(heal,S.maxHp-S.hp),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));main=`🧪 HP +${h}`+(sell?`（余り→${cl?'✨':'💰'}+${sell}）`:'');}
   else main=`💰 お金 +${Math.round(n*S.goldPer*mu)}`;
   return main;};
@@ -2522,8 +2527,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.18';
+const VERSION='0.21.19';
 const CHANGELOG=[
+  {v:'0.21.19',d:'2026-12-13',items:['🛡️ 鎧と盾の補強で増える防御を、最大HPに合わせて大きくしました。🛡️1枚で戻る防御も、防御の上限が大きいほど増えます','💰 ショップの値段の上がり方をゆるやかにしました（毎回+30。盗賊はこれまでどおり）']},
   {v:'0.21.18',d:'2026-12-13',items:['🔮魔術師の魔力を上の段に📖で表示。レベルアップで「📖魔力」を選ぶとき、持っている攻撃スキルのダメージがいくつからいくつになるかを出すようにしました']},
   {v:'0.21.17',d:'2026-12-13',items:['💪戦士の攻撃に出ていた専用の演出をなくしました（戦士は特別な能力のない、基本の職業のため）']},
   {v:'0.21.16',d:'2026-12-13',items:['🎵 BGMの女声は3周目だけにしました。1周目は、メロディなしの回とオルゴールがメロディを奏でる回が、交互に来ます']},
@@ -3092,7 +3098,7 @@ function tileInfo(p){
   const t=tileAt(p);
   switch(t.t){
     case 'sword':return tipHead('⚔️','剣')+`💀（敵）と一緒につなげます。<br>つないだ敵<b>全員</b>に「基礎${S.baseDmg}＋剣の本数×${S.weaponDmg}」のダメージ。<br>例：剣2本なら<b>${S.baseDmg+2*S.weaponDmg}</b>ダメージ<br>長くつなぐほど 倍率アップ（4つ×1.2／7つ×1.8／10つ×2.6）`;
-    case 'shield':return tipHead('🛡️','盾')+`1枚につき防御+${S.armorPer}（最大${S.maxArmor}）。<br>防御は敵の攻撃を先に受け止めます。<br>あふれた分は盾ポイント（${S.shieldPts}/${S.shieldNeed}）になり、たまると防具を強化できます。`;
+    case 'shield':return tipHead('🛡️','盾')+`1枚につき防御+${arPer()}（最大${S.maxArmor}）。<br>防御は敵の攻撃を先に受け止めます。<br>あふれた分は盾ポイント（${S.shieldPts}/${S.shieldNeed}）になり、たまると防具を強化できます。`;
     case 'potion':return tipHead('🧪','回復薬')+`1個につきHP+${S.healPer}（最大HP${S.maxHp}まで）。<br>回復しきれなかった分は 半分が💰になります。`;
     case 'coin':return tipHead('💰','お金')+`1枚につき+${S.goldPer}。<br>${S.goldNeed}たまるとショップで強化を1つ選べます（今${S.gold}）。`;
     case 'skull':{
@@ -3118,7 +3124,7 @@ function skillInfo(i){
 }
 const BAR_TIPS={
   bHp:()=>tipHead('❤️','HP')+`0になるとゲームオーバー。🧪で回復します（1個${S.healPer}）。`,
-  bAr:()=>tipHead('🛡️','防御')+`敵の攻撃は、まず防御が1につき1ダメージ受け止めます。🛡️1枚で+${S.armorPer}。`+(S.dr?`<br>🪨 鉄の皮膚：防御で受けきれなかったダメージを、さらに-${S.dr}。`:''),
+  bAr:()=>tipHead('🛡️','防御')+`敵の攻撃は、まず防御が1につき1ダメージ受け止めます。🛡️1枚で+${arPer()}。`+(S.dr?`<br>🪨 鉄の皮膚：防御で受けきれなかったダメージを、さらに-${S.dr}。`:''),
   bXp:()=>tipHead('✨','経験値')+'敵を倒すとたまります（ボスは6）。満タンでレベルアップし、スキルか能力強化を選べます。',
   bGd:()=>tipHead('💰','お金')+'満タンになるとショップで強化を1つ選べます。必要額は買うたびに増えます。',
   bSh:()=>tipHead('🔨','盾ポイント')+'防御が満タンのときに消した🛡️の分がたまります。満タンで防具を鍛えられます。'
@@ -3126,7 +3132,7 @@ const BAR_TIPS={
 Object.keys(BAR_TIPS).forEach(id=>attachLP($(id),BAR_TIPS[id]));
 attachLP($('itFloor'),()=>S?floorTip():'');
 /* 能力の行：タップでも長押しでも、いまの職業とその特徴・能力を出す */
-const statsTipHtml=()=>{const c=CLASSES[S.cls]||CLASSES.warrior;return tipHead(c.ic,c.n)+`<div style="color:#f0d9a8;margin-bottom:6px">${c.fx}</div>⚔️ 基礎攻撃力${S.baseDmg}＋剣1本あたり${S.weaponDmg}${S.cls==='mage'?`<br>📖 魔力 ${S.mag||6}`:''}<br>🧪 1個の回復量 ${S.healPer}<br>🛡️ 1枚の防御 ${S.armorPer}<br>💰 1枚の価値 ${S.goldPer}`;};
+const statsTipHtml=()=>{const c=CLASSES[S.cls]||CLASSES.warrior;return tipHead(c.ic,c.n)+`<div style="color:#f0d9a8;margin-bottom:6px">${c.fx}</div>⚔️ 基礎攻撃力${S.baseDmg}＋剣1本あたり${S.weaponDmg}${S.cls==='mage'?`<br>📖 魔力 ${S.mag||6}`:''}<br>🧪 1個の回復量 ${S.healPer}<br>🛡️ 1枚の防御 ${arPer()}<br>💰 1枚の価値 ${S.goldPer}`;};
 attachLP($('stats'),statsTipHtml,()=>{if(!inGame||modalOpen)return;tapTip($('stats'),statsTipHtml());});
 document.addEventListener('contextmenu',e=>{if(!(e.target&&e.target.closest&&e.target.closest('textarea')))e.preventDefault();});
 
