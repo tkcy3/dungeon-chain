@@ -551,6 +551,12 @@ const SKD={fire:()=>Math.round(.6*pw()+(S?S.turn:0)/9),thunder:()=>Math.round(pw
 const AIMK=[3,2,1];function aimCells(c){const o=[];for(let r=0;r<N;r++)for(let k=0;k<N;k++){const d=Math.abs(r-c[0])+Math.abs(k-c[1]);if(d<=2)o.push([r,k,AIMK[d]]);}return o;}
 let AIM=null;
 const execLine=e=>Math.max(SKD.fire(),Math.ceil(e.maxHp*.5));
+/* 魔術師の「魔力」を上げると、持っている攻撃スキルのダメージがいくつになるか */
+function magDmg(k){return k==='snipe'?3*SKD.snipe():k==='fire'||k==='execute'?SKD.fire():k==='thunder'?SKD.thunder():0;}
+function magUpDesc(){const m0=S.mag||6,ks=S.skills.map(x=>x.id).filter(k=>magDmg(k));
+  if(!ks.length)return `攻撃スキルの威力アップ（魔力${m0}→${m0+MAG_UP}）`;
+  const a=ks.map(k=>magDmg(k));S.mag=m0+MAG_UP;const b=ks.map(k=>magDmg(k));S.mag=m0;
+  return ks.map((k,i)=>`${SKILLS[k].icon}${SKILLS[k].name} ${a[i]}→${b[i]}`).join('　');}
 function skillDesc(k){
   if(k==='fire')return `盤面の敵全員に${SKD.fire()}ダメージ`;
   if(k==='thunder')return `攻撃力の高い敵3体に${SKD.thunder()}ダメージ。倒しきれなくても1ターンしびれて動けない`;
@@ -1092,7 +1098,7 @@ function levelOptions(){
     {label:'💪 腕力強化',desc:`基礎攻撃力+${S.baseUp||5}（現在${S.baseDmg}）`,apply:()=>{S.baseDmg+=S.baseUp||5;}}];
   if(S.skills.length){const fo=S.cls==='mage'?5:3,mn=S.cls==='mage'?3:4;stat.push({label:'🧘 集中',desc:`スキルの再使用ターン-${fo}　${S.skills.map(x=>`${SKILLS[x.id].icon}${x.cd}→${Math.max(mn,x.cd-fo)}`).join(' ')}`,apply:()=>S.skills.forEach(s=>s.cd=Math.max(mn,s.cd-fo))});}
   if(S.cls==='cleric'&&S.healPer<14)stat.push({label:'🧪 祈り',desc:`🧪1個の回復量+2（現在${S.healPer}）`,apply:()=>{S.healPer+=2;}});
-  if(S.cls==='mage')opts.push({label:'📖 魔力',desc:`攻撃スキルの威力アップ（魔力${S.mag||6}→${(S.mag||6)+MAG_UP}）`,apply:()=>{S.mag=(S.mag||6)+MAG_UP;}});
+  if(S.cls==='mage')opts.push({label:'📖 魔力',desc:magUpDesc(),apply:()=>{S.mag=(S.mag||6)+MAG_UP;}});
   shuffle(stat);while(opts.length<3&&stat.length)opts.push(stat.pop());
   return opts;
 }
@@ -1456,7 +1462,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip">${(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${S.armorPer}</span><span>💰×${S.goldPer}</span>${S.cls==='vampire'?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip">${(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${S.armorPer}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   for(let i=0;i<4;i++){const s=S.skills[i];const b=document.createElement('button');b.className='sk'+(s?'':' empty');
     if(s){const d=SKILLS[s.id];b.innerHTML=`<span class="ic">${d.icon}</span><span>${d.name}</span>`+(s.cur>0?`<span class="cd">あと${s.cur}</span>`:'');if(s.cur>0)b.classList.add('off');}
@@ -2516,8 +2522,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.17';
+const VERSION='0.21.18';
 const CHANGELOG=[
+  {v:'0.21.18',d:'2026-12-13',items:['🔮魔術師の魔力を上の段に📖で表示。レベルアップで「📖魔力」を選ぶとき、持っている攻撃スキルのダメージがいくつからいくつになるかを出すようにしました']},
   {v:'0.21.17',d:'2026-12-13',items:['💪戦士の攻撃に出ていた専用の演出をなくしました（戦士は特別な能力のない、基本の職業のため）']},
   {v:'0.21.16',d:'2026-12-13',items:['🎵 BGMの女声は3周目だけにしました。1周目は、メロディなしの回とオルゴールがメロディを奏でる回が、交互に来ます']},
   {v:'0.21.15',d:'2026-12-13',items:['🎵 BGMの歌声からスキャットをなくしました']},
