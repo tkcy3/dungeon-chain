@@ -1781,11 +1781,14 @@ function toll(t,m){[[1,.05,3.2],[2.4,.018,2.2],[3.9,.01,1.4]].forEach(([r,g,d])=
 function swell(t,d){noise(t,d,.035,300,{dest:AU.bgm,type:'bandpass',q:1.2,sweepTo:3200,attack:d*.92});}
 function lhat(t,v){noise(t,.035,.016*v,7000,{dest:AU.bgm});}
 function lbass(m,t,dur,v){tone(mf(m),t,dur,{type:'sine',gain:.1*v,attack:.02,dest:AU.bgm});tone(mf(m+12),t,dur*.6,{type:'triangle',gain:.018*v,attack:.02,filter:600,dest:AU.bgm});}
+/* 2周目・4周目を厚くする(2026-12-13)。false にすると、前の「2・4周目は薄い」状態にそのまま戻る */
+const BGM_EVEN=true,EV={ep:.03,gl:.04,s1:.026,s3:.03,gl3:.03};
 function playStep(i,t){
   const bar=i>>3,pos=i&7,tr=AU.tr||0,D=AU.bgm,boss=S&&(S.bossFlag||bossAlive()),sec=AU.loop%4;
   const tt=t+((pos&1)?STEP*SWING:0),cur=chAt(bar,pos),segStart=cur[0]===pos;
   const segLen=(()=>{const c=CH[bar],j=c.indexOf(cur);return ((j+1<c.length?c[j+1][0]:8)-cur[0]);})();
-  if(segStart){cur[2].forEach((m,j)=>ep(m+tr,tt+j*.03,STEP*segLen+.8,AU.mode==='amb'?.016:.02));
+  const quiet=BGM_EVEN&&AU.mode==='game'&&(sec===1||sec===3);   // 2周目・4周目(メロディなし／ブレイク)は音が薄いので、そのぶん少し厚く
+  if(segStart){cur[2].forEach((m,j)=>ep(m+tr,tt+j*.03,STEP*segLen+.8,AU.mode==='amb'?.016:quiet?EV.ep:.02));
     cur[2].forEach(m=>tone(mf(m+tr-12),t,STEP*segLen+.4,{type:'triangle',gain:.012,attack:.6,filter:700,dest:D}));}   // 低くこもった和音(暗い床)
   if(pos===0)tone(mf(45+tr-24),t,STEP*8.4,{type:'sine',gain:.04,attack:.9,dest:D});   // ずっと鳴っている低いA(足もとの不安)
   if(AU.mode==='amb')return;
@@ -1806,7 +1809,10 @@ function playStep(i,t){
   // メロディは1・3周目。2周目はオルゴールのようなアルペジオ、4周目は静かにエレピと鐘だけ
   if(sec===0||sec===2){const m0=MEL[bar][pos],m=m0===null?null:m0+tr-12;if(m!==null){const gp=melGap(bar,pos);
       sing(m,tt,STEP*(gp>=6?4:gp+.3),.048);if(sec===2)glock(m+12,tt,.014);}}
-  else if(sec===1&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,.026);}
+  else if(sec===1&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,quiet?EV.gl:.026);}
+  if(quiet){   // 2周目は歌を遠くで小さく、4周目(ブレイク)はビートなしのまま歌とオルゴールを薄く
+    const m0=MEL[bar][pos];if(m0!==null){const gp=melGap(bar,pos);sing(m0+tr-12,tt,STEP*(gp>=6?4:gp+.3),sec===1?EV.s1:EV.s3);}
+    if(sec===3&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,EV.gl3);}}
 }
 /* 元の曲(設定で選べる): しゃろうさんリスペクト版にする前のBGMを、そのまま */
 const CH0=[[45,'m'],[41,'M'],[48,'M'],[43,'M'],[45,'m'],[41,'M'],[40,'M'],[40,'M']];
@@ -2418,8 +2424,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.4.86';
+const VERSION='0.4.87';
 const CHANGELOG=[
+  {v:'0.4.87',d:'2026-12-13',items:['🎵 BGMの2周目・4周目が急に小さくなっていたので、音を少し厚くして聞こえやすくしました（怖さと強弱はそのまま）']},
   {v:'0.4.86',d:'2026-12-13',items:['🔊 BGMの「小」と「大」の大きさを、ほかのゲームとそろえました（小＝中の半分、大＝中の約1.4倍）']},
   {v:'0.4.85',d:'2026-12-13',items:['🔊 全体の音（BGMと効果音）を大きくしました。ふつうのスマホゲームと同じくらいの大きさになります（BGMと効果音のバランスはそのまま。音割れしないよう上限をおさえています）']},
   {v:'0.4.84',d:'2026-12-07',items:['☰ 冒険中のメニューの並びを、LAPIS・PHOTONとそろえました（遊び方・設定・図鑑・実績のタイル → 記録・タイトルへ → あきらめる → いちばん下に閉じる）。図鑑と実績も、ここから直接開けます']},
