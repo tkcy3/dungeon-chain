@@ -326,7 +326,7 @@ html.clk #clk{display:flex}
 .clkBi i{position:absolute;left:1px;top:1px;bottom:1px;max-width:calc(100% - 2px);background:currentColor;border-radius:1px}
 /*CLKCSS-END*/
 /* 時計の帯（Dungeon Chain）：書体はウロコのない共通のもの。右の電池は「ろうそく」（残りが減るほど短くなる。充電中は炎が明るい）。
-   まん中では、分が変わるたびに骸骨やゾンビがこっそり数秒だけ踊る（昼は全身の骸骨、夜はゾンビ、毎正時は行進、2:00〜2:30はおばけ） */
+   まん中では、冒険を3回終えた人にだけ、分が変わるたびに骸骨やゾンビがこっそり数秒だけ踊る（起動直後は踊らない）（昼は全身の骸骨、夜はゾンビ、毎正時は行進、2:00〜2:30はおばけ） */
 #clk{background:#0b0a0c;color:#c9bfcc;border-bottom:1px solid #1e1922}
 #clk .clkT{letter-spacing:.06em}
 #clk.ushi .clkT{color:#e0574a}
@@ -2674,14 +2674,15 @@ let settingsBack=null;
   裏に回ったら止め、戻ったらすぐ合わせる。バッテリーを読めないブラウザ（iPhoneなど）では右側を出さない。
   ON/OFF は localStorage[key]（'0' で OFF、ないときは ON）。html に clk クラスが付くと、--clk に帯の高さが入る */
 var CLK=(function(){
-  var KEY='',el=null,tEl=null,cEl=null,bEl=null,timer=null,O={},BAT=null;
+  var KEY='',el=null,tEl=null,cEl=null,bEl=null,timer=null,O={},BAT=null,fresh=true;
   function on(){try{return localStorage.getItem(KEY)!=='0'}catch(e){return true}}
   function stop(){if(timer){clearTimeout(timer);timer=null}}
   function tick(){
     stop();if(!el||!on()||document.hidden)return;
     var d=new Date();
     tEl.textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
-    if(O.flavor){try{O.flavor(d,cEl,el)}catch(e){}}
+    if(O.flavor){try{O.flavor(d,cEl,el,fresh)}catch(e){}}   // fresh：起動直後・裏から戻った直後（このときは演出しない約束）
+    fresh=false;
     timer=setTimeout(tick,60000-d.getSeconds()*1000-d.getMilliseconds()+50);
   }
   function bat(){
@@ -2693,14 +2694,14 @@ var CLK=(function(){
     if(O.battery){try{O.battery(lv,ch,bEl,el)}catch(e){}}
     else bEl.innerHTML='<span class="clkBi"><i style="width:'+lv+'%"></i></span>'+lv+'%';
   }
-  function apply(){document.documentElement.classList.toggle('clk',on());if(on()){tick();bat()}else stop()}
+  function apply(){document.documentElement.classList.toggle('clk',on());if(on()){fresh=true;tick();bat()}else stop()}
   function init(o){
     O=o||{};KEY=O.key;
     el=document.createElement('div');el.id='clk';el.setAttribute('aria-hidden','true');
     el.innerHTML='<span class="clkL"><b class="clkT"></b></span><span class="clkC"></span><span class="clkB"></span>';
     tEl=el.querySelector('.clkT');cEl=el.querySelector('.clkC');bEl=el.querySelector('.clkB');
     document.body.appendChild(el);bat();
-    document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else{tick();bat()}});
+    document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else{fresh=true;tick();bat()}});
     try{if(navigator.getBattery)navigator.getBattery().then(function(b){BAT=b;b.addEventListener('levelchange',bat);b.addEventListener('chargingchange',bat);bat()},function(){})}catch(e){}
     apply();
   }
@@ -2714,9 +2715,11 @@ let CLK_DT=null;
 CLK.init({key:'dchain_clock',
   battery:(lv,ch,b)=>{const wax=Math.max(1,Math.round(8*lv/100));   // ろうそくの長さ＝電池の残り
     b.innerHTML=`<span>${ch?'ϟ':''}${lv}%</span><span class="cdl"><i class="wax" style="height:${wax}px"></i><i class="fl" style="bottom:${wax}px"></i></span>`;},
-  flavor:(d,c,el)=>{
+  flavor:(d,c,el,fresh)=>{
     const h=d.getHours(),m=d.getMinutes(),t=h*60+m,ush=t>=120&&t<150,night=h>=19||h<5;
     el.classList.toggle('ushi',ush);
+    let runs=0;try{runs=RUNS.length}catch(e){}
+    if(fresh||runs<3){c.innerHTML='';return}   // 起動直後は踊らない。冒険を3回終えるまでは出さない（慣れてきたころのおまけ）
     const SK='<svg class="psk" viewBox="0 0 11 16"><g class="f1"><rect x="3" y="0" width="5" height="1"/><rect x="2" y="1" width="7" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="2" y="3" width="2" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="7" y="3" width="2" height="1"/><rect x="3" y="4" width="5" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="4" y="6" width="3" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="2" y="7" width="3" height="1"/><rect x="6" y="7" width="3" height="1"/><rect x="4" y="8" width="3" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="4" y="10" width="3" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="3" y="12" width="5" height="1"/><rect x="2" y="13" width="1" height="1"/><rect x="8" y="13" width="1" height="1"/><rect x="1" y="14" width="1" height="1"/><rect x="9" y="14" width="1" height="1"/><rect x="0" y="15" width="2" height="1"/><rect x="9" y="15" width="2" height="1"/></g><g class="f2"><rect x="3" y="0" width="5" height="1"/><rect x="2" y="1" width="7" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="2" y="3" width="2" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="7" y="3" width="2" height="1"/><rect x="3" y="4" width="5" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="2" y="6" width="7" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="3" y="7" width="2" height="1"/><rect x="6" y="7" width="2" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="4" y="8" width="3" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="0" y="9" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="4" y="10" width="3" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="3" y="12" width="5" height="1"/><rect x="3" y="13" width="1" height="1"/><rect x="7" y="13" width="1" height="1"/><rect x="3" y="14" width="1" height="1"/><rect x="7" y="14" width="1" height="1"/><rect x="2" y="15" width="2" height="1"/><rect x="7" y="15" width="2" height="1"/></g></svg>';   // 踊る骸骨（ドット絵2コマ）
     const row=(cls,chars)=>`<span class="dn ${cls}">${chars.map((x,k)=>`<i style="animation-delay:${(k*.13).toFixed(2)}s">${x}</i>`).join('')}</span>`;
     const n=1+m%3;
@@ -2727,8 +2730,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.24.6';
+const VERSION='0.24.7';
 const CHANGELOG=[
+  {v:'0.24.7',d:'2026-12-14',items:['🕰️ 時計のまん中の踊りは、開いた直後には出さず、遊んでいる途中で分が変わったときだけにしました']},
   {v:'0.24.6',d:'2026-12-14',items:['💀 時計のまん中で踊る骸骨を、棒人間からドット絵の骸骨に描き直しました']},
   {v:'0.24.5',d:'2026-12-14',items:['冒険中にメニューや遊び方を開いて閉じると、盤面に触れなくなることがあったのを直しました']},
   {v:'0.24.4',d:'2026-12-14',items:['🕰️ 時計の右端のろうそくをひとまわり小さくして、上下にゆとりを持たせました']},
