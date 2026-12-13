@@ -1328,7 +1328,8 @@ function openModal(html,cls){hideTip();const m=$('mbox');m.className='box'+(cls?
   if(h){const f=document.createElement('div'),bl=h.dataset.bl;f.className='pfoot';const x=[...m.querySelectorAll('.tofoot')],pre=x.filter(e=>!e.classList.contains('after'));
     pre.forEach(e=>f.appendChild(e));f.insertAdjacentHTML('beforeend',`<button class="pback" id="${h.dataset.id}">${bl[0]==='✕'?bl:'‹ '+bl}</button>`);x.filter(e=>e.classList.contains('after')).forEach(e=>f.appendChild(e));m.appendChild(f);}
   $('modal').classList.remove('hidden');modalOpen=true;}
-function closeModal(){$('modal').classList.add('hidden');modalOpen=false;}
+/* メニューなどを閉じたとき、待っているレベルアップや店があれば出す（出し忘れると busy() のまま盤面に触れなくなる） */
+function closeModal(){$('modal').classList.add('hidden');modalOpen=false;if(inGame&&S&&S.pending.length&&!dying)setTimeout(()=>{if(!modalOpen&&inGame)showNextPending();},0);}
 
 /* 遊び方：文章ではなく図で見せる */
 function showHelp(back){const M=[[3,1],[4,1.2],[5,1.4],[7,1.8],[10,2.6],[14,4.1]];
@@ -2731,8 +2732,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.24.4';
+const VERSION='0.24.5';
 const CHANGELOG=[
+  {v:'0.24.5',d:'2026-12-14',items:['冒険中にメニューや遊び方を開いて閉じると、盤面に触れなくなることがあったのを直しました']},
   {v:'0.24.4',d:'2026-12-14',items:['🕰️ 時計の右端のろうそくをひとまわり小さくして、上下にゆとりを持たせました']},
   {v:'0.24.3',d:'2026-12-14',items:['🕰️ 時計のまん中で踊る骸骨の頭が上で切れていたのを直しました']},
   {v:'0.24.2',d:'2026-12-14',items:['🕰️ 上の時計の文字を、すっきりした書体に変えました']},
