@@ -1656,15 +1656,15 @@ function draw(now){
 const LS_AUDIO='dchain_audio_v1';
 const AU={ctx:null,master:null,bgm:null,sfx:null,noise:null,on:{bgm:true,sfx:true,bv:2},timer:null,step:0,loop:0,next:0,playing:false};
 AU.on.vib=true;
-try{const a=JSON.parse(localStorage.getItem(LS_AUDIO)||'null');if(a)AU.on={bgm:a.bgm!==false,sfx:a.sfx!==false,vib:a.vib!==false,bv:[1,2,3].includes(a.bv)?a.bv:2,orig:a.orig===true};}catch(e){}
-if(!AU.on.bv)AU.on.bv=1;
-/* BGMの音量：小（従来）・中・大 */
-const BGM_VOL=[0,.45,.9,1.27],BGM_LB=['OFF','小','中','大'];
+try{const a=JSON.parse(localStorage.getItem(LS_AUDIO)||'null');if(a)AU.on={bgm:a.bgm!==false,sfx:a.sfx!==false,vib:a.vib!==false,bv:2,orig:a.orig===true};}catch(e){}
+AU.on.bv=2;
+/* BGMは ON/OFF だけ（2026-12-13 小・大をなくした。音量はかつての「中」） */
+const BGM_VOL=[0,.9,.9,.9],BGM_LB=['ON','OFF'];
 const bgmLv=()=>AU.on.bgm?AU.on.bv:0;
 /* 曲えらび: しゃろう風はこもらせて少し小さく(音量を元の曲にそろえる)。元の曲はそのまま */
 function bgmTone(){if(!AU.warm)return;AU.warm.frequency.value=AU.on.orig?20000:BGM_BRIGHT?9000:5200;AU.trim.gain.value=AU.on.orig?1:.72;}
 function setBgmVol(){if(AU.bgm)AU.bgm.gain.value=BGM_VOL[AU.on.bv||2];}
-function cycleBgm(){const n=(bgmLv()+1)%4;AU.on.bgm=n>0;if(n)AU.on.bv=n;saveAudio();setBgmVol();refreshAudioBtns();{const b=$('bgmBtn');if(b){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}}if(AU.on.bgm&&inGame)bgmStart();}
+function cycleBgm(){AU.on.bgm=!AU.on.bgm;AU.on.bv=2;saveAudio();setBgmVol();refreshAudioBtns();{const b=$('bgmBtn');if(b){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}}if(AU.on.bgm&&inGame)bgmStart();}
 function vib(p){if(!AU.on.vib)return;try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
 const mf=m=>440*Math.pow(2,(m-69)/12);
 function ensureAudio(){
@@ -1866,6 +1866,8 @@ let HURT_AT=0;
 function busyTo(t){AU.busy=Math.max(AU.busy||0,t);}
 // ダメージ音は、ほかの効果音の山が過ぎてから鳴らす
 function hurtDelay(){if(!AU.ctx||!AU.on||!AU.on.sfx)return .22;return Math.min(1.1,Math.max(.22,(AU.busy||0)-AU.ctx.currentTime+.06));}
+/* 効果音のうち、BGMに比べて大きすぎた音を下げる倍率(2026-12-13)。1 にすると前の大きさに戻る */
+const SFXK={kill:.4,boom:.4,hurt:.63};
 const SFX={
   wslash(n=1){const t=T0();withVar(()=>{for(let i=0;i<n;i++){noise(t+i*.08,.12,.05,3500,{type:'bandpass',q:.8,sweepTo:900,attack:.004});tone(2400,t+i*.08+.03,.16,{type:'triangle',gain:.022,slideTo:1900});}});},
   tcoin(n=1){const t=T0();for(let i=0;i<n;i++)tone(1320+i*140,t+.06+i*.06,.1,{type:'sine',gain:.035});tone(2093,t+.25+n*.06,.25,{type:'sine',gain:.03});},
@@ -1885,12 +1887,12 @@ const SFX={
     else if(g==='shield'){tone(660,t,.18,{type:'triangle',gain:.14});tone(990,t+.05,.2,{type:'triangle',gain:.1});}
     else if(g==='potion'){tone(380,t,.28,{type:'sine',gain:.16,slideTo:950});tone(600,t+.08,.2,{type:'sine',gain:.08,slideTo:1300});}
     else{tone(988,t,.08,{gain:.06});tone(1319,t+.07,.22,{gain:.06});}},
-  kill(n=1){const t=T0(),lv=n>=4?2:n>=2?1:0,v=[1,1.25,1.5][lv],L=[1,1.2,1.5][lv],R=[1,1.2,1.45][lv];busyTo(t+.1+.12*L);withVar(()=>{air3(t,.15,.1*v,400,{type:'bandpass',q:1.5,to:6000,toAt:.11,peak:.1});air3(t+.1,.87*L,.2*v,7000,{to:300,toAt:.73*L,peak:.006,rv:R});if(lv>=1)air3(t+.1,.6*L,.1*v,9000,{type:'highpass',to:3000,toAt:.5*L,peak:.01,rv:R});if(lv>=2)air3(t+.11,1.1,.22,1200,{to:120,toAt:1,peak:.02,rv:1.2});});},
+  kill(n=1){const t=T0(),lv=n>=4?2:n>=2?1:0,v=[1,1.25,1.5][lv]*SFXK.kill,L=[1,1.2,1.5][lv],R=[1,1.2,1.45][lv];busyTo(t+.1+.12*L);withVar(()=>{air3(t,.15,.1*v,400,{type:'bandpass',q:1.5,to:6000,toAt:.11,peak:.1});air3(t+.1,.87*L,.2*v,7000,{to:300,toAt:.73*L,peak:.006,rv:R});if(lv>=1)air3(t+.1,.6*L,.1*v,9000,{type:'highpass',to:3000,toAt:.5*L,peak:.01,rv:R});if(lv>=2)air3(t+.11,1.1,.22*SFXK.kill,1200,{to:120,toAt:1,peak:.02,rv:1.2});});},
   /* ダメージ音：かすり傷は小さく短く、普通は軽く、大ダメージだけ重く */
   hurt(lv=1){const t=T0();withVar(()=>{
     if(lv<=0)return; /* かすり傷は音なし（HPバーが光るだけ） */
     if(lv===1){tone(70,t,.12,{type:'sine',gain:.22,slideTo:48,attack:.004});return;}
-    tone(62,t,.3,{type:'sine',gain:.42,slideTo:36,attack:.004});noise(t,.08,.1,260,{type:'lowpass'});});},
+    tone(62,t,.3,{type:'sine',gain:.42*SFXK.hurt,slideTo:36,attack:.004});noise(t,.08,.1*SFXK.hurt,260,{type:'lowpass'});});},
   /* HPが3割を切ったときの鼓動（ドクン、ドクン） */
   revive(){const t=T0();withVar(()=>{tone(90,t,.9,{type:'sawtooth',gain:.08,slideTo:330,attack:.05});tone(135,t+.05,.85,{type:'triangle',gain:.1,slideTo:495,attack:.05});noise(t,.6,.06,900,{type:'lowpass'});tone(660,t+.8,.5,{type:'sine',gain:.08,attack:.02});});},
   beat(){const t=T0();tone(56,t,.1,{type:'sine',gain:.2,slideTo:40,attack:.005});tone(50,t+.18,.12,{type:'sine',gain:.14,slideTo:36,attack:.005});},
@@ -1906,7 +1908,7 @@ const SFX={
     seq.forEach((iv,i)=>tone(mf(base+iv),t+i*.06,.22,{type:'square',gain:.055,filter:5000}));
     const e=t+seq.length*.06;[0,4,7].forEach(iv=>tone(mf(base+12+iv),e,.6,{type:'triangle',gain:.06}));noise(t,.35,.04+tier*.01,6000);},
   tierUp(tier){const t=T0();tone(mf(84+tier*2),t,.12,{type:'triangle',gain:.09});tone(mf(91+tier*2),t+.05,.16,{type:'triangle',gain:.07});},
-  boom(){const t=T0();busyTo(t+.55);noise(t,.6,.35,80);tone(90,t,.6,{type:'sawtooth',gain:.2,slideTo:30,filter:500});},
+  boom(){const t=T0();busyTo(t+.55);noise(t,.6,.35*SFXK.boom,80);tone(90,t,.6,{type:'sawtooth',gain:.2*SFXK.boom,slideTo:30,filter:500});},
   descend(){const t=T0();[67,62,58,55,50].forEach((m,i)=>tone(mf(m),t+i*.12,.5,{type:'triangle',gain:.11}));noise(t,.8,.05,300);},
   ach(){const t=T0();[79,84,88,91].forEach((m,i)=>tone(mf(m),t+i*.08,.35,{type:'triangle',gain:.08,echo:.4}));},
   over(){const t=T0();[64,60,57,52].forEach((m,i)=>tone(mf(m),t+i*.28,.4,{type:'triangle',gain:.14}));}
@@ -2422,12 +2424,13 @@ function resetAch(){ACH={v:1,u:{},st:{seeded:1},resetAt:Date.now()};try{localSto
 function resetBest(){best=null;RUNS=[];try{localStorage.removeItem(LS_BEST);localStorage.removeItem(LS_RUNS);}catch(e){}cloudWrite('best','DEL');}
 function resetSaveData(){[0,1,2].forEach(i=>{try{localStorage.removeItem(slotKey(i));}catch(e){}});deleteSave();}
 function resetTutFlag(){try{localStorage.removeItem(LS_TUT);}catch(e){}}
-function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1,orig:false};setBgmVol();saveAudio();refreshAudioBtns();}
+function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setBgmVol();saveAudio();refreshAudioBtns();}
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.9';
+const VERSION='0.21.10';
 const CHANGELOG=[
+  {v:'0.21.10',d:'2026-12-13',items:['🎵 BGMの「小・中・大」をなくして、ON／OFFだけにしました（音量はこれまでの「中」。いま小や大にしていた人も「中」で鳴ります）','🔊 敵を倒したときの音・爆発の音・大ダメージの音が、BGMより大きく驚くほどだったので小さくしました（たくさん倒すほど大きくなるのはそのまま）']},
   {v:'0.21.9',d:'2026-12-13',items:['🎵 BGMがスマホのスピーカーで小さく聞こえていたので、「おばけの声」のリードを1オクターブ上げて輪郭をはっきりさせました（こもらせていた音も少し明るく）']},
   {v:'0.21.8',d:'2026-12-13',items:['🔢 バージョンの数え方を、ほかのゲームとそろえました（新しい遊びが増えたら2つ目の数、調整・直しは3つ目の数を上げます。0.4.87 → 0.21.8）','🎵 BGMの2周目・4周目が急に小さくなっていたので、音を少し厚くして聞こえやすくしました（怖さと強弱はそのまま）']},
   {v:'0.21.7',d:'2026-12-13',items:['🔊 BGMの「小」と「大」の大きさを、ほかのゲームとそろえました（小＝中の半分、大＝中の約1.4倍）']},
@@ -2562,7 +2565,7 @@ function showSettings(back,msg){
   const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map((t,i)=>`<button data-v="${i}" class="${cur===i?'on':''}">${t}</button>`).join('')}</div>`;
   /* 並びはKROPKI・LAPISと同じ: 音 → このゲームの設定 → 記録の送信 → 更新内容 → ホーム画面に追加 → 消去 */
   openModal(`${pgHead('⚙️ 設定','戻る','stClose')}
-    <div class="srow"><span class="ri">🎵</span><span class="rt">BGM</span>${seg('stB',BGM_LB,bgmLv())}</div>
+    <div class="srow"><span class="ri">🎵</span><span class="rt">BGM</span>${seg('stB',BGM_LB,AU.on.bgm?0:1)}</div>
     <div class="srow"><span class="ri">🎼</span><span class="rt">曲</span>${seg('stM',['しゃろう風','元の曲'],AU.on.orig?1:0)}</div>
     <div class="srow"><span class="ri">🔊</span><span class="rt">効果音</span>${seg('stS',['ON','OFF'],AU.on.sfx?0:1)}</div>
     <div class="srow"><span class="ri">${VIB_IC==='振動'?'📳':VIB_IC}</span><span class="rt">振動</span>${seg('stV',['ON','OFF'],AU.on.vib?0:1)}</div>
@@ -2573,7 +2576,7 @@ function showSettings(back,msg){
     ${inGame?'':'<button class="prow" id="stData" style="margin-top:14px"><span class="ri">🗑️</span><span class="rt">記録のリセット</span><span class="rs">›</span></button><button class="prow danger" id="stWipe"><span class="ri">⚠️</span><span class="rt">すべて初期化</span><span class="rs">›</span></button>'}
     ${msg?`<p id="stMsg" style="text-align:center;color:#8fe08f;font-size:14.5px">${msg}</p>`:''}`);
   const segOn=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(+b.dataset.v);showSettings();});
-  segOn('stB',n=>{AU.on.bgm=n>0;if(n)AU.on.bv=n;saveAudio();setBgmVol();refreshAudioBtns();if(AU.on.bgm){if(onTitle())titleBgm();else if(inGame)bgmStart();}if(!AU.on.bgm)bgmStop();});
+  segOn('stB',n=>{AU.on.bgm=n===0;AU.on.bv=2;saveAudio();setBgmVol();refreshAudioBtns();if(AU.on.bgm){if(onTitle())titleBgm();else if(inGame)bgmStart();}if(!AU.on.bgm)bgmStop();});
   segOn('stM',n=>{const o=n===1;if(o===!!AU.on.orig)return;AU.on.orig=o;AU.lead=null;saveAudio();bgmTone();if(AU.playing){const md=AU.mode;bgmStop();AU.mode=md;bgmStart();}});
   segOn('stS',n=>{AU.on.sfx=n===0;saveAudio();refreshAudioBtns();});
   segOn('stV',n=>{AU.on.vib=n===0;saveAudio();refreshAudioBtns();if(AU.on.vib)vib(30);});
