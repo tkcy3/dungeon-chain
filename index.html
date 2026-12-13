@@ -1776,7 +1776,7 @@ function ep(m,t,dur,gain){const c=AU.ctx,f=mf(m),car=c.createOscillator(),mod=c.
 // のばした音には後からビブラート。1音ずつ鳴らし直すと途切れて聞こえるので、フレーズのあいだは同じ声で歌い続ける
 /* 歌声(2026-12-13)：テルミンのようだったので、人の声の仕組み（のどの震え→口の形）で作った女声「あー」に。
    短い音のつなぎで、ときどきスキャット（ル・ダ・ラ）が入る。BGM_VOX=false で前の「おばけの声」に戻る */
-const BGM_VOX=true,VOX_SCAT=.2,VOX_GAIN=1.8;
+const BGM_VOX=true,VOX_SCAT=0,VOX_GAIN=1.8;
 /* 女声リード（フォルマント合成）
    声帯の音（倍音の多い波）→ 口の形の山（フォルマント4つ）→ 息の音を少し混ぜる。
    ビブラートは音をのばしてから遅れてかかり、音程のつなぎは短く（テルミンのように長くすべらせない）。 */
@@ -2511,8 +2511,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.14';
+const VERSION='0.21.15';
 const CHANGELOG=[
+  {v:'0.21.15',d:'2026-12-13',items:['🎵 BGMの歌声からスキャットをなくしました']},
   {v:'0.21.14',d:'2026-12-13',items:['🎵 BGMの2周目・4周目は歌が入らないパートに戻しました']},
   {v:'0.21.13',d:'2026-12-13',items:['🎵 BGMの歌声を、テルミンのような音から、人の声に近い女声「あー」にしました。ときどきスキャットが入ります']},
   {v:'0.21.12',d:'2026-12-13',items:['画面の描き方を軽くして、長く遊んでもスマホが熱くなりにくく・重くなりにくくしました']},
