@@ -86,6 +86,10 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 @keyframes duTh{50%{box-shadow:0 0 40px rgba(255,200,60,1)}}
 .du-fall{transition:transform 1.1s cubic-bezier(.5,0,.9,.6),opacity 1.1s}
 #mbox.du-gray{filter:grayscale(1) brightness(.65);transition:filter .4s}
+.gutsv{position:fixed;inset:0;pointer-events:none;z-index:60;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(210,0,0,.8) 100%);animation:gutsP 1.9s ease-out forwards}
+@keyframes gutsP{0%{opacity:0}6%{opacity:1}22%{opacity:.3}38%{opacity:1}70%{opacity:.45}100%{opacity:0}}
+#bHp.guts{animation:gutsB .5s ease-in-out 4;position:relative;z-index:61}
+@keyframes gutsB{50%{box-shadow:0 0 0 3px #fff,0 0 26px #ff3030;transform:scale(1.05)}}
 #gcard{position:absolute;inset:0;pointer-events:none;z-index:5}#gcard .gdim,#gcard .gfx{position:absolute;inset:0;opacity:0;transition:opacity .4s}#gcard .gfx{opacity:1;overflow:hidden}
 #gcard .gsp{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%}
 #gcard .gc{container-type:inline-size;position:absolute;left:50%;top:50%;width:30%;aspect-ratio:.7;transform:translate(-50%,-50%) scale(0);transition:transform .22s cubic-bezier(.3,1.4,.6,1),opacity .25s;perspective:600px}
@@ -973,6 +977,14 @@ function removeAndFill(set){
 let logTimer=null;
 function log(msg){$('log').textContent=msg;clearTimeout(logTimer);logTimer=setTimeout(()=>{$('log').textContent='';},4000);}
 function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
+const GUTS=true;
+/* ゾンビが🛡️で傷をふさぐ量：1枚あたり最大HPの4%（前は1。2026-12-13、剣と体力＋武装で平均B99→B126） */
+const Z_HEAL=.04,zHealPer=()=>Math.max(1,S.maxHp*Z_HEAL);
+/* ギリギリ耐えた演出：画面のふちが赤く2回脈打ち、心臓の音が2回。HPのバーが白く光る */
+function gutsFx(){if(window.BOTFAST)return;const at=Math.max(0,HURT_AT-performance.now())+60;
+  setTimeout(()=>{const v=document.createElement('div');v.className='gutsv';document.body.appendChild(v);setTimeout(()=>v.remove(),1900);
+    shake();vib([60,90,60,400]);const b=$('bHp');if(b){b.classList.remove('guts');void b.offsetWidth;b.classList.add('guts');setTimeout(()=>b.classList.remove('guts'),2000);}
+    [0,.24,.95,1.19].forEach((d,i)=>{const t=T0()+d;tone(i%2?52:64,t,.22,{type:'sine',gain:i%2?.22:.3,slideTo:i%2?34:40,attack:.004});noise(t,.05,.05,180,{type:'lowpass'});});},at);}
 function shake(){const w=$('wrap');w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');}
 
 const CB=[1,1,2,3,4];
@@ -1039,7 +1051,7 @@ function commitChain(){
       if(hits.length){burst(hits,col||'#ffd54a',k?1.5:.8);hits.forEach(p=>RINGS.push({p,t0:now,col:col||'#ffd54a'}));if(k>=3)FLASH=now;}
       S.kills+=k;if(xp)gainXp(xp);anomKills(k);msgs.push(`${label}${d}ダメージ${k?`、${k}体撃破`:''}`);return hits;};
     const eff=(g,n)=>{
-    if(g==='shield'&&S.cls==='zombie'){const h=Math.min(Math.round(n*mult),S.maxHp-S.hp);S.hp+=h;msgs.push(`🧟傷をふさいだ HP+${h}`);flash('bHp');}
+    if(g==='shield'&&S.cls==='zombie'){const h=Math.min(Math.round(n*zHealPer()*mult),S.maxHp-S.hp);S.hp+=h;msgs.push(`🧟傷をふさいだ HP+${h}`);flash('bHp');}
     else if(g==='shield'){const add=Math.round(n*arPer()*mult),used=Math.min(add,S.maxArmor-S.armor);S.armor+=used;const over=add-used;
       /* 重騎士：つないだ🛡️のまわり（8方向）にいる敵だけを盾で殴る */
       if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});const hb=aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');if(hb&&hb.length)CLSFX.heavy(hb,cells.filter(p=>tileAt(p).t==='shield'));}
@@ -1066,6 +1078,8 @@ function commitChain(){
   if(S.hp<=0&&S.revive){S.revive--;S.hp=S.maxHp;msgs.push('🧟 ……起き上がった');
     /* 蘇りは画面中央に大きく出し、残り回数も見せる */
     showBanner('🧟 力尽きた……','よみがえった！',S.revive?`あと${S.revive}回 蘇れる`:'もう蘇れない','#9be37a');sfx('revive');vib([80,60,160]);flash('bHp');}
+  /* 戦士の食いしばり(2026-12-13)：説明には書かない隠れた力。倒れるはずの一撃をHP1で耐える。10階ごとに1回(章ごとだと+1階で効かず、10階ごとで+14階) */
+  if(S.hp<=0&&S.cls==='warrior'&&GUTS&&S.gutsCh!==Math.ceil(floorOf()/10)){S.gutsCh=Math.ceil(floorOf()/10);S.hp=1;if(S.run)S.run.guts=(S.run.guts||0)+1;log(msgs.concat('💪 踏みとどまった').join(' ／ '));gutsFx();}
   if(S.hp<=0){S.hp=0;updateAll();dying=true;setTimeout(()=>{dying=false;if(inGame)gameOver();},Math.max(popLeft()+150,HURT_AT-performance.now()+450));return;}
   ensureMove();saveGame();updateAll();showNextPending();tutAfterCommit();
   };
@@ -1551,7 +1565,7 @@ function updatePreview(){
     const dgT=brn.length?`<span style="color:#ff8a3a">🔥となり${brn.length}体</span> `:'';const zN=S.cls==='zombie'?en.filter(p=>{const e=tileAt(p);return !kills.has(p[0]*N+p[1])&&!e.boss&&!e.mini;}).length:0;const zT=zN?`<span style="color:#7be07b">🧟ゾンビ化${zN}体</span> `:'';
     main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
   else{const pv1=(g,n)=>{let main='';
-  if(g==='shield'&&S.cls==='zombie'){main=`🧟 HP +${Math.min(Math.round(n*mu),S.maxHp-S.hp)}`;}
+  if(g==='shield'&&S.cls==='zombie'){main=`🧟 HP +${Math.min(Math.round(n*zHealPer()*mu),S.maxHp-S.hp)}`;}
   else if(g==='potion'&&S.cls==='vampire'){const b=Math.min(BLOOD_MAX,(S.blood||0)+bloodGain(n));main=`🩸 血をためる → 次に倒したとき吸血×${1+b*BLOOD_K}`;}
   else if(g==='shield'){const a=Math.round(n*arPer()*mu),u=Math.min(a,S.maxArmor-S.armor);main=`🛡️ 防御 +${u}`+(a>u?`（盾pt +${a-u}）`:'');}
   else if(g==='potion'){const heal=Math.round(n*S.healPer*mu),h=Math.min(heal,S.maxHp-S.hp),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));main=`🧪 HP +${h}`+(sell?`（余り→${cl?'✨':'💰'}+${sell}）`:'');}
@@ -2583,8 +2597,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.22.0';
+const VERSION='0.22.1';
 const CHANGELOG=[
+  {v:'0.22.1',d:'2026-12-13',items:['💪 戦士がほんの少しだけ、しぶとくなりました','🧟 ゾンビが🛡️で傷をふさぐ量を、最大HPに合わせて大きくしました']},
   {v:'0.22.0',d:'2026-12-13',items:['🃏 ギャンブラーは店で「勝負」できるようになりました。勝つほど受け取れる強化が倍々に増え、外れたら何ももらえません。やめどきはあなた次第','🃏 ギャンブラーの💰の価値は最大6まで上がります']},
   {v:'0.21.20',d:'2026-12-13',items:['🗝️ 盗賊を作り直しました。店の値段と選べる数はほかの職業と同じになり、代わりに剣で倒した敵の懐から💰を抜き取ります']},
   {v:'0.21.19',d:'2026-12-13',items:['🛡️ 鎧と盾の補強で増える防御を、最大HPに合わせて大きくしました。🛡️1枚で戻る防御も、防御の上限が大きいほど増えます','💰 ショップの値段の上がり方をゆるやかにしました（毎回+30。盗賊はこれまでどおり）']},
