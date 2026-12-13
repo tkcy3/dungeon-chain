@@ -314,6 +314,29 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 #tip .th{font-weight:700;font-size:16px;margin-bottom:4px}#tip small{color:#b9a9bd;font-size:13px}
 .bar,#stats,.sk,#itFloor{touch-action:none;-webkit-touch-callout:none}
 .sk.off{opacity:.45}
+/*CLKCSS-BEGIN 時計の帯（全ゲーム共通。色と飾りだけゲームごと）*/
+:root{--clk:0px}
+html.clk{--clk:20px}
+#clk{display:none;position:fixed;left:0;right:0;top:0;height:20px;z-index:45;align-items:center;justify-content:space-between;padding:0 12px;font:600 12px/20px system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;pointer-events:none;user-select:none;-webkit-user-select:none}
+html.clk #clk{display:flex}
+.clkF{display:flex;align-items:center;gap:6px;height:20px}
+/*CLKCSS-END*/
+/* 時計の飾り（Dungeon Chain）：1時間かけて燃えつきるろうそく。分が変わるたびに炎がゆれ、毎正時に新しく灯る。丑三つ時(2:00〜2:30)は赤い文字と青い炎 */
+#clk{background:#0b0a0c;color:#c9bfcc;border-bottom:1px solid #1e1922}
+#clk[data-ph=night]{color:#a596ad}
+#clk[data-ph=ushi]{color:#e0574a}
+#clk .cph{font-size:11px;font-weight:500;opacity:.85}
+#clk .cdl{position:relative;width:6px;height:18px}
+#clk .wax{position:absolute;left:0;bottom:2px;width:6px;border-radius:1.5px 1.5px 1px 1px;background:linear-gradient(90deg,#d9ccb2,#f1e7d2 45%,#c6b89c)}
+#clk .fl{position:absolute;left:50%;width:4px;height:6px;margin-left:-2px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 50% 70%,#fff6cf 0,#ffc861 45%,#ee6a2e 100%);transform-origin:50% 100%;animation:clkFlick .8s ease-out 1}
+#clk[data-ph=ushi] .fl{background:radial-gradient(circle at 50% 70%,#f0f8ff 0,#8fc8ff 45%,#3561d6 100%)}
+#clk .lit .fl{animation:clkLight 1.4s ease-out 1}
+@keyframes clkFlick{0%{transform:none}30%{transform:scale(.8,1.25) skewX(-6deg)}60%{transform:scale(1.1,.9) skewX(4deg)}100%{transform:none}}
+@keyframes clkLight{0%{transform:scale(0);opacity:0}40%{transform:scale(1.4,1.6);opacity:1}100%{transform:none;opacity:1}}
+html.clk #app{margin-top:20px;height:calc(100vh - 20px)}
+@supports(height:100dvh){html.clk #app{height:calc(100dvh - 20px)}}
+html.clk .ov,html.clk #story,html.clk #instOv{top:20px}
+html.clk #achToast{top:28px}
 </style>
 </head>
 <body>
@@ -2612,11 +2635,48 @@ function resetBest(){best=null;RUNS=[];try{localStorage.removeItem(LS_BEST);loca
 function resetSaveData(){[0,1,2].forEach(i=>{try{localStorage.removeItem(slotKey(i));}catch(e){}});deleteSave();}
 function resetTutFlag(){try{localStorage.removeItem(LS_TUT);}catch(e){}}
 function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setBgmVol();saveAudio();refreshAudioBtns();}
-function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
+function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();CLK.reset();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.23.1';
+/*CLK-BEGIN 時計（全ゲーム共通の作り 2026-12-14）。上の端に1行。左に時刻、右はゲームごとの飾り(flavor)。
+  更新は分が変わる瞬間に1回だけ（ずっと動く処理はなし）。裏に回ったら止め、戻ったらすぐ合わせる。
+  ON/OFF は localStorage[key]（'0' で OFF、ないときは ON）。html に clk クラスが付くと、--clk に帯の高さが入る */
+var CLK=(function(){
+  var KEY='',el=null,tEl=null,fEl=null,timer=null,flavor=null;
+  function on(){try{return localStorage.getItem(KEY)!=='0'}catch(e){return true}}
+  function stop(){if(timer){clearTimeout(timer);timer=null}}
+  function tick(){
+    stop();if(!el||!on()||document.hidden)return;
+    var d=new Date();
+    tEl.textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+    if(flavor){try{flavor(d,fEl,el)}catch(e){}}
+    timer=setTimeout(tick,60000-d.getSeconds()*1000-d.getMilliseconds()+50);
+  }
+  function apply(){document.documentElement.classList.toggle('clk',on());if(on())tick();else stop()}
+  function init(o){
+    KEY=o.key;flavor=o.flavor||null;
+    el=document.createElement('div');el.id='clk';el.setAttribute('aria-hidden','true');
+    el.innerHTML='<span class="clkT"></span><span class="clkF"></span>';
+    tEl=el.firstChild;fEl=el.lastChild;document.body.appendChild(el);
+    document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else tick()});
+    apply();
+  }
+  return {init:init,on:on,apply:apply,set:function(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}apply()},
+    reset:function(){try{localStorage.removeItem(KEY)}catch(e){}apply()}};
+})();
+/*CLK-END*/
+
+/* 時計（Dungeon Chain の飾り） */
+CLK.init({key:'dchain_clock',flavor:(d,f,el)=>{
+  const h=d.getHours(),m=d.getMinutes(),t=h*60+m,ush=t>=120&&t<150;
+  const ph=ush?'丑三つ時':h<4?'深夜':h<6?'夜明け':h<10?'朝':h<16?'昼':h<19?'夕暮れ':'夜';
+  el.dataset.ph=ush?'ushi':(h>=19||h<6)?'night':'day';
+  const wax=Math.max(1,Math.round(10*(60-m)/60));   // 1時間で燃えつきる(分ごとに短くなる)
+  f.innerHTML=`<span class="cph">${ph}</span><span class="cdl${m===0?' lit':''}"><i class="wax" style="height:${wax}px"></i><i class="fl" style="bottom:${wax+2}px"></i></span>`;
+}});
+const VERSION='0.24.0';
 const CHANGELOG=[
+  {v:'0.24.0',d:'2026-12-14',items:['🕰️ 画面のいちばん上に時計を出しました（設定でON／OFF）。右のろうそくは1時間かけて燃えつき、毎正時に新しく灯ります。時間帯の名前も出ます（丑三つ時はご用心）']},
   {v:'0.23.1',d:'2026-12-14',items:['🔮 魔術師の魔法も使うほど育つようになりました。代わりに「📖魔力」をなくし、魔法の威力は2倍にしました']},
   {v:'0.23.0',d:'2026-12-14',items:['✨ 魔法は使うほど育つようになりました（Lv5まで）。威力が上がり、次に使えるまでのターンも短くなります。魔術師は魔力で育つので対象外です','🧱 鉄壁は、次の敵の攻撃で防御が受け止めたぶんを、はね返すようになりました','🛡️💰 鎧・盾の補強・🛡️1枚の防御とショップの値段を、元の数字に戻しました（強くなりすぎたため）']},
   {v:'0.22.3',d:'2026-12-13',items:['💪 ……（傷）']},
@@ -2771,6 +2831,7 @@ function showSettings(back,msg){
     <div class="srow"><span class="ri">🎵</span><span class="rt">BGM</span>${seg('stB',BGM_LB,AU.on.bgm?0:1)}</div>
         <div class="srow"><span class="ri">🔊</span><span class="rt">効果音</span>${seg('stS',['ON','OFF'],AU.on.sfx?0:1)}</div>
     <div class="srow"><span class="ri">${VIB_IC==='振動'?'📳':VIB_IC}</span><span class="rt">振動</span>${seg('stV',['ON','OFF'],AU.on.vib?0:1)}</div>
+    <div class="srow"><span class="ri">🕰️</span><span class="rt">時計</span>${seg('stC',['ON','OFF'],CLK.on()?0:1)}</div>
     <button class="prow" id="stStory" style="margin-top:14px"><span class="ri">📜</span><span class="rt">物語をもう一度</span><span class="rs">›</span></button>
     <div class="srow" style="margin-top:14px"><span class="ri">📤</span><span class="rt">プレイ記録を送る<button class="lk" id="stCs">送信内容について ›</button></span>${seg('stR',['ON','OFF'],shareOn()?0:1)}</div>
     <button class="prow" id="stVer"><span class="ri">📋</span><span class="rt">更新内容${verUnseen()?'<span class="newb">NEW</span>':''}</span><span class="rs">v${VERSION} ›</span></button>
@@ -2781,6 +2842,7 @@ function showSettings(back,msg){
   segOn('stB',n=>{AU.on.bgm=n===0;AU.on.bv=2;saveAudio();setBgmVol();refreshAudioBtns();if(AU.on.bgm){if(onTitle())titleBgm();else if(inGame)bgmStart();}if(!AU.on.bgm)bgmStop();});
   segOn('stM',n=>{const o=n===1;if(o===!!AU.on.orig)return;AU.on.orig=o;AU.lead=null;AU.lead0=null;saveAudio();bgmTone();if(AU.playing){const md=AU.mode;bgmStop();AU.mode=md;bgmStart();}});
   segOn('stS',n=>{AU.on.sfx=n===0;saveAudio();refreshAudioBtns();});
+  segOn('stC',n=>CLK.set(n===0));
   segOn('stV',n=>{AU.on.vib=n===0;saveAudio();refreshAudioBtns();if(AU.on.vib)vib(30);});
   document.querySelectorAll('#stR button').forEach(b=>b.onclick=()=>{
     const want=b.dataset.v==='0';if(want===shareOn())return;
