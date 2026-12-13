@@ -1868,6 +1868,9 @@ function lbass(m,t,dur,v){tone(mf(m),t,dur,{type:'sine',gain:.1*v,attack:.02,des
 /* スマホのスピーカーでも聞こえるように(2026-12-13)。false で前の「こもった低い声」に戻る */
 const BGM_BRIGHT=true,LO=()=>BGM_BRIGHT?0:12;
 const BGM_EVEN=true,EV={ep:.03,gl:.04,s1:.026,s3:.03,gl3:.03};
+/* 1周目(2026-12-13)：女声は3周目だけにして、1周目は「メロディなし」と「オルゴールでメロディ」を一巡ごとに交互に */
+function boxMel(bar,pos,tr,tt){if(Math.floor(AU.loop/4)%2===0)return;const m0=MEL[bar][pos];if(m0===null)return;
+  glock(m0+tr+12,tt,.05);tone(mf(m0+tr),tt,.5,{type:'sine',gain:.012,dest:AU.bgm});}
 function playStep(i,t){
   const bar=i>>3,pos=i&7,tr=AU.tr||0,D=AU.bgm,boss=S&&(S.bossFlag||bossAlive()),sec=AU.loop%4;
   const tt=t+((pos&1)?STEP*SWING:0),cur=chAt(bar,pos),segStart=cur[0]===pos;
@@ -1879,7 +1882,8 @@ function playStep(i,t){
   if(AU.mode==='amb')return;
   if(bar===0&&pos===0)toll(t,45+tr);                                                   // 遠い鐘
   if(AU.mode==='title'){   // タイトル: ビートとベースは抜いて、和音・歌・オルゴールだけ静かに
-    if(sec!==1){const m0=MEL[bar][pos];if(m0!==null)sing(m0+tr-LO(),tt,STEP*(melGap(bar,pos)>=6?4:melGap(bar,pos)+.3),.042);}
+    if(sec===2){const m0=MEL[bar][pos];if(m0!==null)sing(m0+tr-LO(),tt,STEP*(melGap(bar,pos)>=6?4:melGap(bar,pos)+.3),.042);}
+    else if(sec===0)boxMel(bar,pos,tr,tt);
     else if(pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,.024);}
     return;}
   if(bar===7&&pos===2&&(sec===2||sec===3))swell(t,STEP*6);                            // 逆回転のような「スーッ」
@@ -1892,8 +1896,9 @@ function playStep(i,t){
     if(pos===4||(boss&&pos===7))lsnare(tt,boss?1.2:1);}
   if(!(pos&1)&&(drums||pos===0))lhat(tt,pos===4?.4:.7);
   // メロディは1・3周目。2周目はオルゴールのようなアルペジオ、4周目は静かにエレピと鐘だけ
-  if(sec===0||sec===2){const m0=MEL[bar][pos],m=m0===null?null:m0+tr-LO();if(m!==null){const gp=melGap(bar,pos);
-      sing(m,tt,STEP*(gp>=6?4:gp+.3),.048);if(sec===2)glock(m+12,tt,.014);}}
+  if(sec===0)boxMel(bar,pos,tr,tt);
+  if(sec===2){const m0=MEL[bar][pos],m=m0===null?null:m0+tr-LO();if(m!==null){const gp=melGap(bar,pos);
+      sing(m,tt,STEP*(gp>=6?4:gp+.3),.048);glock(m+12,tt,.014);}}
   else if(sec===1&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,quiet?EV.gl:.026);}
   if(quiet){   // 2周目は歌を遠くで小さく、4周目(ブレイク)はビートなしのまま歌とオルゴールを薄く
     /* 2・4周目は歌なし（初期のしゃろう風と同じく、歌の入らないパート） */
@@ -2511,8 +2516,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.15';
+const VERSION='0.21.16';
 const CHANGELOG=[
+  {v:'0.21.16',d:'2026-12-13',items:['🎵 BGMの女声は3周目だけにしました。1周目は、メロディなしの回とオルゴールがメロディを奏でる回が、交互に来ます']},
   {v:'0.21.15',d:'2026-12-13',items:['🎵 BGMの歌声からスキャットをなくしました']},
   {v:'0.21.14',d:'2026-12-13',items:['🎵 BGMの2周目・4周目は歌が入らないパートに戻しました']},
   {v:'0.21.13',d:'2026-12-13',items:['🎵 BGMの歌声を、テルミンのような音から、人の声に近い女声「あー」にしました。ときどきスキャットが入ります']},
