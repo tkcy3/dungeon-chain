@@ -1896,7 +1896,7 @@ function playStep(i,t){
       sing(m,tt,STEP*(gp>=6?4:gp+.3),.048);if(sec===2)glock(m+12,tt,.014);}}
   else if(sec===1&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,quiet?EV.gl:.026);}
   if(quiet){   // 2周目は歌を遠くで小さく、4周目(ブレイク)はビートなしのまま歌とオルゴールを薄く
-    const m0=MEL[bar][pos];if(m0!==null){const gp=melGap(bar,pos);sing(m0+tr-LO(),tt,STEP*(gp>=6?4:gp+.3),sec===1?EV.s1:EV.s3);}
+    /* 2・4周目は歌なし（初期のしゃろう風と同じく、歌の入らないパート） */
     if(sec===3&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,EV.gl3);}}
 }
 /* 元の曲(設定で選べる): しゃろうさんリスペクト版にする前のBGMを、そのまま */
@@ -2511,8 +2511,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.13';
+const VERSION='0.21.14';
 const CHANGELOG=[
+  {v:'0.21.14',d:'2026-12-13',items:['🎵 BGMの2周目・4周目は歌が入らないパートに戻しました']},
   {v:'0.21.13',d:'2026-12-13',items:['🎵 BGMの歌声を、テルミンのような音から、人の声に近い女声「あー」にしました。ときどきスキャットが入ります']},
   {v:'0.21.12',d:'2026-12-13',items:['画面の描き方を軽くして、長く遊んでもスマホが熱くなりにくく・重くなりにくくしました']},
   {v:'0.21.11',d:'2026-12-13',items:['🎼 設定の「曲」（しゃろう風／元の曲）をなくしました。曲はしゃろう風に決めました']},
