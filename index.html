@@ -1662,7 +1662,7 @@ if(!AU.on.bv)AU.on.bv=1;
 const BGM_VOL=[0,.45,.9,1.27],BGM_LB=['OFF','小','中','大'];
 const bgmLv=()=>AU.on.bgm?AU.on.bv:0;
 /* 曲えらび: しゃろう風はこもらせて少し小さく(音量を元の曲にそろえる)。元の曲はそのまま */
-function bgmTone(){if(!AU.warm)return;AU.warm.frequency.value=AU.on.orig?20000:5200;AU.trim.gain.value=AU.on.orig?1:.72;}
+function bgmTone(){if(!AU.warm)return;AU.warm.frequency.value=AU.on.orig?20000:BGM_BRIGHT?9000:5200;AU.trim.gain.value=AU.on.orig?1:.72;}
 function setBgmVol(){if(AU.bgm)AU.bgm.gain.value=BGM_VOL[AU.on.bv||2];}
 function cycleBgm(){const n=(bgmLv()+1)%4;AU.on.bgm=n>0;if(n)AU.on.bv=n;saveAudio();setBgmVol();refreshAudioBtns();{const b=$('bgmBtn');if(b){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}}if(AU.on.bgm&&inGame)bgmStart();}
 function vib(p){if(!AU.on.vib)return;try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
@@ -1762,10 +1762,10 @@ function sing(m,t,dur,gain){const c=AU.ctx,f=mf(m),L=AU.lead;
     L.vg.gain.cancelScheduledValues(t);L.vg.gain.setTargetAtTime(4,t,.02);L.vg.gain.setTargetAtTime(24,t+.25,.15);
     L.f=f;L.end=t+dur;return;}
   const o=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain(),v=c.createOscillator(),vg=c.createGain(),g2=c.createGain();
-  o.type='sine';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.12;
+  o.type='sine';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=BGM_BRIGHT?.22:.12;
   [o,o2].forEach(x=>{x.detune.setValueAtTime(-140,t);x.detune.linearRampToValueAtTime(0,t+.16);wowOn(x);});   // フレーズの頭は下からぬるっと入る
   v.frequency.value=4.6;vg.gain.setValueAtTime(0,t);vg.gain.setTargetAtTime(24,t+.25,.15);v.connect(vg);vg.connect(o.detune);vg.connect(o2.detune);
-  lp.type='lowpass';lp.frequency.value=1400;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.06);g.gain.setTargetAtTime(.0001,t+dur,.07);
+  lp.type='lowpass';lp.frequency.value=BGM_BRIGHT?2600:1400;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.06);g.gain.setTargetAtTime(.0001,t+dur,.07);
   o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(AU.bgm);const e=c.createGain();e.gain.value=.5;g.connect(e);e.connect(AU.echoIn);
   [o,o2,v].forEach(x=>{x.start(t);x.stop(t+dur+.3);});
   AU.lead={o,o2,g,vg,f,end:t+dur};}
@@ -1782,6 +1782,8 @@ function swell(t,d){noise(t,d,.035,300,{dest:AU.bgm,type:'bandpass',q:1.2,sweepT
 function lhat(t,v){noise(t,.035,.016*v,7000,{dest:AU.bgm});}
 function lbass(m,t,dur,v){tone(mf(m),t,dur,{type:'sine',gain:.1*v,attack:.02,dest:AU.bgm});tone(mf(m+12),t,dur*.6,{type:'triangle',gain:.018*v,attack:.02,filter:600,dest:AU.bgm});}
 /* 2周目・4周目を厚くする(2026-12-13)。false にすると、前の「2・4周目は薄い」状態にそのまま戻る */
+/* スマホのスピーカーでも聞こえるように(2026-12-13)。false で前の「こもった低い声」に戻る */
+const BGM_BRIGHT=true,LO=()=>BGM_BRIGHT?0:12;
 const BGM_EVEN=true,EV={ep:.03,gl:.04,s1:.026,s3:.03,gl3:.03};
 function playStep(i,t){
   const bar=i>>3,pos=i&7,tr=AU.tr||0,D=AU.bgm,boss=S&&(S.bossFlag||bossAlive()),sec=AU.loop%4;
@@ -1794,7 +1796,7 @@ function playStep(i,t){
   if(AU.mode==='amb')return;
   if(bar===0&&pos===0)toll(t,45+tr);                                                   // 遠い鐘
   if(AU.mode==='title'){   // タイトル: ビートとベースは抜いて、和音・歌・オルゴールだけ静かに
-    if(sec!==1){const m0=MEL[bar][pos];if(m0!==null)sing(m0+tr-12,tt,STEP*(melGap(bar,pos)>=6?4:melGap(bar,pos)+.3),.042);}
+    if(sec!==1){const m0=MEL[bar][pos];if(m0!==null)sing(m0+tr-LO(),tt,STEP*(melGap(bar,pos)>=6?4:melGap(bar,pos)+.3),.042);}
     else if(pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,.024);}
     return;}
   if(bar===7&&pos===2&&(sec===2||sec===3))swell(t,STEP*6);                            // 逆回転のような「スーッ」
@@ -1807,11 +1809,11 @@ function playStep(i,t){
     if(pos===4||(boss&&pos===7))lsnare(tt,boss?1.2:1);}
   if(!(pos&1)&&(drums||pos===0))lhat(tt,pos===4?.4:.7);
   // メロディは1・3周目。2周目はオルゴールのようなアルペジオ、4周目は静かにエレピと鐘だけ
-  if(sec===0||sec===2){const m0=MEL[bar][pos],m=m0===null?null:m0+tr-12;if(m!==null){const gp=melGap(bar,pos);
+  if(sec===0||sec===2){const m0=MEL[bar][pos],m=m0===null?null:m0+tr-LO();if(m!==null){const gp=melGap(bar,pos);
       sing(m,tt,STEP*(gp>=6?4:gp+.3),.048);if(sec===2)glock(m+12,tt,.014);}}
   else if(sec===1&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,quiet?EV.gl:.026);}
   if(quiet){   // 2周目は歌を遠くで小さく、4周目(ブレイク)はビートなしのまま歌とオルゴールを薄く
-    const m0=MEL[bar][pos];if(m0!==null){const gp=melGap(bar,pos);sing(m0+tr-12,tt,STEP*(gp>=6?4:gp+.3),sec===1?EV.s1:EV.s3);}
+    const m0=MEL[bar][pos];if(m0!==null){const gp=melGap(bar,pos);sing(m0+tr-LO(),tt,STEP*(gp>=6?4:gp+.3),sec===1?EV.s1:EV.s3);}
     if(sec===3&&pos%2===0){const v=cur[2];glock(v[[0,2,1,3][pos/2]%v.length]+tr+12,tt,EV.gl3);}}
 }
 /* 元の曲(設定で選べる): しゃろうさんリスペクト版にする前のBGMを、そのまま */
@@ -2424,8 +2426,9 @@ function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:1,orig:false};setB
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
-const VERSION='0.21.8';
+const VERSION='0.21.9';
 const CHANGELOG=[
+  {v:'0.21.9',d:'2026-12-13',items:['🎵 BGMがスマホのスピーカーで小さく聞こえていたので、「おばけの声」のリードを1オクターブ上げて輪郭をはっきりさせました（こもらせていた音も少し明るく）']},
   {v:'0.21.8',d:'2026-12-13',items:['🔢 バージョンの数え方を、ほかのゲームとそろえました（新しい遊びが増えたら2つ目の数、調整・直しは3つ目の数を上げます。0.4.87 → 0.21.8）','🎵 BGMの2周目・4周目が急に小さくなっていたので、音を少し厚くして聞こえやすくしました（怖さと強弱はそのまま）']},
   {v:'0.21.7',d:'2026-12-13',items:['🔊 BGMの「小」と「大」の大きさを、ほかのゲームとそろえました（小＝中の半分、大＝中の約1.4倍）']},
   {v:'0.21.6',d:'2026-12-13',items:['🔊 全体の音（BGMと効果音）を大きくしました。ふつうのスマホゲームと同じくらいの大きさになります（BGMと効果音のバランスはそのまま。音割れしないよう上限をおさえています）']},
