@@ -986,7 +986,7 @@ function enemyPhase(msgs,skipZ){
     if(k==='bomb'){e.cnt=(e.cnt||4)-1;if(e.cnt<=0){exploded.add(r*N+c);msgs.push('💣 爆発！');}}
   }
   if(S.mikiri){S.mikiri=0;if(atks.length){const m=atks.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x));const mv=m[3]+m[4];total-=m[3];pierce-=m[4];m[3]=0;m[4]=0;sysPop(m[1],m[2],`見切り！-${mv}`,'#c9b2ff');msgs.push(`🌀 見切り：${(EK[kindOf(m[0])]||{}).icon||''}の攻撃${mv}をかわした`);}}
-  if(S.feast){S.feast=0;if(total+pierce>0){const pv=total+pierce;total=0;pierce=0;atks.forEach(x=>{x[3]=0;x[4]=0;});feastFx(pv);msgs.push(`🩸 血の鎧：${pv}の攻撃を防いだ`);}}
+  if(S.feast){S.feast=0;if(total+pierce>0){const pv=total+pierce;total=0;pierce=0;atks.forEach(x=>{x[3]=0;x[4]=0;});feastFx(pv);msgs.push(`🩸 血の防壁：${pv}の攻撃を防いだ`);}}
   let sum=total+pierce;
   if(S.bat){S.bat=0;if(sum>0){const k=CK2.batCut;sum=Math.round(sum*(1-k));total=Math.round(total*(1-k));pierce=Math.round(pierce*(1-k));msgs.push(`🦇 闇にまぎれて、攻撃を${k>=1?'かわした':'半分かわした'}`);}}
   S._bl=0;S._px=0;if(sum>0){const bl=Math.min(S.armor,total);S._bl=bl;S.armor-=bl;let d=total-bl+pierce;if(d>0&&S.dr)d=Math.max(0,d-S.dr);if(d>0&&S.tmpHp){const u=Math.min(S.tmpHp,d);S.tmpHp-=u;d-=u;}
@@ -1073,9 +1073,9 @@ const GUTS=true,REFL=1;   // 鉄壁：防御で受けたぶんを敵に返す倍
 /* ゾンビが🛡️で傷をふさぐ量：1枚あたり最大HPの4%（前は1。2026-12-13、剣と体力＋武装で平均B99→B126） */
 const Z_HEAL=.04,zHealPer=()=>Math.max(1,S.maxHp*Z_HEAL);
 /* ギリギリ耐えた演出：画面のふちが赤く2回脈打ち、心臓の音が2回。HPのバーが白く光る */
-/* 見切り・血の鎧の演出（2026-12-15）：つないだ直後に敵のターンで使い切るので、発動の瞬間を大きく見せる */
+/* 見切り・血の防壁の演出（2026-12-15）：つないだ直後に敵のターンで使い切るので、発動の瞬間を大きく見せる */
 function sysPop(r,c,text,col){if(window.BOTFAST)return;const cs=cv.width/N;FLOATS.push({text,x:c*cs+cs/2,y:r*cs+cs*.45,t0:performance.now(),col,sz:.34,dur:1300});}
-function feastFx(pv){if(window.BOTFAST)return;const v=document.createElement('div');v.className='feastv';v.innerHTML=`<b>🩸 血の鎧！<br><small>${pv}を防いだ</small></b>`;document.body.appendChild(v);setTimeout(()=>v.remove(),1300);
+function feastFx(pv){if(window.BOTFAST)return;const v=document.createElement('div');v.className='feastv';v.innerHTML=`<b>🩸 血の防壁！<br><small>${pv}を防いだ</small></b>`;document.body.appendChild(v);setTimeout(()=>v.remove(),1300);
   vib([40,60,40]);const t=T0();[0,.12].forEach((d,i)=>tone(i?330:262,t+d,.18,{type:'triangle',gain:.18,slideTo:i?220:180}));}
 function gutsFx(){if(window.BOTFAST)return;const at=Math.max(0,HURT_AT-performance.now())+60;
   setTimeout(()=>{const v=document.createElement('div');v.className='gutsv';document.body.appendChild(v);setTimeout(()=>v.remove(),1900);
@@ -1095,9 +1095,9 @@ const SYS={
   fire:{ic:'🔥',n:'竜の炎',lv:['攻撃を5つ以上つなぐと線が燃え、まわり8マスの敵も半分のダメージで焼く','焼かれた敵は2ターン燃え続ける','燃えている敵が倒れると、隣の敵に火が移る','4つ以上で燃え、まわりにも同じダメージ']},
   wall:{ic:'🧱',n:'鉄壁',lv:['🛡️を5つ以上つなぐと、次の敵の攻撃で防御が受け止めた分の1.5倍を、攻撃してきた敵に返す','鉄壁のあいだ、HPに入るダメージが半分','鉄壁が2ターン続く','はね返しが、盤面の敵全員に広がる']},
   parry:{ic:'🌀',n:'受け流し',lv:['1ターンにHPに入るダメージは、最大HPの40%まで','上限を超えた分の半分を、いちばん強い敵に返す','上限が最大HPの30%になる','攻撃を8つ以上つないだ次のターン、いちばん強い敵の攻撃をかわす']},
-  drain:{ic:'🩸',n:'吸血の剣',lv:['剣で倒した敵1体ごとに、最大HPの2.5%回復','HPが半分以下だと、吸う量が2倍','HP満タンで吸った血が、最大HPを増やす','一度に5体以上倒すと、吸った血が鎧になり、次の敵の攻撃を全部防ぐ（3ターンに1回）']}};
+  drain:{ic:'🩸',n:'吸血の剣',lv:['剣で倒した敵1体ごとに、最大HPの2.5%回復','HPが半分以下だと、吸う量が2倍','HP満タンで吸った血が、最大HPを増やす','一度に5体以上倒すと、吸った血が壁になり、次の敵の攻撃を全部防ぐ（3ターンに1回）']}};
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
-  'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'血の城壁',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'ヴァンパイア',d:'受け流した分の半分を吸って回復'}};
+  'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'ヴァンパイア',d:'受け流した分の半分を吸って回復'}};
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parry:[.4,.3],parryRet:.5,mikiriN:8,drainK:.025,drainOv:8,feastN:5,feastCd:3};
 const sysOn=()=>!!S&&!TUT&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
 const awkKey=()=>{const k=sysKeys();return k.length===SYS_MAX&&k.every(x=>sv(x)>=SYS_LV)?k.slice().sort().join('+'):'';};
@@ -1107,7 +1107,7 @@ const fireN=()=>sv('fire')>=4?4:5,sysFire=cells=>sv('fire')>0&&cells.length>=fir
 function sysDrain(k,msgs){if(!sv('drain')||k<=0)return;let per=Math.max(1,Math.round(S.maxHp*SYS_P.drainK*km('drain')));if(sv('drain')>=2&&S.hp<=S.maxHp/2)per*=2;
   const tot=k*per,h=Math.min(tot,S.maxHp-S.hp);S.hp+=h;let grow=0;
   if(sv('drain')>=3){S.bloodOver=(S.bloodOver||0)+(tot-h);while(S.bloodOver>=SYS_P.drainOv){S.bloodOver-=SYS_P.drainOv;S.maxHp++;S.hp++;grow++;}}
-  if(sv('drain')>=4&&k>=SYS_P.feastN&&!(S.feastCd>0)){S.feast=1;S.feastCd=SYS_P.feastCd;msgs.push('🩸 血の鎧！次の攻撃を防ぐ');}
+  if(sv('drain')>=4&&k>=SYS_P.feastN&&!(S.feastCd>0)){S.feast=1;S.feastCd=SYS_P.feastCd;msgs.push('🩸 血の防壁！次の攻撃を防ぐ');}
   if(h||grow){msgs.push(`🩸吸血 HP+${h}`+(grow?`・最大HP+${grow}`:''));flash('bHp');}}
 function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;const a=AWK[k];showBanner('✨ 覚醒 ✨',a.n,a.d,'#ffd54a');sfx('level');vib([60,40,140]);if(S.run)S.run.awk=a.n;log(`✨ 覚醒「${a.n}」：${a.d}`);}
 /* 行商人（2026-12-14）：炉を背負って迷宮をさまよう、正体不明の商人。品はパネルごとに1つ */
@@ -1707,7 +1707,7 @@ function updateAll(){
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
       if(k){const s=SYS[k],lv=sv(k),on=(k==='wall'&&S.wallT>0)||(k==='parry'&&S.mikiri)||(k==='drain'&&S.feast);b.innerHTML=`<span class="ic">${s.ic}</span><span>${s.n}</span><small class="pips">${'●'.repeat(lv)}${'○'.repeat(SYS_LV-lv)}</small>`;if(on){b.classList.add('on');b.insertAdjacentHTML('beforeend','<small style="position:absolute;top:2px;right:6px;color:#ffd54a;font-size:11px">発動中</small>');}
-        else if(k==='drain'&&lv>=4&&S.feastCd>0)b.insertAdjacentHTML('beforeend',`<small style="position:absolute;top:2px;right:6px;color:#ff8a9a;font-size:11px">鎧まで${S.feastCd}</small>`);}
+        else if(k==='drain'&&lv>=4&&S.feastCd>0)b.insertAdjacentHTML('beforeend',`<small style="position:absolute;top:2px;right:6px;color:#ff8a9a;font-size:11px">防壁まで${S.feastCd}</small>`);}
       else b.innerHTML='<span class="ic">・</span><span>空き</span>';
       attachLP(b,()=>sysInfo(k),()=>{clearTimeout(sysTipT);if(sysTipK===i&&!$('tip').classList.contains('hidden')){hideTip();sysTipK=-1;return;}const r=b.getBoundingClientRect();showTip(sysInfo(k),r.left+r.width/2,r.top);sysTipK=i;sysTipT=setTimeout(()=>{hideTip();sysTipK=-1;},5000);});sk.appendChild(b);}
     if(S.awk){const a=document.createElement('div');a.className='awkln';a.textContent=`✨ 覚醒「${AWK[S.awk].n}」 ${AWK[S.awk].d}`;sk.appendChild(a);}
@@ -1727,7 +1727,7 @@ function updatePreview(){
   if(AIM){if(!AIM.c){pv.innerHTML=`<div>🎯 <b>狙う場所をタップ</b></div><div class="sub">もう一度🎯を押すとやめる</div>`;return;}
     const u=SKD.snipe();let h=0,k=0;aimCells(AIM.c).forEach(([r,c,m])=>{const t=S.board[r][c];if(isEnemy(t)){h++;if(wouldDie(t,dmgTo(t,u*m)))k++;}});
     pv.innerHTML=`<div>🎯 敵${h}体に命中（撃破${k}）</div><div class="sub"><b>同じ場所をもう一度タップで発射</b>／別の場所で狙い直し</div>`;return;}
-  if(!chain.length){const t=enemyTotal();pv.innerHTML=`<div>次のターンの敵の攻撃：<b>${S.anom==='fog'?'？':t}</b>（防御${S.armor}で受け止め${S.dr?`・🪨さらに-${S.dr}`:''}）${S.cls==='gambler'?`　🃏 <b>？</b>`:''}</div><span class="sub">${S.anom?`<span style="color:#c9a2ff">${ANOMS[S.anom].ic}${ANOMS[S.anom].n}：${ANOMS[S.anom].d}</span> ／ `:''}${S.wallT>0?`<span style="color:#9fd3ff;font-weight:700">🧱 鉄壁中：受け止めた分の${Math.round(SYS_P.wallK*km('wall')*10)/10}倍を返す（あと${S.wallT}ターン）</span> ／ `:''}${S.mikiri?'<span style="color:#c9b2ff;font-weight:700">🌀 見切りの構え</span> ／ ':''}${S.feast?'<span style="color:#ff8a9a;font-weight:700">🩸 血の鎧：次の攻撃を防ぐ</span> ／ ':''}${S.bless>0?`<span style="color:#ffe08a">🌟祝福中：あと${S.bless}ターン チェーン+3扱い</span>`:'3つ以上なぞってつなごう ／ 長押しで説明'}</span>`;return;}
+  if(!chain.length){const t=enemyTotal();pv.innerHTML=`<div>次のターンの敵の攻撃：<b>${S.anom==='fog'?'？':t}</b>（防御${S.armor}で受け止め${S.dr?`・🪨さらに-${S.dr}`:''}）${S.cls==='gambler'?`　🃏 <b>？</b>`:''}</div><span class="sub">${S.anom?`<span style="color:#c9a2ff">${ANOMS[S.anom].ic}${ANOMS[S.anom].n}：${ANOMS[S.anom].d}</span> ／ `:''}${S.wallT>0?`<span style="color:#9fd3ff;font-weight:700">🧱 鉄壁中：受け止めた分の${Math.round(SYS_P.wallK*km('wall')*10)/10}倍を返す（あと${S.wallT}ターン）</span> ／ `:''}${S.mikiri?'<span style="color:#c9b2ff;font-weight:700">🌀 見切りの構え</span> ／ ':''}${S.feast?'<span style="color:#ff8a9a;font-weight:700">🩸 血の防壁：次の攻撃を防ぐ</span> ／ ':''}${S.bless>0?`<span style="color:#ffe08a">🌟祝福中：あと${S.bless}ターン チェーン+3扱い</span>`:'3つ以上なぞってつなごう ／ 長押しで説明'}</span>`;return;}
   const tiles=chain.map(tileAt);const g=groupOf(tiles[0].t);const n=chain.length;
   let main='',kills=new Set();
   const bn=chainBonus(n);let mu=chainMult(n),mixPv=0;
@@ -1736,7 +1736,7 @@ function updatePreview(){
     en.forEach(p=>{const e=tileAt(p);if(wouldDie(e,dmgTo(e,p===lastE?Math.round(d*HUNT):d)))kills.add(p[0]*N+p[1]);});
     const brn=dragBurn(chain);brn.forEach(b=>{if(wouldDie(b.e,b.dd))kills.add(b.p[0]*N+b.p[1]);});
     const dgT=brn.length?`<span style="color:#ff8a3a">🔥となり${brn.length}体</span> `:'';const zN=S.cls==='zombie'?en.filter(p=>{const e=tileAt(p);return !kills.has(p[0]*N+p[1])&&!e.boss&&!e.mini;}).length:0;const zT=zN?`<span style="color:#7be07b">🧟ゾンビ化${zN}体</span> `:'';
-    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:'')+(sv('parry')>=4&&chain.length>=SYS_P.mikiriN?' 🌀見切り':'')+(sv('drain')>=4&&!(S.feastCd>0)&&kills.size>=SYS_P.feastN?' 🩸血の鎧':''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
+    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:'')+(sv('parry')>=4&&chain.length>=SYS_P.mikiriN?' 🌀見切り':'')+(sv('drain')>=4&&!(S.feastCd>0)&&kills.size>=SYS_P.feastN?' 🩸血の防壁':''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
   else{const pv1=(g,n)=>{let main='';
   if(g==='shield'&&S.cls==='zombie'){main=`🧟 HP +${Math.min(Math.round(n*zHealPer()*mu),S.maxHp-S.hp)}`;}
   else if(g==='potion'&&S.cls==='vampire'&&CK2.bat===2){main=n>=CK2.batN?(S.bat?'🦇 もう闇にまぎれている':(CK2.batCut>=1?'🦇 闇にまぎれる → 次の敵の攻撃を受けない':'🦇 闇にまぎれる → 次の敵の攻撃が半分')):`🦇 ${CK2.batN}つで闇にまぎれる（🧪は飲めない）`;}
@@ -2835,9 +2835,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.6';
+const VERSION='0.26.7';
 const CHANGELOG=[
-  {v:'0.26.6',d:'2026-12-15',items:['🩸 吸血の剣Lv4の名前を「血の鎧」にしました。防いだ攻撃の大きさも出ます','🌀 見切りでかわした攻撃の大きさも出るようにしました']},
+  {v:'0.26.7',d:'2026-12-15',items:['🩸 吸血の剣Lv4の名前を「血の防壁」にしました。防いだ攻撃の大きさも出ます','🌀 見切りでかわした攻撃の大きさも出るようにしました']},
   {v:'0.26.5',d:'2026-12-15',items:['🛠️ 系統の札の説明が閉じないことがあったのを直しました。もう一度タップするか、ほかの場所に触れると閉じます']},
   {v:'0.26.4',d:'2026-12-15',items:['🌀 見切りでかわした敵のマスに「見切り！」と出るようにしました','🩸 血の宴が発動すると、画面のふちが赤く光ります。つないでいる途中にも予告が出ます']},
   {v:'0.26.3',d:'2026-12-15',items:['🧱 鉄壁が発動しているあいだは、防御のバーが青く光り、上の案内に残りターンが出るようにしました']},
