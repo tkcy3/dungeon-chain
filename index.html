@@ -1126,7 +1126,9 @@ function sysLevelOptions(){const own=sysKeys(),o=[];
   const out=shuffle(o).slice(0,2);out.push({label:'❤️ 体力強化',desc:'最大HP+16、HP+16',apply:()=>{S.maxHp+=16;S.hp+=16;}});return shuffle(out);}
 function sysInfo(k){if(!k)return tipHead('・','空き')+`レベルアップで系統を覚えると、ここに入ります（${SYS_MAX}つまで）。<br>2つとも${SYS_LV}段階まで育てると覚醒します。`;
   const s=SYS[k],lv=sv(k),kc=(S.kiw&&S.kiw[k])||0;return tipHead(s.ic,`${s.n} Lv${lv}`+(kc?` 極み+${Math.round(kc*KIW*100)}%`:''))+s.lv.map((t,i)=>`<div style="${i<lv?'':'opacity:.45'}">${i<lv?'●':'○'} ${t}</div>`).join('')+(S.awk?`<div style="color:#ffd54a;margin-top:4px">✨ 覚醒「${AWK[S.awk].n}」：${AWK[S.awk].d}</div>`:'');}
-let sysTipT=null;
+let sysTipT=null,sysTipK=-1;
+/* 説明は、ほかの場所に触れても閉じる（2026-12-15：札をタップした説明が閉じないことがあった） */
+document.addEventListener('pointerdown',e=>{const t=$('tip');if(t&&!t.classList.contains('hidden')&&!(e.target.closest&&e.target.closest('.sysb'))){hideTip();sysTipK=-1;}},true);
 /* 竜騎士：5つ以上つなぐと（どのチェーンでも）線が燃えて、線のまわり8マスの敵を焼く。
    焼く威力＝つないだ数だけ剣をつないだときの攻撃×DRAG_BURN */
 const DRAG_BURN=.1,DRAG_ANY=true,DRAG_DIAG=true;
@@ -1707,7 +1709,7 @@ function updateAll(){
       if(k){const s=SYS[k],lv=sv(k),on=(k==='wall'&&S.wallT>0)||(k==='parry'&&S.mikiri)||(k==='drain'&&S.feast);b.innerHTML=`<span class="ic">${s.ic}</span><span>${s.n}</span><small class="pips">${'●'.repeat(lv)}${'○'.repeat(SYS_LV-lv)}</small>`;if(on){b.classList.add('on');b.insertAdjacentHTML('beforeend','<small style="position:absolute;top:2px;right:6px;color:#ffd54a;font-size:11px">発動中</small>');}
         else if(k==='drain'&&lv>=4&&S.feastCd>0)b.insertAdjacentHTML('beforeend',`<small style="position:absolute;top:2px;right:6px;color:#ff8a9a;font-size:11px">宴まで${S.feastCd}</small>`);}
       else b.innerHTML='<span class="ic">・</span><span>空き</span>';
-      attachLP(b,()=>sysInfo(k),()=>{const r=b.getBoundingClientRect();showTip(sysInfo(k),r.left+r.width/2,r.top);clearTimeout(sysTipT);sysTipT=setTimeout(hideTip,3500);});sk.appendChild(b);}
+      attachLP(b,()=>sysInfo(k),()=>{clearTimeout(sysTipT);if(sysTipK===i&&!$('tip').classList.contains('hidden')){hideTip();sysTipK=-1;return;}const r=b.getBoundingClientRect();showTip(sysInfo(k),r.left+r.width/2,r.top);sysTipK=i;sysTipT=setTimeout(()=>{hideTip();sysTipK=-1;},5000);});sk.appendChild(b);}
     if(S.awk){const a=document.createElement('div');a.className='awkln';a.textContent=`✨ 覚醒「${AWK[S.awk].n}」 ${AWK[S.awk].d}`;sk.appendChild(a);}
     updatePreview();return;}
   for(let i=0;i<4;i++){const s=S.skills[i];const b=document.createElement('button');b.className='sk'+(s?'':' empty');
@@ -2833,8 +2835,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.4';
+const VERSION='0.26.5';
 const CHANGELOG=[
+  {v:'0.26.5',d:'2026-12-15',items:['🛠️ 系統の札の説明が閉じないことがあったのを直しました。もう一度タップするか、ほかの場所に触れると閉じます']},
   {v:'0.26.4',d:'2026-12-15',items:['🌀 見切りでかわした敵のマスに「見切り！」と出るようにしました','🩸 血の宴が発動すると、画面のふちが赤く光ります。つないでいる途中にも予告が出ます']},
   {v:'0.26.3',d:'2026-12-15',items:['🧱 鉄壁が発動しているあいだは、防御のバーが青く光り、上の案内に残りターンが出るようにしました']},
   {v:'0.26.2',d:'2026-12-14',items:['🔥 戦士の系統を少し弱めました（竜の炎は5つ以上・まわりに半分、鉄壁は🛡️5つ以上、吸血は1体2.5%）','🧔 深く潜るほど、行商人の様子が……']},
