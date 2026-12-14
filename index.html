@@ -963,9 +963,9 @@ function enemyPhase(msgs,skipZ){
   if(!skipZ)zmbPhase(msgs);
   let total=0,pierce=0;const exploded=new Set(),atks=[];S._topA=0;S._topK='';
   /* 竜の炎：燃えている敵が焼ける。倒れた敵から火が移る（1ターンにSYS_P.spread体まで） */
-  S._bk=0;if(S.sys){let bk=0,bx=0,sp=0;const now=performance.now(),burnt=[];for(const [e,r,c] of all()){if(!e.burn)continue;const d=e.burn.d;hitNum(r,c,d,'#ff8a3a',d/e.maxHp);applyDmg(e,d);e.burn.t--;if(e.hp<=0){exploded.add(r*N+c);bk++;bx+=xpOf(e);burnt.push([r,c,d]);}else{e.hit=now;if(e.burn.t<=0)delete e.burn;}}
+  S._bk=0;if(S.sys){let bk=0,bx=0,sp=0,bn=0,bd=0;const now=performance.now(),burnt=[];for(const [e,r,c] of all()){if(!e.burn)continue;bn++;bd+=e.burn.d;const d=e.burn.d;hitNum(r,c,d,'#ff8a3a',d/e.maxHp);applyDmg(e,d);e.burn.t--;if(e.hp<=0){exploded.add(r*N+c);bk++;bx+=xpOf(e);burnt.push([r,c,d]);}else{e.hit=now;if(e.burn.t<=0)delete e.burn;}}
     if(sv('fire')>=3)for(const [r,c,d] of burnt){if(sp>=SYS_P.spread)break;const q=neighbors(r,c).find(q=>{const t=tileAt(q);return isEnemy(t)&&!t.burn&&!exploded.has(q[0]*N+q[1]);});if(q){tileAt(q).burn={d,t:SYS_P.burnT};sp++;}}
-    S._bk=bk;if(bk){S.kills+=bk;gainXp(bx);anomKills(bk);if(awk('drain','fire'))sysDrain(bk,msgs);}if(bk||sp)msgs.push(`🔥 燃えて${bk}体倒れた`+(sp?`・${sp}体に燃え移った`:''));}
+    S._bk=bk;if(bk){S.kills+=bk;gainXp(bx);anomKills(bk);if(awk('drain','fire'))sysDrain(bk,msgs);}if(bn)msgs.push(`🔥 燃えている敵${bn}体に${bd}`+(bk?`、${bk}体倒れた`:'')+(sp?`・${sp}体に燃え移った`:''));}
   if(S.wallT>0)S.refl=Math.max(S.refl||0,SYS_P.wallK*km('wall'));
   for(const [e,r,c] of all()){
     if(e.fresh||e.frz>0||e.zmb>0||exploded.has(r*N+c))continue;
@@ -1835,6 +1835,7 @@ function tileFace(t,cs,emojiFont,x,y){const pad=cs*.05;
       const k=bhOf(t);
       if(t.frz>0){rr(x+pad,y+pad,cs-pad*2,cs-pad*2,cs*.16);ctx.fillStyle='rgba(120,190,255,.35)';ctx.fill();}
       if(t.zmb>0){rr(x+pad,y+pad,cs-pad*2,cs-pad*2,cs*.16);ctx.fillStyle='rgba(90,200,90,.38)';ctx.fill();}
+      if(t.burn){rr(x+pad,y+pad,cs-pad*2,cs-pad*2,cs*.16);ctx.fillStyle=`rgba(255,110,30,${.22+.1*Math.sin(performance.now()/110+x)})`;ctx.fill();}
       const fog=S.anom==='fog'&&!t.boss&&!t.mini;
       if(fog)label('?',x+cs-pad*2.2,y+cs-pad*2,'#aaa',fs,'right');
       else if(k==='bomb')label(String(t.cnt),x+pad*2.2,y+cs-pad*2,'#ff9a3a',fs*1.1,'left');
@@ -1849,6 +1850,7 @@ function tileFace(t,cs,emojiFont,x,y){const pad=cs*.05;
       if(t.fresh)label('new',bx,by-fs*.1,'#ccc',fs*.6,'left');
       else if(t.zmb>0)label('🧟'+t.zmb,bx,by,'#9cf09c',fs*.75,'left');
       else if(t.frz>0)label(t.zap?'⚡':'❄'+t.frz,bx,by,t.zap?'#ffe94a':'#bfe3ff',fs*.75,'left');
+      else if(t.burn)label('🔥'+t.burn.t,bx,by,'#ffb36b',fs*.75,'left');
       else if(k==='golem'&&t.rest)label('💤',bx,by,'#fff',fs*.75,'left');
       else if(k==='dragon')label('🔥'+(3-(t.ch||0)),bx,by,'#ffb36b',fs*.75,'left');
       else if(k==='abyss')label('🌀'+(3-(t.ch||0)),bx,by,'#c9a2ff',fs*.75,'left');
@@ -2808,8 +2810,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.0';
+const VERSION='0.26.1';
 const CHANGELOG=[
+  {v:'0.26.1',d:'2026-12-14',items:['🔥 燃えている敵は、マスがオレンジに揺れて🔥と残りターンが出るようにしました']},
   {v:'0.26.0',d:'2026-12-14',items:['💪 戦士が「技の系統」で育つようになりました。レベルアップで系統を2つまで覚えて、段階を上げていきます','🔥 系統はボタンを押さずに、パネルのつなぎ方で発動します','✨ 2つの系統を育てきると、何かが起きるらしい','🧔 ショップの品をパネルごとの4つにしました','🛡️ 鍛冶屋はなくなりました。防御が満タンのときにあふれた🛡️は💰になります','❤️ 戦士はレベルが上がるたびに、最大HPも10増えます','📜 はじめのオープニングをなくしました']},
   {v:'0.25.3',d:'2026-12-14',items:['🧭 職業ごとに「技」のしくみを作り直すため、戦士以外の職業はしばらく準備中になりました（解放した記録は残ります）']},
   {v:'0.25.2',d:'2026-12-14',items:['🏰 「重騎士」の名前を「重戦士」に変えました']},
