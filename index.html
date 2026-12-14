@@ -1122,8 +1122,8 @@ function commitChain(){
       if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});const hb=aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');if(hb&&hb.length)CLSFX.heavy(hb,cells.filter(p=>tileAt(p).t==='shield'));}
       if(over>0){S.shieldPts+=over;while(S.shieldPts>=S.shieldNeed){S.shieldPts-=S.shieldNeed;S.shieldNeed=Math.round(S.shieldNeed*1.25)+10;S.pending.push('shield');}}
       msgs.push(`防御+${used}`+(over?`（超過${over}は盾ポイントへ）`:''));flash('bAr');}
-    else if(g==='potion'&&S.cls==='vampire'){const b0=S.blood||0;S.blood=Math.min(BLOOD_MAX,b0+bloodGain(n));msgs.push(S.blood>b0?`🩸 血をためた（次に倒したとき吸血×${1+S.blood*BLOOD_K}）`:`🩸 血はもう満ちている（×${1+S.blood*BLOOD_K}）`);}
-    else if(g==='potion'){const heal=Math.round(n*S.healPer*mult),h=Math.min(heal,S.maxHp-S.hp),_hl=h>0&&S.run&&(S.run.heal=1),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));S.hp+=h;if(cl&&n>=HOLY_N){let k=0;const now=performance.now();S.board.forEach((row,r)=>row.forEach((t,c)=>{if(isEnemy(t)&&UNDEAD(kindOf(t))&&!t.boss){t.frz=Math.max(t.frz||0,1);k++;(S._holy||(S._holy=[])).push([r,c]);}}));if(S._holy){CLSFX.cleric(S._holy);S._holy=null;}if(k)msgs.push(`✨ 聖なる光！アンデッド${k}体がひるんだ`);}if(sell){if(cl){gainXp(sell);flash('bXp');}else{addGold(sell);flash('bGd');}}msgs.push(`HP+${h}`+(sell?`（余り→${cl?'✨経験値':'💰'}+${sell}）`:''));flash('bHp');}
+    else if(g==='potion'&&S.cls==='vampire'){const b0=S.blood||0;S.blood=Math.min(BLOOD_MAX,b0+bloodGain(n));msgs.push(S.blood>b0?`🩸 血をためた（次に倒したとき吸血×${1+S.blood*bloodK()}）`:`🩸 血はもう満ちている（×${1+S.blood*BLOOD_K}）`);}
+    else if(g==='potion'){const heal=Math.round(n*potPer()*mult),h=Math.min(heal,S.maxHp-S.hp),_hl=h>0&&S.run&&(S.run.heal=1),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));S.hp+=h;if(cl&&n>=HOLY_N){let k=0;const now=performance.now();S.board.forEach((row,r)=>row.forEach((t,c)=>{if(isEnemy(t)&&UNDEAD(kindOf(t))&&!t.boss){t.frz=Math.max(t.frz||0,1);k++;(S._holy||(S._holy=[])).push([r,c]);}}));if(S._holy){CLSFX.cleric(S._holy);S._holy=null;}if(k)msgs.push(`✨ 聖なる光！アンデッド${k}体がひるんだ`);}if(sell){if(cl){gainXp(sell);flash('bXp');}else{addGold(sell);flash('bGd');}}msgs.push(`HP+${h}`+(sell?`（余り→${cl?'✨経験値':'💰'}+${sell}）`:''));flash('bHp');}
     else if(g==='coin'){const a=Math.round(n*S.goldPer*mult);addGold(a);msgs.push(`お金+${a}`);flash('bGd');}
     };
     if(g==='mix'){const cnt={};cells.forEach(p=>{const t=tileAt(p).t;cnt[t]=(cnt[t]||0)+1;});const ty=Object.keys(cnt).length;if(ty>1){mult*=mixMu(cells.length);msgs.push('⚗️ 調合');CLSFX.alchemist(cells);}for(const k of ['shield','potion','coin'])if(cnt[k])eff(k,cnt[k]);}else eff(g,cells.length);
@@ -1213,8 +1213,9 @@ function shopOptions(){
     {label:'❤️ 生命の護符',desc:'最大HP+25、HP+25',apply:()=>{S.maxHp+=25;S.hp+=25;}}];
   if(S.cls==='zombie')p.splice(1,1);
   /* 秘伝書は誰でも🧪8まで。その先は僧侶の祈りだけ。ヴァンパイアは🧪を使えないので並ばない */
+  if(S.cls==='vampire'&&CK.vampCup&&(S.cup||0)<4)p.push({label:'🍷 血の杯',desc:`ためた血1段あたりの吸血+0.25倍（いま×${bloodK()}）`,apply:()=>{S.cup=(S.cup||0)+1;}});
   if(S.healPer<8&&S.cls!=='vampire')p.push({label:'📜 調合の秘伝書',desc:`🧪1個の回復量+2（現在${S.healPer}）`,apply:()=>{S.healPer+=2;}});
-  if(S.goldPer<(S.cls==='thief'||S.cls==='gambler'?6:4))p.push({label:'🧤 盗賊の手袋',desc:`💰1枚の価値+1（現在${S.goldPer}）`,apply:()=>S.goldPer++});
+  if(S.goldPer<(S.cls==='thief'?CK.thiefGold:S.cls==='gambler'?6:4))p.push({label:'🧤 盗賊の手袋',desc:`💰1枚の価値+1（現在${S.goldPer}）`,apply:()=>S.goldPer++});
   return pick(p,3);
 }
 /* 2026-12-14：ショップの値段は元の形のまま。盾の数字だけ弱めに見直した（鎧=最大HPの10%、補強=5%、🛡️1枚=最大防御の3%）。
@@ -1222,7 +1223,7 @@ function shopOptions(){
    以下は試した仕組みとして残す。盾の強化は最大HPに合わせて伸び、🛡️1枚で戻る防御も防御の上限に合わせて増える。ショップの値段は毎回+30ずつ（盗賊は元のまま。もともと💰が得意で、ゆるめると強くなりすぎた）（2026-12-13）。
    AR_PCT=[0,0],SHOP_STEP=0,AR_TILE=0 で前の形に戻る */
 const AR_PCT=[.10,.05],SHOP_STEP=0,AR_TILE=.03,THIEF_K=1,SURI=2,THIEF_2=false;   // 盗賊(2026-12-13)：店の値段も選べる数もみんなと同じ。剣で倒した敵1体ごとに💰SURI枚ぶんを抜き取る(スリ)。前の形は THIEF_K=2.2,SURI=0,THIEF_2=true
-const arPer=()=>Math.max(S.armorPer,Math.round(S.maxArmor*AR_TILE));
+const arPer=()=>Math.max(S.armorPer,Math.round(S.maxArmor*(S.cls==='heavy'?CK.heavyTile:AR_TILE)));
 const arUp=(base,pct)=>Math.max(base,Math.round((S?S.maxHp:0)*pct));
 function shieldOptions(){
   const p=[
@@ -1249,7 +1250,7 @@ function showNextPending(){
   const optsHtml=opts.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}<small>${o.desc}</small></button>`).join('');
   if(kind==='level'){const lv=S.level-S.pending.slice(1).filter(k=>k==='level').length;
     openModal(`<div class="rays"></div><div class="lvnum"><small>Lv</small><span class="o">${lv-1}</span><i>→</i><b>${lv}</b></div>`+optsHtml,'m-lv');}
-  else if(kind==='shop'){const pr=S.prices&&S.prices.length?S.prices.shift():0;openModal(shopHead(SHOP_HI[rnd(SHOP_HI.length)],pr)+optsHtml+(S.cls==='gambler'?'<button class="gbtn" id="duGo">🃏 勝負する<small>勝てば2つ、負ければ何もなし</small></button>':''),'m-shop');
+  else if(kind==='shop'){const pr=S.prices&&S.prices.length?S.prices.shift():0;openModal(shopHead(SHOP_HI[rnd(SHOP_HI.length)],pr)+optsHtml+(S.cls==='gambler'?'<button class="gbtn" id="duGo">🃏 勝負する<small>勝てば2つ、負ければ何もなし。💰の価値が高いほど勝ちやすい</small></button>':''),'m-shop');
     if($('duGo'))$('duGo').onclick=()=>{if(S._picking)return;duStart();};}
   else if(kind==='shield')openModal(`<div class="smithhd"><span>🛡️</span><span class="hm">🔨</span></div>`+optsHtml,'m-smith');
   else openModal(`<h2>${head[0]}</h2><p style="text-align:center">${head[1]}</p>`+optsHtml);
@@ -1273,10 +1274,12 @@ function gotAnim(b,kind){b.classList.add('got');
       const an=Math.random()*Math.PI*2,d=40+Math.random()*90;requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transform=`translate(${Math.cos(an)*d}px,${Math.sin(an)*d-20}px)`;c.style.opacity='0';}));setTimeout(()=>c.remove(),600);}}
   else sfx('level');vib(30);}
 /* ギャンブラーの店：ダブルアップ(2026-12-13)。勝てば賭けている強化が倍、👑大当たりは4倍、外れたら全部なし。最大DU_MAXつ */
-const DU_WIN=.55,DU_JACK=.05,DU_MAX=8;let DU=null;
+/* 職業ごとの得意分野の数字(2026-12-14)。ルールはみんな同じで、数字だけ職業で変える */
+const CK={heavyTile:.09,thiefGold:6,clericPot:0,vampCup:false};   // 重騎士だけ🛡️1枚の防御が上限の9%（ほかは3%）。盾に振るとB89→B97で剣(B90)を上回る
+const DU_WIN=.45,DU_JACK=.03,DU_MAX=4,DU_GOLD=.02;   // 当たり45%＋💰の価値×2%。最大4つ（8つだと魔法をまとめ取りしてB211）let DU=null;
 function duStart(){DU={n:1,w:0};if(S.run){const d=S.run.du||(S.run.du={g:0,win:0,lose:0,max:0});d.g++;}duFlip();}
 function duGifts(){return '<div class="du-stake" id="duSt">'+'<span>🎁</span>'.repeat(DU.n)+'</div>';}
-function duFlip(){const r=Math.random(),res=r<DU_JACK?'jack':r<DU_JACK+DU_WIN?'win':'lose';
+function duFlip(){const r=Math.random(),win=DU_WIN+DU_GOLD*(S.goldPer||0),res=r<DU_JACK?'jack':r<DU_JACK+win?'win':'lose';
   if(window.BOTFAST){duResult(res);return;}
   openModal(`<div style="text-align:center;color:#ffd98a;font-size:16px">賭けている強化</div>${duGifts()}<div class="du-tbl" id="duTb"><div class="du-card" id="duC"><div class="du-f du-b">🃏</div><div class="du-f du-fr" id="duF"></div></div></div><div class="du-msg" id="duM"></div><div id="duCtl"></div>`,'m-shop');
   const tease=res==='jack'||Math.random()<.35;if(tease)$('duTb').classList.add('du-shake');
@@ -1635,9 +1638,9 @@ function updatePreview(){
     main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
   else{const pv1=(g,n)=>{let main='';
   if(g==='shield'&&S.cls==='zombie'){main=`🧟 HP +${Math.min(Math.round(n*zHealPer()*mu),S.maxHp-S.hp)}`;}
-  else if(g==='potion'&&S.cls==='vampire'){const b=Math.min(BLOOD_MAX,(S.blood||0)+bloodGain(n));main=`🩸 血をためる → 次に倒したとき吸血×${1+b*BLOOD_K}`;}
+  else if(g==='potion'&&S.cls==='vampire'){const b=Math.min(BLOOD_MAX,(S.blood||0)+bloodGain(n));main=`🩸 血をためる → 次に倒したとき吸血×${+(1+b*bloodK()).toFixed(2)}`;}
   else if(g==='shield'){const a=Math.round(n*arPer()*mu),u=Math.min(a,S.maxArmor-S.armor);main=`🛡️ 防御 +${u}`+(a>u?`（盾pt +${a-u}）`:'');}
-  else if(g==='potion'){const heal=Math.round(n*S.healPer*mu),h=Math.min(heal,S.maxHp-S.hp),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));main=`🧪 HP +${h}`+(sell?`（余り→${cl?'✨':'💰'}+${sell}）`:'');}
+  else if(g==='potion'){const heal=Math.round(n*potPer()*mu),h=Math.min(heal,S.maxHp-S.hp),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));main=`🧪 HP +${h}`+(sell?`（余り→${cl?'✨':'💰'}+${sell}）`:'');}
   else main=`💰 お金 +${Math.round(n*S.goldPer*mu)}`;
   return main;};
   if(g==='mix'){const cnt={};tiles.forEach(t=>cnt[t.t]=(cnt[t.t]||0)+1);if(Object.keys(cnt).length>1){mu*=mixMu(n);mixPv=1;}main='⚗️ '+['shield','potion','coin'].filter(k=>cnt[k]).map(k=>pv1(k,cnt[k])).join(' ');}else main=pv1(g,n);}
@@ -2728,8 +2731,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.24.10';
+const VERSION='0.24.11';
 const CHANGELOG=[
+  {v:'0.24.11',d:'2026-12-14',items:['🏰 重騎士は、🛡️1枚で戻る防御が大きくなりました','🃏 ギャンブラーの勝負は最大4つまで。そのかわり💰の価値が高いほど勝ちやすくなりました']},
   {v:'0.24.10',d:'2026-12-14',items:['🛡️ 鎧と盾の補強で増える防御、🛡️1枚で戻る防御を、体力に合わせて少し大きくしました。盾に振っても戦えるようになります']},
   {v:'0.24.9',d:'2026-12-14',items:['🔋 時計の電池のバーを、ふだんはポーションの緑にしました（残り15%以下だけ赤）']},
   {v:'0.24.8',d:'2026-12-14',items:['🔋 時計の電池の表示を、ろうそくからHPバーと同じ赤いバーに変えました（充電中は緑）']},
@@ -3083,8 +3087,9 @@ const CLSFX={
 };
 /* ヴァンパイア：🧪は飲めず「血」としてためる（最大BLOOD_MAX段）。次に倒したとき吸血が（段数+1）倍。
    満タンであふれた血はBLOOD_OVにつき最大HP+1 */
-const BLOOD_MAX=3,BLOOD_K=.5,BLOOD_OV=6,bloodGain=n=>1+Math.floor(Math.max(0,n-3)/3);
-function vampDrain(k,msgs,ps){if(S.cls!=='vampire'||k<=0)return '';const mul=1+(S.blood||0)*BLOOD_K,tot=Math.round(k*drainOf()*mul);S.blood=0;const h=Math.min(tot,S.maxHp-S.hp);S.hp+=h;
+const potPer=()=>Math.max(S.healPer,S.cls==='cleric'?Math.round(S.maxHp*CK.clericPot):0);
+const BLOOD_MAX=3,BLOOD_K=.5,bloodK=()=>BLOOD_K+(S.cup||0)*.25,BLOOD_OV=6,bloodGain=n=>1+Math.floor(Math.max(0,n-3)/3);
+function vampDrain(k,msgs,ps){if(S.cls!=='vampire'||k<=0)return '';const mul=1+(S.blood||0)*bloodK(),tot=Math.round(k*drainOf()*mul);S.blood=0;const h=Math.min(tot,S.maxHp-S.hp);S.hp+=h;
   let grow=0;S.bloodOver=(S.bloodOver||0)+(tot-h);while(BLOOD_OV>0&&S.bloodOver>=BLOOD_OV){S.bloodOver-=BLOOD_OV;S.maxHp++;S.hp++;grow++;}
   if(h<=0&&!grow)return '';CLSFX.vampire(ps||[]);const t=`🩸吸血${mul>1?`×${mul}`:''} HP+${h}`+(grow?`・最大HP+${grow}`:'');if(msgs)msgs.push(t);return t;}
 function applyClass(s,k){
