@@ -44,6 +44,7 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 .ibtn.pop{animation:ipop .35s}@keyframes ipop{40%{transform:scale(1.25)}}
 .ibtn.offx::after{content:'';position:absolute;left:18%;right:18%;top:50%;height:2px;background:#f77;transform:rotate(-35deg)}
 #bars{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#bSh{display:none}#bGd{grid-column:1/3}
 .bar{position:relative;height:20px;background:#241c27;border-radius:6px;overflow:hidden;border:1px solid #3a2f3e}
 .bar .fill{position:absolute;inset:0 auto 0 0;width:0;transition:width .25s}
 .bar span{position:relative;display:block;text-align:center;font-size:11.5px;line-height:18px;font-weight:600;text-shadow:0 1px 2px #000}
@@ -112,6 +113,7 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 @keyframes sh{0%,100%{transform:none}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(3px,0)}}
 #log{width:100%;font-size:11.5px;color:#e9a;text-align:center;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #skills{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#skills.sys{grid-template-columns:1fr 1fr}.sk.sysb{font-size:14px;font-weight:700;min-height:54px}.sk.sysb .ic{font-size:22px}.sk.sysb .pips{color:#ffd54a;font-size:12px;letter-spacing:2px}.awkln{grid-column:1/3;text-align:center;color:#ffd54a;font-size:13px;font-weight:700}.sk.sysb.on{border-color:#ffd54a;box-shadow:0 0 10px rgba(255,213,74,.55)}
 .sk{position:relative;background:#2a2230;border:1px solid #574663;border-radius:10px;color:#eee;padding:5px 2px;font-size:11px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .sk .ic{font-size:20px;line-height:1.1}
 .sk:disabled{opacity:.45}
@@ -960,9 +962,14 @@ function enemyPhase(msgs,skipZ){
   const all=()=>{const l=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const e=S.board[r][c];if(isEnemy(e))l.push([e,r,c]);}return l;};
   if(!skipZ)zmbPhase(msgs);
   let total=0,pierce=0;const exploded=new Set(),atks=[];S._topA=0;S._topK='';
+  /* 竜の炎：燃えている敵が焼ける。倒れた敵から火が移る（1ターンにSYS_P.spread体まで） */
+  S._bk=0;if(S.sys){let bk=0,bx=0,sp=0;const now=performance.now(),burnt=[];for(const [e,r,c] of all()){if(!e.burn)continue;const d=e.burn.d;hitNum(r,c,d,'#ff8a3a',d/e.maxHp);applyDmg(e,d);e.burn.t--;if(e.hp<=0){exploded.add(r*N+c);bk++;bx+=xpOf(e);burnt.push([r,c,d]);}else{e.hit=now;if(e.burn.t<=0)delete e.burn;}}
+    if(sv('fire')>=3)for(const [r,c,d] of burnt){if(sp>=SYS_P.spread)break;const q=neighbors(r,c).find(q=>{const t=tileAt(q);return isEnemy(t)&&!t.burn&&!exploded.has(q[0]*N+q[1]);});if(q){tileAt(q).burn={d,t:SYS_P.burnT};sp++;}}
+    S._bk=bk;if(bk){S.kills+=bk;gainXp(bx);anomKills(bk);if(awk('drain','fire'))sysDrain(bk,msgs);}if(bk||sp)msgs.push(`🔥 燃えて${bk}体倒れた`+(sp?`・${sp}体に燃え移った`:''));}
+  if(S.wallT>0)S.refl=Math.max(S.refl||0,SYS_P.wallK*km('wall'));
   for(const [e,r,c] of all()){
-    if(e.fresh||e.frz>0||e.zmb>0)continue;
-    const a=enemyAtk(e),k=bhOf(e),D=EK[kindOf(e)]||{};total+=a.d;pierce+=a.p;if(a.d>0)atks.push([e,r,c,a.d]);if(a.d+a.p>(S._topA||0)){S._topA=a.d+a.p;S._topK=kindOf(e);}
+    if(e.fresh||e.frz>0||e.zmb>0||exploded.has(r*N+c))continue;
+    const a=enemyAtk(e),k=bhOf(e),D=EK[kindOf(e)]||{};if(e.burn&&awk('fire','parry')){a.d=Math.round(a.d/2);a.p=Math.round(a.p/2);}total+=a.d;pierce+=a.p;if(a.d+a.p>0)atks.push([e,r,c,a.d,a.p]);if(a.d+a.p>(S._topA||0)){S._topA=a.d+a.p;S._topK=kindOf(e);}
     if(D.st&&S.gold>0){const g=Math.min(S.gold,1+Math.floor(e.atk/2));S.gold-=g;msgs.push(`${D.icon} 💰を${g}盗まれた`);}
     if(D.sb&&S.armor>0){S.armor--;msgs.push(`${D.icon} 防御を1削られた`);}
     if(k==='golem')e.rest=!e.rest;
@@ -970,18 +977,28 @@ function enemyPhase(msgs,skipZ){
     if(k==='abyss'){e.ch=(e.ch||0)+1;if(e.ch>=3){e.ch=0;msgs.push('👁️ 深淵の波動！');}}
     if(k==='bomb'){e.cnt=(e.cnt||4)-1;if(e.cnt<=0){exploded.add(r*N+c);msgs.push('💣 爆発！');}}
   }
+  if(S.mikiri){S.mikiri=0;if(atks.length){const m=atks.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x));total-=m[3];pierce-=m[4];m[3]=0;m[4]=0;msgs.push(`🌀 見切った（${(EK[kindOf(m[0])]||{}).icon||''}の攻撃をかわした）`);}}
+  if(S.feast){S.feast=0;if(total+pierce>0){total=0;pierce=0;atks.forEach(x=>{x[3]=0;x[4]=0;});msgs.push('🩸 血の宴：攻撃を受けなかった');}}
   let sum=total+pierce;
   if(S.bat){S.bat=0;if(sum>0){const k=CK2.batCut;sum=Math.round(sum*(1-k));total=Math.round(total*(1-k));pierce=Math.round(pierce*(1-k));msgs.push(`🦇 闇にまぎれて、攻撃を${k>=1?'かわした':'半分かわした'}`);}}
-  S._bl=0;if(sum>0){const bl=Math.min(S.armor,total);S._bl=bl;S.armor-=bl;let d=total-bl+pierce;if(d>0&&S.dr)d=Math.max(0,d-S.dr);if(d>0&&S.tmpHp){const u=Math.min(S.tmpHp,d);S.tmpHp-=u;d-=u;}S.hp-=d;
-    msgs.push(`敵の攻撃${sum}`+(bl?`（防御${bl}）`:'')+(pierce?`（すり抜け${pierce}）`:'')+(d?` → HP-${d}`:''));
+  S._bl=0;S._px=0;if(sum>0){const bl=Math.min(S.armor,total);S._bl=bl;S.armor-=bl;let d=total-bl+pierce;if(d>0&&S.dr)d=Math.max(0,d-S.dr);if(d>0&&S.tmpHp){const u=Math.min(S.tmpHp,d);S.tmpHp-=u;d-=u;}
+    if(d>0&&S.wallT>0&&sv('wall')>=2)d=awk('parry','wall')?0:Math.round(d/2);
+    if(d>0&&sv('parry')){const cap=Math.max(1,Math.round(S.maxHp*SYS_P.parry[sv('parry')>=3?1:0]/km('parry')));if(d>cap){S._px=d-cap;d=cap;}}
+    S.hp-=d;
+    msgs.push(`敵の攻撃${sum}`+(bl?`（防御${bl}）`:'')+(pierce?`（すり抜け${pierce}）`:'')+(d?` → HP-${d}`:'')+(S._px?`（🌀受け流し${S._px}）`:''));
     {const hd=hurtDelay()*1000,gd=bl&&d>0?90:0;HURT_AT=performance.now()+hd+gd;
      if(bl||d<=0)setTimeout(()=>{if(bl)flash('bAr');sfx('guard');},hd);
      if(d>0){const hr=d/Math.max(1,S.maxHp),hl=hr>=.25?2:hr>=.05?1:0;setTimeout(()=>{if(hl)shake();flash('bHp');sfx('hurt',hl);},hd+gd);}}}
   /* 鉄壁のはね返し：防御で受け止めたぶんを、攻撃してきた敵にそれぞれ返す */
-  const boomN=exploded.size;
-  if(S.refl){const rf=S.refl;S.refl=0;const bl=S._bl||0;if(bl>0&&total>0){const dead=new Set();let k=0,xp=0;
-    for(const [e,r,c,ad] of atks){const d=Math.round(ad*bl/total*rf);if(d<=0||S.board[r][c]!==e)continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else e.hit=performance.now();}
-    msgs.push(`🧱 はね返した`+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);}}}
+  const boomN=exploded.size-(S._bk||0);
+  if(S.wallT>0)S.wallT--;
+  if(S.refl){const rf=S.refl;S.refl=0;const bl=S._bl||0;if(bl>0&&total>0){const dead=new Set(),hit=new Set();let k=0,xp=0;
+    for(const [e,r,c,ad] of atks){const d=Math.round(ad*bl/total*rf);if(d<=0||S.board[r][c]!==e)continue;hit.add(r*N+c);hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}
+    if(sv('wall')>=4){const d=Math.round(bl*SYS_P.reflAll);if(d>0)for(const [e,r,c] of all()){const q=r*N+c;if(hit.has(q)||exploded.has(q)||dead.has(q))continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){dead.add(q);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}}
+    msgs.push(`🧱 はね返した`+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);if(awk('drain','wall'))sysDrain(k,msgs);}}}
+  /* 受け流し：上限を超えた分の半分を、いちばん強い敵に返す（Lv2）。ヴァンパイアの覚醒では半分を吸う */
+  if(S._px){const px=S._px;if(sv('parry')>=2){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0],d=Math.round(px*SYS_P.parryRet);hitNum(m[1],m[2],dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(m[1]*N+m[2]);S.kills++;gainXp(xpOf(e));msgs.push('🌀 いなして倒した');}else e.hit=performance.now();}}
+    if(awk('drain','parry')){const h=Math.min(S.maxHp-S.hp,Math.round(px*.5));if(h>0){S.hp+=h;msgs.push(`🩸 受け流した血を吸った HP+${h}`);}}}
   if(exploded.size){if(boomN){sfx('boom');S._boom=true;}removeAndFill(exploded);}
   const live=all();
   for(const [e,r,c] of live){
@@ -1014,7 +1031,8 @@ function enemyPhase(msgs,skipZ){
 
 function applyDmg(e,d){if(e.armor>0){const a=Math.min(e.armor,d);e.armor-=a;d-=a;}e.hp-=d;}
 function wouldDie(e,d){return d>=e.hp+e.armor;}
-function gainXp(x){S.xp+=x;while(S.xp>=S.xpNeed){S.xp-=S.xpNeed;S.level++;S.xpNeed=Math.round(S.xpNeed*1.3)+8;S.pending.push('level');}}
+const LV_HP=10;   // 技の系統の職業：レベルが上がるたびに最大HPも少し増える（体力強化を取らなくても体は育つ）
+function gainXp(x){S.xp+=x;while(S.xp>=S.xpNeed){S.xp-=S.xpNeed;S.level++;S.xpNeed=Math.round(S.xpNeed*1.3)+8;if(sysOn()){S.maxHp+=LV_HP;S.hp+=LV_HP;}S.pending.push('level');}}
 
 /* ---------- board helpers ---------- */
 const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
@@ -1057,11 +1075,51 @@ const CB=[1,1,2,3,4];
 function chainBonus(n){const t=bonusTier(n);return t<0?0:CB[t];}
 function chainMult(n){const k=Math.max(0,n-3)+(S&&S.bless>0&&n>=3?3:0);return 1+.15*k+.012*k*k+(n>=4&&S&&S.anom==='wind'?.15:0);}
 const fmtM=m=>(Math.round(m*10)/10).toFixed(1);
+/* ===== 技の系統（2026-12-14〜）=====
+   2枠・職業ごとに4系統・4段階。ボタンはなく、チェーンの長さなどで発動する。2つをLv4にすると覚醒。
+   いまは戦士だけ（SYS_ON）。数字はボットで合わせる（SYS_P） */
+const SYS_ON=new Set(['warrior']),SYS_MAX=2,SYS_LV=4;
+const SYS={
+  fire:{ic:'🔥',n:'竜の炎',lv:['攻撃を4つ以上つなぐと線が燃え、まわり8マスの敵も同じダメージで焼く','焼かれた敵は2ターン燃え続ける','燃えている敵が倒れると、隣の敵に火が移る','3つ以上で燃え、焼くダメージが1.5倍']},
+  wall:{ic:'🧱',n:'鉄壁',lv:['🛡️を4つ以上つなぐと、次の敵の攻撃で防御が受け止めた分の1.5倍を、攻撃してきた敵に返す','鉄壁のあいだ、HPに入るダメージが半分','鉄壁が2ターン続く','はね返しが、盤面の敵全員に広がる']},
+  parry:{ic:'🌀',n:'受け流し',lv:['1ターンにHPに入るダメージは、最大HPの40%まで','上限を超えた分の半分を、いちばん強い敵に返す','上限が最大HPの30%になる','攻撃を8つ以上つないだ次のターン、いちばん強い敵の攻撃をかわす']},
+  drain:{ic:'🩸',n:'吸血の剣',lv:['剣で倒した敵1体ごとに、最大HPの4%回復','HPが半分以下だと、吸う量が2倍','HP満タンで吸った血が、最大HPを増やす','一度に5体以上倒すと、次の敵の攻撃を受けない（3ターンに1回）']}};
+const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
+  'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'血の城壁',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'ヴァンパイア',d:'受け流した分の半分を吸って回復'}};
+const SYS_P={fireK:1,burnK:.3,burnT:2,spread:2,wallN:4,wallK:1.5,reflAll:.5,parry:[.4,.3],parryRet:.5,mikiriN:8,drainK:.04,drainOv:8,feastN:5,feastCd:3};
+const sysOn=()=>!!S&&!TUT&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
+const awkKey=()=>{const k=sysKeys();return k.length===SYS_MAX&&k.every(x=>sv(x)>=SYS_LV)?k.slice().sort().join('+'):'';};
+const awk=(a,b)=>awkKey()===[a,b].sort().join('+');
+const KIW=.1,km=k=>1+KIW*((S&&S.kiw&&S.kiw[k])||0);   // 極み：覚醒後に重ねる、系統の効果+10%
+const fireN=()=>sv('fire')>=4?3:4,sysFire=cells=>sv('fire')>0&&cells.length>=fireN()&&groupOf(tileAt(cells[0]).t)==='atk';
+function sysDrain(k,msgs){if(!sv('drain')||k<=0)return;let per=Math.max(1,Math.round(S.maxHp*SYS_P.drainK*km('drain')));if(sv('drain')>=2&&S.hp<=S.maxHp/2)per*=2;
+  const tot=k*per,h=Math.min(tot,S.maxHp-S.hp);S.hp+=h;let grow=0;
+  if(sv('drain')>=3){S.bloodOver=(S.bloodOver||0)+(tot-h);while(S.bloodOver>=SYS_P.drainOv){S.bloodOver-=SYS_P.drainOv;S.maxHp++;S.hp++;grow++;}}
+  if(sv('drain')>=4&&k>=SYS_P.feastN&&!(S.feastCd>0)){S.feast=1;S.feastCd=SYS_P.feastCd;msgs.push('🩸 血の宴！次の攻撃を受けない');}
+  if(h||grow){msgs.push(`🩸吸血 HP+${h}`+(grow?`・最大HP+${grow}`:''));flash('bHp');}}
+function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;const a=AWK[k];showBanner('✨ 覚醒 ✨',a.n,a.d,'#ffd54a');sfx('level');vib([60,40,140]);if(S.run)S.run.awk=a.n;log(`✨ 覚醒「${a.n}」：${a.d}`);}
+/* 行商人（2026-12-14）：炉を背負って迷宮をさまよう、正体不明の商人。品はパネルごとに1つ */
+function sysShop(){const p=[
+    {label:'⚔️ 武器を鍛える',desc:`剣1本あたりの攻撃力+${S.wpnUp||2}（現在${S.weaponDmg}）`,apply:()=>{S.weaponDmg+=S.wpnUp||2;}},
+    {label:'🛡️ 盾を鍛える',desc:`最大防御+${arUp(5,AR_PCT[0])}・🛡️1枚で戻る防御 ${arPer()}→${arPer(1)}`,apply:()=>{const u=arUp(5,AR_PCT[0]);S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;}},
+    {label:'🧪 調合の秘伝書',desc:`🧪1個の回復量+2（現在${S.healPer}）`,apply:()=>{S.healPer+=2;}},
+    {label:'💰 盗賊の手袋',desc:`💰1枚の価値+1（現在${S.goldPer}）`,apply:()=>{S.goldPer++;}}];
+  return p;}
+function sysLevelOptions(){const own=sysKeys(),o=[];
+  for(const k of own)if(sv(k)<SYS_LV){const nx=sv(k)+1,last=nx===SYS_LV&&own.length===SYS_MAX&&own.every(x=>x===k||sv(x)>=SYS_LV);
+    o.push({label:`${SYS[k].ic} ${SYS[k].n} Lv${nx}`+(last?'（覚醒！）':''),desc:SYS[k].lv[nx-1],apply:()=>{S.sys[k]=nx;sysAwakeCheck();}});}
+  if(own.length<SYS_MAX)for(const k of Object.keys(SYS))if(!own.includes(k))o.push({label:`${SYS[k].ic} 系統「${SYS[k].n}」を覚える`,desc:SYS[k].lv[0],apply:()=>{S.sys=S.sys||{};S.sys[k]=1;}});
+  if(!o.length&&own.length===SYS_MAX)for(const k of own){const c=(S.kiw&&S.kiw[k])||0;o.push({label:`${SYS[k].ic} ${SYS[k].n}の極み`,desc:`${SYS[k].n}の効果+${Math.round(KIW*100)}%（いま+${Math.round(c*KIW*100)}%）`,apply:()=>{S.kiw=S.kiw||{};S.kiw[k]=c+1;}});}
+  /* レベルアップは「自分の成長」：系統と体力だけ（腕力・鉄の皮膚はなくした） */
+  const out=shuffle(o).slice(0,2);out.push({label:'❤️ 体力強化',desc:'最大HP+16、HP+16',apply:()=>{S.maxHp+=16;S.hp+=16;}});return shuffle(out);}
+function sysInfo(k){if(!k)return tipHead('・','空き')+`レベルアップで系統を覚えると、ここに入ります（${SYS_MAX}つまで）。<br>2つとも${SYS_LV}段階まで育てると覚醒します。`;
+  const s=SYS[k],lv=sv(k),kc=(S.kiw&&S.kiw[k])||0;return tipHead(s.ic,`${s.n} Lv${lv}`+(kc?` 極み+${Math.round(kc*KIW*100)}%`:''))+s.lv.map((t,i)=>`<div style="${i<lv?'':'opacity:.45'}">${i<lv?'●':'○'} ${t}</div>`).join('')+(S.awk?`<div style="color:#ffd54a;margin-top:4px">✨ 覚醒「${AWK[S.awk].n}」：${AWK[S.awk].d}</div>`:'');}
+let sysTipT=null;
 /* 竜騎士：5つ以上つなぐと（どのチェーンでも）線が燃えて、線のまわり8マスの敵を焼く。
    焼く威力＝つないだ数だけ剣をつないだときの攻撃×DRAG_BURN */
 const DRAG_BURN=.1,DRAG_ANY=true,DRAG_DIAG=true;
-function dragOn(cells){return S.cls==='dragoon'&&cells.length>=5&&(DRAG_ANY||groupOf(tileAt(cells[0]).t)==='atk');}
-function dragD(cells){const n=cells.length;return Math.max(1,Math.round((S.baseDmg+n*S.weaponDmg)*chainMult(n)*DRAG_BURN));}
+function dragOn(cells){return S.cls==='dragoon'&&cells.length>=5&&(DRAG_ANY||groupOf(tileAt(cells[0]).t)==='atk')||sysFire(cells);}
+function dragD(cells){if(sysFire(cells))return Math.max(1,Math.round(chainDmg(cells)*(sv('fire')>=4?1.5:SYS_P.fireK)*km('fire')));const n=cells.length;return Math.max(1,Math.round((S.baseDmg+n*S.weaponDmg)*chainMult(n)*DRAG_BURN));}
 function dragBurn(cells){if(!dragOn(cells)||DRAG_BURN<=0)return [];const d=dragD(cells),inC=new Set(cells.map(p=>p[0]*N+p[1])),seen=new Set(),out=[];
   const DIR=DRAG_DIAG?[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]:[[-1,0],[1,0],[0,-1],[0,1]];
   for(const p of cells)for(const [dr,dc] of DIR){const r=p[0]+dr,c=p[1]+dc,k=r*N+c;if(r<0||c<0||r>=N||c>=N||inC.has(k)||seen.has(k))continue;seen.add(k);const e=S.board[r][c];if(isEnemy(e))out.push({p:[r,c],e,dd:dmgTo(e,d)});}
@@ -1069,7 +1127,9 @@ function dragBurn(cells){if(!dragOn(cells)||DRAG_BURN<=0)return [];const d=dragD
 /* 焼いた結果を盤に反映。倒した数と経験値を返す */
 function dragApply(cells,remove,msgs){const br=dragBurn(cells);if(!br.length)return [0,0];const now=performance.now();let bk=0,bx=0;
   for(const b of br){hitNum(b.p[0],b.p[1],b.dd,'#ff8a3a',b.dd/b.e.maxHp);applyDmg(b.e,b.dd);RINGS.push({p:b.p,t0:now,col:'#ff7a2a'});if(b.e.hp<=0){remove.add(b.p[0]*N+b.p[1]);bk++;bx+=xpOf(b.e);}else b.e.hit=now;}
-  burst(br.map(b=>b.p),'#ff7a2a',1);msgs.push(`🔥 燃える線 ${br.length}体${bk?`（${bk}体撃破）`:''}`);return [bk,bx];}
+  burst(br.map(b=>b.p),'#ff7a2a',1);msgs.push(`🔥 ${sysFire(cells)?'竜の炎':'燃える線'} ${br.length}体${bk?`（${bk}体撃破）`:''}`);
+  if(sysFire(cells)){if(sv('fire')>=2)for(const b of br)if(b.e.hp>0)b.e.burn={d:Math.max(1,Math.round(b.dd*SYS_P.burnK)),t:SYS_P.burnT};if(bk&&awk('drain','fire'))sysDrain(bk,msgs);}
+  return [bk,bx];}
 function chainDmg(cells,roll=1){const n=cells.length;let m=chainMult(n);
   if(S.cls==='knight'&&S.maxArmor>0&&S.armor>=S.maxArmor)m*=1.5;
   
@@ -1102,12 +1162,13 @@ function commitChain(){
       if(t.t==='sword'){remove.add(p[0]*N+p[1]);continue;}
       hitN++;if(p===lastE){const hd=dmgTo(t,Math.round(dmg*HUNT));hitNum(p[0],p[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p,t0:performance.now()});}applyDmg(t,dmgTo(t,p===lastE?Math.round(dmg*HUNT):dmg));if(p===lastE)msgs.push(`🏹 狙い撃ち ${Math.round(dmg*HUNT)}`);
       if(t.hp<=0){remove.add(p[0]*N+p[1]);killed++;xp+=xpOf(t);}else t.hit=now;}
+    const ck=killed;if(sv('parry')>=4&&cells.length>=SYS_P.mikiriN){S.mikiri=1;msgs.push('🌀 見切りの構え');}
     {const [bk,bx]=dragApply(cells,remove,msgs);killed+=bk;xp+=bx;}
     zmbBite(cells,msgs);
     S.kills+=killed;if(xp)gainXp(xp);anomKills(killed);
     if(S.cls==='thief'&&killed&&SURI){const g=killed*SURI*S.goldPer;addGold(g);msgs.push(`🗝️ 懐から💰+${g}`);flyTo(cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}),'bGd','💰');}
     /* 戦士は特別な能力がないので、専用の演出も出さない（2026-12-13） */
-    msgs.push(hitN?`敵に${dmg}ダメージ${killed?`、${killed}体撃破`:''}`:`剣${swords}本を消費`);vampDrain(killed,msgs,cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}));
+    msgs.push(hitN?`敵に${dmg}ダメージ${killed?`、${killed}体撃破`:''}`:`剣${swords}本を消費`);vampDrain(killed,msgs,cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}));sysDrain(ck,msgs);
   }else{
     cells.forEach(p=>remove.add(p[0]*N+p[1]));
     {const [bk,bx]=dragApply(cells,remove,msgs);if(bk){S.kills+=bk;anomKills(bk);}if(bx)gainXp(bx);}
@@ -1121,8 +1182,8 @@ function commitChain(){
     else if(g==='shield'){const add=Math.round(n*arPer()*mult),used=Math.min(add,S.maxArmor-S.armor);S.armor+=used;const over=add-used;
       /* 重戦士：つないだ🛡️のまわり（8方向）にいる敵だけを盾で殴る */
       if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});const hb=aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');if(hb&&hb.length)CLSFX.heavy(hb,cells.filter(p=>tileAt(p).t==='shield'));}
-      if(over>0){S.shieldPts+=over;while(S.shieldPts>=S.shieldNeed){S.shieldPts-=S.shieldNeed;S.shieldNeed=Math.round(S.shieldNeed*1.25)+10;S.pending.push('shield');}}
-      msgs.push(`防御+${used}`+(over?`（超過${over}は盾ポイントへ）`:''));flash('bAr');}
+      const og=over>0?Math.floor(over/4):0;if(og)addGold(og);
+      msgs.push(`防御+${used}`+(og?`（あふれ→💰+${og}）`:''));flash('bAr');if(sv('wall')&&n>=SYS_P.wallN){S.wallT=Math.max(S.wallT||0,sv('wall')>=3?2:1);msgs.push('🧱 鉄壁！');}}
     else if(g==='potion'&&S.cls==='vampire'&&CK2.bat===2){}
     else if(g==='potion'&&S.cls==='vampire'&&!CK2.bat){const b0=S.blood||0;S.blood=Math.min(BLOOD_MAX,b0+bloodGain(n));msgs.push(S.blood>b0?`🩸 血をためた（次に倒したとき吸血×${1+S.blood*bloodK()}）`:`🩸 血はもう満ちている（×${1+S.blood*BLOOD_K}）`);}
     else if(g==='potion'){const heal=Math.round(n*potPer()*mult),h=Math.min(heal,S.maxHp-S.hp),_hl=h>0&&S.run&&(S.run.heal=1),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));S.hp+=h;if(cl&&CK2.tmpCap&&heal>h){const t0=S.tmpHp||0;S.tmpHp=Math.min(Math.round(S.maxHp*CK2.tmpCap),t0+heal-h);if(S.tmpHp>t0)msgs.push(`✨ 祈りの加護 +${S.tmpHp-t0}`);}if(cl&&n>=HOLY_N){let k=0;const now=performance.now();S.board.forEach((row,r)=>row.forEach((t,c)=>{if(isEnemy(t)&&UNDEAD(kindOf(t))&&!t.boss){t.frz=Math.max(t.frz||0,1);k++;(S._holy||(S._holy=[])).push([r,c]);}}));if(S._holy){CLSFX.cleric(S._holy);S._holy=null;}if(k)msgs.push(`✨ 聖なる光！アンデッド${k}体がひるんだ`);}if(sell){if(cl){gainXp(sell);flash('bXp');}else{addGold(sell);flash('bGd');}}msgs.push(`HP+${h}`+(sell?`（余り→${cl?'✨経験値':'💰'}+${sell}）`:''));flash('bHp');}
@@ -1141,7 +1202,7 @@ function commitChain(){
   removeAndFill(remove);flushDeath(msgs);
   const rest=z=>{
   enemyPhase(msgs,z);zmbTick(msgs);popAnnounce(msgs);
-  S.turn++;S.skills.forEach(s=>{if(s.cur>0)s.cur--;});if(S.bless>0)S.bless--;S.crack=0;
+  S.turn++;if(S.feastCd>0)S.feastCd--;S.skills.forEach(s=>{if(s.cur>0)s.cur--;});if(S.bless>0)S.bless--;S.crack=0;
   checkBoss(msgs);advanceFloor(msgs);achAfterTurn(hp0,S._boom);S._boom=false;
   log(msgs.join(' ／ '));
   if(S.hp<=0&&S.revive){S.revive--;S.hp=S.maxHp;msgs.push('🧟 ……起き上がった');
@@ -1197,6 +1258,7 @@ function useSkill(i,at){
 function pick(pool,n){return shuffle(pool.slice()).slice(0,n);}
 function levelOptions(){
   const opts=[];
+  if(sysOn())return sysLevelOptions();
   if(TUT){['fire','heal','wall'].forEach(k=>opts.push({label:`${SKILLS[k].icon} 新スキル「${SKILLS[k].name}」`,desc:skillDesc(k),apply:()=>S.skills.push({id:k,cd:cdOf(k),cur:0})}));return opts;}
   {const full=S.skills.length>=4;let un=shuffle(Object.keys(SKILLS).filter(k=>!S.skills.some(s=>s.id===k)&&!(S.cls==='zombie'&&(k==='wall'||k==='alchemy'))));
     if(S.cls==='mage'){const dmg=['thunder','snipe','fire','execute'];un=[...un.filter(k=>dmg.includes(k)),...un.filter(k=>!dmg.includes(k))];}
@@ -1211,6 +1273,7 @@ function levelOptions(){
   return opts;
 }
 function shopOptions(){
+  if(sysOn())return pick(sysShop(),3);
   const p=[
     {label:'⚔️ 武器を鍛える',desc:`剣1本あたりの攻撃力+${S.wpnUp||2}（現在${S.weaponDmg}）`,apply:()=>{S.weaponDmg+=S.wpnUp||2;}},
     {label:'🛡️ 鎧を新調',desc:`最大防御+${arUp(5,AR_PCT[0])}、防御+${arUp(5,AR_PCT[0])}`,apply:()=>{const u=arUp(5,AR_PCT[0]);S.maxArmor+=u;S.armor+=u;}},
@@ -1226,14 +1289,14 @@ function shopOptions(){
    戦士の育て方ごとの差が31階→10階にそろい、ランダム強化も平均B102で強くなりすぎない。
    以下は試した仕組みとして残す。盾の強化は最大HPに合わせて伸び、🛡️1枚で戻る防御も防御の上限に合わせて増える。ショップの値段は毎回+30ずつ（盗賊は元のまま。もともと💰が得意で、ゆるめると強くなりすぎた）（2026-12-13）。
    AR_PCT=[0,0],SHOP_STEP=0,AR_TILE=0 で前の形に戻る */
-const AR_PCT=[.10,.05],SHOP_STEP=0,AR_TILE=.03,THIEF_K=1,SURI=2,THIEF_2=false;   // 盗賊(2026-12-13)：店の値段も選べる数もみんなと同じ。剣で倒した敵1体ごとに💰SURI枚ぶんを抜き取る(スリ)。前の形は THIEF_K=2.2,SURI=0,THIEF_2=true
-const arPer=()=>Math.max(S.armorPer,Math.round(S.maxArmor*(S.cls==='heavy'?CK.heavyTile:AR_TILE)));
+const AR_UP=.01,AR_PCT=[.15,.08],SHOP_STEP=0,AR_TILE=.03,THIEF_K=1,SURI=2,THIEF_2=false;   // 盗賊(2026-12-13)：店の値段も選べる数もみんなと同じ。剣で倒した敵1体ごとに💰SURI枚ぶんを抜き取る(スリ)。前の形は THIEF_K=2.2,SURI=0,THIEF_2=true
+const arPer=(up=0)=>Math.max(S.armorPer+up,Math.round(S.maxArmor*((S.cls==='heavy'?CK.heavyTile:AR_TILE)+((S.arUp||0)+up)*AR_UP)));
 const arUp=(base,pct)=>Math.max(base,Math.round((S?S.maxHp:0)*pct));
 function shieldOptions(){
   const p=[
     {label:'🛡️ 盾の補強',desc:`最大防御+${arUp(3,AR_PCT[1])}、防御全回復`,apply:()=>{S.maxArmor+=arUp(3,AR_PCT[1]);S.armor=S.maxArmor;}},
     {label:'🪨 鉄の皮膚',desc:`毎ターン受けるダメージ-${IRON}`+(S.dr?`（今は-${S.dr}）`:''),apply:()=>{S.dr=(S.dr||0)+IRON;}}];
-  if(S.armorPer<(S.cls==='heavy'?8:3))p.push({label:'📘 盾の心得',desc:`🛡️1枚あたりの防御+1（現在${S.armorPer}）`,apply:()=>S.armorPer++});
+  if(S.armorPer<(S.cls==='heavy'?8:3))p.push({label:'📘 盾の心得',desc:`🛡️1枚で戻る防御が増える（いま${arPer()}→${arPer(1)}）`,apply:()=>{S.armorPer++;S.arUp=(S.arUp||0)+1;}});
   return pick(p,3);
 }
 let pendTimer=null,dying=false;
@@ -1264,7 +1327,7 @@ function showNextPending(){
 }
 /* 選んだ強化を数える（記録用）。ラベルから絵文字と「新スキル」の飾りを除く */
 function upCount(o){if(!S||!S.run||!o)return;const u=S.run.up||(S.run.up={});const k=String(o.label).replace(/（.*?）/g,'').replace(/^\S+\s/,'').replace(/新スキル「(.*)」/,'$1').trim().slice(0,12);u[k]=(u[k]||0)+1;}
-const SHOP_HI=['いい品、そろってるよ','見ていきな','掘り出し物だよ','どれにする？','ちょうどいいところに来たね'];
+const SHOP_HI=['いい品、そろってるよ','見ていきな','掘り出し物だよ','どれにする？','ちょうどいいところに来たね','また会ったね','その剣、だいぶ刃こぼれしてるよ','ずいぶん深くまで来たね','いい腕になってきたね……','元凶？　さあ、どうだろうね'];
 function shopHead(line,pr){return `<div class="shophd"><span class="mc">🧔</span><span class="bub">${line}</span></div>${pr?`<p style="text-align:right;margin:-2px 2px 2px"><span class="ptag">どれでも <b>💰${pr}</b></span></p>`:''}`;}
 /* 選んだ瞬間の演出：レベルは光って昇る／ショップはコインが飛んで「毎度あり」 */
 function gotAnim(b,kind){b.classList.add('got');
@@ -1616,8 +1679,15 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip${S.cls==='warrior'&&GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip${S.cls==='warrior'&&GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
+  sk.classList.toggle('sys',sysOn());
+  if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
+      if(k){const s=SYS[k],lv=sv(k),on=(k==='wall'&&S.wallT>0)||(k==='parry'&&S.mikiri)||(k==='drain'&&S.feast);b.innerHTML=`<span class="ic">${s.ic}</span><span>${s.n}</span><small class="pips">${'●'.repeat(lv)}${'○'.repeat(SYS_LV-lv)}</small>`;if(on)b.classList.add('on');}
+      else b.innerHTML='<span class="ic">・</span><span>空き</span>';
+      attachLP(b,()=>sysInfo(k),()=>{const r=b.getBoundingClientRect();showTip(sysInfo(k),r.left+r.width/2,r.top);clearTimeout(sysTipT);sysTipT=setTimeout(hideTip,3500);});sk.appendChild(b);}
+    if(S.awk){const a=document.createElement('div');a.className='awkln';a.textContent=`✨ 覚醒「${AWK[S.awk].n}」 ${AWK[S.awk].d}`;sk.appendChild(a);}
+    updatePreview();return;}
   for(let i=0;i<4;i++){const s=S.skills[i];const b=document.createElement('button');b.className='sk'+(s?'':' empty');
     if(s){const d=SKILLS[s.id];b.innerHTML=`<span class="ic">${d.icon}</span><span>${d.name}${skLvOf(s)>1?`<small style="color:#ffd54a">Lv${skLvOf(s)}</small>`:''}</span>`+(s.cur>0?`<span class="cd">あと${s.cur}</span>`:'');if(s.cur>0)b.classList.add('off');}
     else b.innerHTML='<span class="ic">・</span><span>空き</span>';
@@ -1642,12 +1712,12 @@ function updatePreview(){
     en.forEach(p=>{const e=tileAt(p);if(wouldDie(e,dmgTo(e,p===lastE?Math.round(d*HUNT):d)))kills.add(p[0]*N+p[1]);});
     const brn=dragBurn(chain);brn.forEach(b=>{if(wouldDie(b.e,b.dd))kills.add(b.p[0]*N+b.p[1]);});
     const dgT=brn.length?`<span style="color:#ff8a3a">🔥となり${brn.length}体</span> `:'';const zN=S.cls==='zombie'?en.filter(p=>{const e=tileAt(p);return !kills.has(p[0]*N+p[1])&&!e.boss&&!e.mini;}).length:0;const zT=zN?`<span style="color:#7be07b">🧟ゾンビ化${zN}体</span> `:'';
-    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
+    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:'')+(sv('parry')>=4&&chain.length>=SYS_P.mikiriN?' 🌀見切り':''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
   else{const pv1=(g,n)=>{let main='';
   if(g==='shield'&&S.cls==='zombie'){main=`🧟 HP +${Math.min(Math.round(n*zHealPer()*mu),S.maxHp-S.hp)}`;}
   else if(g==='potion'&&S.cls==='vampire'&&CK2.bat===2){main=n>=CK2.batN?(S.bat?'🦇 もう闇にまぎれている':(CK2.batCut>=1?'🦇 闇にまぎれる → 次の敵の攻撃を受けない':'🦇 闇にまぎれる → 次の敵の攻撃が半分')):`🦇 ${CK2.batN}つで闇にまぎれる（🧪は飲めない）`;}
   else if(g==='potion'&&S.cls==='vampire'){const b=Math.min(BLOOD_MAX,(S.blood||0)+bloodGain(n));main=`🩸 血をためる → 次に倒したとき吸血×${+(1+b*bloodK()).toFixed(2)}`;}
-  else if(g==='shield'){const a=Math.round(n*arPer()*mu),u=Math.min(a,S.maxArmor-S.armor);main=`🛡️ 防御 +${u}`+(a>u?`（盾pt +${a-u}）`:'');}
+  else if(g==='shield'){const a=Math.round(n*arPer()*mu),u=Math.min(a,S.maxArmor-S.armor);main=`🛡️ 防御 +${u}`+(a-u>=4?`（あふれ→💰+${Math.floor((a-u)/4)}）`:'')+(sv('wall')?(n>=SYS_P.wallN?`　<span style="color:#9fd3ff">🧱 鉄壁！</span>`:`　<small>🧱${SYS_P.wallN}つで鉄壁</small>`):'');}
   else if(g==='potion'){const heal=Math.round(n*potPer()*mu),h=Math.min(heal,S.maxHp-S.hp),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));main=`🧪 HP +${h}`+(sell?`（余り→${cl?'✨':'💰'}+${sell}）`:'');}
   else{const a=Math.round(n*S.goldPer*mu);main=`💰 お金 +${a}`+(S.cls==='thief'&&CK2.coinN&&n>=CK2.coinN?`　💰 コインの雨：敵全体に${Math.round(a*CK2.coinK)}`:'');}
   return main;};
@@ -2739,8 +2809,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.25.3';
+const VERSION='0.26.0';
 const CHANGELOG=[
+  {v:'0.26.0',d:'2026-12-14',items:['💪 戦士が「技の系統」で育つようになりました。レベルアップで系統を2つまで覚えて、段階を上げていきます','🔥 系統はボタンを押さずに、パネルのつなぎ方で発動します','✨ 2つの系統を育てきると、何かが起きるらしい','🧔 ショップの品をパネルごとの4つにしました','🛡️ 鍛冶屋はなくなりました。防御が満タンのときにあふれた🛡️は💰になります','❤️ 戦士はレベルが上がるたびに、最大HPも10増えます']},
   {v:'0.25.3',d:'2026-12-14',items:['🧭 職業ごとに「技」のしくみを作り直すため、戦士以外の職業はしばらく準備中になりました（解放した記録は残ります）']},
   {v:'0.25.2',d:'2026-12-14',items:['🏰 「重騎士」の名前を「重戦士」に変えました']},
   {v:'0.25.1',d:'2026-12-14',items:['🧛 ヴァンパイアが闇にまぎれたときは、次の敵の攻撃を半分かわすようにしました（強すぎたため）']},
@@ -3240,7 +3311,7 @@ function shareRun(prog){if(TUT||!S||!shareOn())return;try{if(!S.rid)S.rid=Math.r
   const R=S.run||{},nm=k=>(EK[k]&&EK[k].name)||k||'';
   const d={v:VERSION,id:devId(),rid:S.rid,prog:prog?1:0,no:(ACH.st&&ACH.st.games)||0,cls:S.cls||'warrior',rnd:S.rndPick?1:0,floor:floorOf(),turn:S.turn,lv:S.level,kills:S.kills,chain:S.maxChain||0,clear:S.cleared||0,
     boss:(S.bossUp&&bossAlive())?nm(S.bossKind):'',killer:GIVEUP||prog?'':nm(S._topK),quit:!prog&&GIVEUP?1:0,min:R.t0?Math.round((Date.now()-R.t0)/60000):null,shops:R.shops||0,
-    up:R.up||{},skills:(S.skills||[]).map(x=>x.id),sku:R.sku||{},
+    up:R.up||{},skills:(S.skills||[]).map(x=>x.id),sku:R.sku||{},sys:S.sys||{},awk:S.awk||'',kiw:S.kiw||{},
     stat:{hp:S.maxHp,ar:S.maxArmor,base:S.baseDmg,wpn:S.weaponDmg,heal:S.healPer,arp:S.armorPer,gold:S.goldPer,mag:S.mag||0}};
   const body=new URLSearchParams();body.append(SHARE_ENTRY,JSON.stringify(d));
   TKCS.post(SHARE_URL,body);}catch(e){}}   // オフライン中はスマホにためておき、つながったら送る
@@ -3338,7 +3409,7 @@ function tileInfo(p){
   const t=tileAt(p);
   switch(t.t){
     case 'sword':return tipHead('⚔️','剣')+`💀（敵）と一緒につなげます。<br>つないだ敵<b>全員</b>に「基礎${S.baseDmg}＋剣の本数×${S.weaponDmg}」のダメージ。<br>例：剣2本なら<b>${S.baseDmg+2*S.weaponDmg}</b>ダメージ<br>長くつなぐほど 倍率アップ（4つ×1.2／7つ×1.8／10つ×2.6）`;
-    case 'shield':return tipHead('🛡️','盾')+`1枚につき防御+${arPer()}（最大${S.maxArmor}）。<br>防御は敵の攻撃を先に受け止めます。<br>あふれた分は盾ポイント（${S.shieldPts}/${S.shieldNeed}）になり、たまると防具を強化できます。`;
+    case 'shield':return tipHead('🛡️','盾')+`1枚につき防御+${arPer()}（最大${S.maxArmor}）。<br>防御は敵の攻撃を先に受け止めます。<br>防御が満タンのときにあふれた分は、1/4が💰になります。`;
     case 'potion':return tipHead('🧪','回復薬')+`1個につきHP+${S.healPer}（最大HP${S.maxHp}まで）。<br>回復しきれなかった分は 半分が💰になります。`;
     case 'coin':return tipHead('💰','お金')+`1枚につき+${S.goldPer}。<br>${S.goldNeed}たまるとショップで強化を1つ選べます（今${S.gold}）。`;
     case 'skull':{
