@@ -1614,7 +1614,7 @@ function showNewGameMenu(over){
     <button class="gopri tofoot after" id="ng2">⚔️ 冒険へ</button>`);
   const back=()=>showNewGameMenu(over);
   /* はじめての人は 物語 → 練習 の順に。2回目からは職業を選んですぐ出発 */
-  $('ng2').onclick=()=>{if(first){closeModal();playStory(()=>startTutorial(true));return;}pickClass(c=>newAdventure(c),back);};
+  $('ng2').onclick=()=>{if(first){closeModal();startTutorial(true);return;}   /* オープニングの物語はなくした(2026-12-14)：ほかのゲームと並べると浮くため */pickClass(c=>newAdventure(c),back);};
   $('ng3').onclick=()=>{closeModal();startTutorial(true);};
   $('ng4').onclick=closeModal;wireNameField();
 }
@@ -2624,7 +2624,6 @@ const ACHS=[
   {id:'s_frzdragon',ic:'❄️',n:'凍てつく竜',d:'ドラゴンを凍結させる',secret:1},
   {id:'s_boom',ic:'🔥',n:'火薬の洗礼',d:'爆弾の爆発を受けて、1ターンで最大HPの半分以上を失う',secret:1},
   {id:'s_silence',ic:'🕊️',n:'静寂',d:'盤面から敵を1体残らず消し去る',secret:1},
-  {id:'s_story',ic:'📖',n:'語り部の声',d:'オープニングを飛ばさずに最後まで見る',secret:1},
   {id:'s_night',ic:'🌙',n:'眠れぬ夜',d:'深夜0時〜4時に冒険に出る',secret:1},
   {id:'s_bare',ic:'👊',n:'身ひとつで',d:'Lv1のままオーガ王を倒す',secret:1},
   {id:'s_mute',ic:'🔇',n:'無音の探索',d:'BGM・効果音・振動をすべて切って10ターン進む',secret:1},
@@ -2811,7 +2810,7 @@ CLK.init({key:'dchain_clock',
   }});
 const VERSION='0.26.0';
 const CHANGELOG=[
-  {v:'0.26.0',d:'2026-12-14',items:['💪 戦士が「技の系統」で育つようになりました。レベルアップで系統を2つまで覚えて、段階を上げていきます','🔥 系統はボタンを押さずに、パネルのつなぎ方で発動します','✨ 2つの系統を育てきると、何かが起きるらしい','🧔 ショップの品をパネルごとの4つにしました','🛡️ 鍛冶屋はなくなりました。防御が満タンのときにあふれた🛡️は💰になります','❤️ 戦士はレベルが上がるたびに、最大HPも10増えます']},
+  {v:'0.26.0',d:'2026-12-14',items:['💪 戦士が「技の系統」で育つようになりました。レベルアップで系統を2つまで覚えて、段階を上げていきます','🔥 系統はボタンを押さずに、パネルのつなぎ方で発動します','✨ 2つの系統を育てきると、何かが起きるらしい','🧔 ショップの品をパネルごとの4つにしました','🛡️ 鍛冶屋はなくなりました。防御が満タンのときにあふれた🛡️は💰になります','❤️ 戦士はレベルが上がるたびに、最大HPも10増えます','📜 はじめのオープニングをなくしました']},
   {v:'0.25.3',d:'2026-12-14',items:['🧭 職業ごとに「技」のしくみを作り直すため、戦士以外の職業はしばらく準備中になりました（解放した記録は残ります）']},
   {v:'0.25.2',d:'2026-12-14',items:['🏰 「重騎士」の名前を「重戦士」に変えました']},
   {v:'0.25.1',d:'2026-12-14',items:['🧛 ヴァンパイアが闇にまぎれたときは、次の敵の攻撃を半分かわすようにしました（強すぎたため）']},
@@ -2983,7 +2982,7 @@ function showSettings(back,msg){
         <div class="srow"><span class="ri">🔊</span><span class="rt">効果音</span>${seg('stS',['ON','OFF'],AU.on.sfx?0:1)}</div>
     <div class="srow"><span class="ri">${VIB_IC==='振動'?'📳':VIB_IC}</span><span class="rt">振動</span>${seg('stV',['ON','OFF'],AU.on.vib?0:1)}</div>
     <div class="srow"><span class="ri">🕰️</span><span class="rt">時計</span>${seg('stC',['ON','OFF'],CLK.on()?0:1)}</div>
-    <button class="prow" id="stStory" style="margin-top:14px"><span class="ri">📜</span><span class="rt">物語をもう一度</span><span class="rs">›</span></button>
+
     <div class="srow" style="margin-top:14px"><span class="ri">📤</span><span class="rt">プレイ記録を送る<button class="lk" id="stCs">送信内容について ›</button></span>${seg('stR',['ON','OFF'],shareOn()?0:1)}</div>
     <button class="prow" id="stVer"><span class="ri">📋</span><span class="rt">更新内容${verUnseen()?'<span class="newb">NEW</span>':''}</span><span class="rs">v${VERSION} ›</span></button>
     ${isApp()?'':'<button class="prow" id="stA2h"><span class="ri">📲</span><span class="rt">ホーム画面に追加<br><small style="color:#b9adc0;font-size:12.5px">全画面ですぐ遊べる</small></span><span class="rs">›</span></button>'}
@@ -3000,7 +2999,7 @@ function showSettings(back,msg){
     TKCS.setShare(want,()=>{csSync();showSettings();});});   // ゲームポータル・ほかのゲームと共通。オンにするときは同意が先
   $('stCs').onclick=()=>openConsent(()=>showSettings());
   $('stVer').onclick=()=>showChangelog(()=>showSettings());
-  $('stStory').onclick=()=>{closeModal();playStory(()=>{if(inGame)return;titleBgm();showSettings();});};
+
   if($('stA2h'))$('stA2h').onclick=()=>showAddHome(()=>showSettings());
   if(!inGame){$('stData').onclick=showDataReset;
     $('stWipe').onclick=()=>confirmReset('すべて初期化','実績・最高記録・セーブデータ・図鑑・解放状況・設定がすべて消え、初めて遊ぶときと同じ状態になります。',resetEverything,true,()=>showSettings());}
