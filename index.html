@@ -147,6 +147,11 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 .shophd{display:flex;align-items:center;gap:10px;margin:0 0 6px}.shophd .mc{font-size:46px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
 .shophd .bub{position:relative;flex:1;background:#f3e6cc;color:#3a2716;border-radius:12px;padding:8px 12px;font-size:15.5px;font-weight:600}
 .shophd .bub::before{content:'';position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:#f3e6cc;border-left:0}
+.shophd.s1 .mc{filter:saturate(.55) brightness(.92) drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.shophd.s2 .mc{filter:grayscale(.5) sepia(.4) hue-rotate(50deg) brightness(.78) drop-shadow(0 0 6px rgba(120,255,120,.25))}.shophd.s2 .bub{background:#e3dcc8}
+.shophd.s3 .mc{filter:invert(.85) hue-rotate(160deg) contrast(1.7) brightness(.7) drop-shadow(0 0 10px #f00);animation:mcJit 1.6s steps(2) infinite}.shophd.s3 .bub{background:#2a0d10;color:#ff5a5a;letter-spacing:.06em}.shophd.s3 .bub::before{border-right-color:#2a0d10}
+.shophd.s4 .bub{background:transparent;color:#bfae94;font-style:italic}.shophd.s4 .bub::before{display:none}
+@keyframes mcJit{0%{transform:translate(0,0) skewX(0)}50%{transform:translate(1px,-1px) skewX(-6deg) scaleY(1.08)}}
 .shophd .purse{font-size:15px;color:#ffd56a;font-weight:700;white-space:nowrap}
 .ptag{display:inline-block;background:#c9a05a;color:#3a2716;font-size:14px;font-weight:700;padding:3px 10px 3px 14px;border-radius:4px 10px 10px 4px;position:relative;box-shadow:0 2px 0 #6b4a22}.ptag::before{content:'';position:absolute;left:5px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#3a2716}.ptag b{color:#5a2c00}
 .box.m-shop .opt{background:linear-gradient(180deg,#5a3d24,#4a3220);border:1px solid #8a5a2b;border-bottom:5px solid #2a1a0e;border-radius:8px}
@@ -890,8 +895,9 @@ function makeMini(s){const F=s.floor||1,k=MINI_ORDER[Math.floor(F/20)%MINI_ORDER
 function makeBoss(s){
   const T=s.turn,F=s.floor||1,n=Math.max(1,Math.round(F/20)),k=bossKindAt(n*20),m=1+Math.floor((n-1)/5)*.6;
   if(k==='abyss'){const e={t:'skull',kind:k,boss:true,fresh:true,hp:Math.round((60+T+T*T/300)*m),atk:Math.round((5+T/25)*m),armor:Math.round(4*m),ch:0,sm:0};
+    if(F===200&&!s.mBeat){e.ic='🧔';e.merchant=1;}
     if(s.curse){e.hp=Math.round(e.hp*(1+.12*s.curse));e.atk+=Math.floor(s.curse/3);}
-    e.maxHp=e.hp;noteMet(k);s.bossUp=true;s.bossKind=k;s.bossTurn=s.turn;s.bossAnnounce=EK[k].icon+' '+EK[k].name+(m>1?'（さらに強大）':'');return e;}
+    e.maxHp=e.hp;noteMet(k);s.bossUp=true;s.bossKind=k;s.bossTurn=s.turn;s.bossAnnounce=e.merchant?'🧔 行商人が、正体を現した':EK[k].icon+' '+EK[k].name+(m>1?'（さらに強大）':'');return e;}
   const e={t:'skull',kind:k,boss:true,fresh:true,hp:Math.round((22+T/2.5+T*T/2500)*m),atk:Math.round((3+T/35)*m),armor:Math.round((2+T/50)*m)};
   if(k==='dragon'){e.hp=Math.round(e.hp*1.1);e.armor=2;e.ch=0;}
   if(k==='vampire'){e.hp=Math.round(e.hp*.85);e.armor=Math.round(e.armor/2);e.sm=0;}
@@ -1080,18 +1086,18 @@ const fmtM=m=>(Math.round(m*10)/10).toFixed(1);
    いまは戦士だけ（SYS_ON）。数字はボットで合わせる（SYS_P） */
 const SYS_ON=new Set(['warrior']),SYS_MAX=2,SYS_LV=4;
 const SYS={
-  fire:{ic:'🔥',n:'竜の炎',lv:['攻撃を4つ以上つなぐと線が燃え、まわり8マスの敵も同じダメージで焼く','焼かれた敵は2ターン燃え続ける','燃えている敵が倒れると、隣の敵に火が移る','3つ以上で燃え、焼くダメージが1.5倍']},
-  wall:{ic:'🧱',n:'鉄壁',lv:['🛡️を4つ以上つなぐと、次の敵の攻撃で防御が受け止めた分の1.5倍を、攻撃してきた敵に返す','鉄壁のあいだ、HPに入るダメージが半分','鉄壁が2ターン続く','はね返しが、盤面の敵全員に広がる']},
+  fire:{ic:'🔥',n:'竜の炎',lv:['攻撃を5つ以上つなぐと線が燃え、まわり8マスの敵も半分のダメージで焼く','焼かれた敵は2ターン燃え続ける','燃えている敵が倒れると、隣の敵に火が移る','4つ以上で燃え、まわりにも同じダメージ']},
+  wall:{ic:'🧱',n:'鉄壁',lv:['🛡️を5つ以上つなぐと、次の敵の攻撃で防御が受け止めた分の1.5倍を、攻撃してきた敵に返す','鉄壁のあいだ、HPに入るダメージが半分','鉄壁が2ターン続く','はね返しが、盤面の敵全員に広がる']},
   parry:{ic:'🌀',n:'受け流し',lv:['1ターンにHPに入るダメージは、最大HPの40%まで','上限を超えた分の半分を、いちばん強い敵に返す','上限が最大HPの30%になる','攻撃を8つ以上つないだ次のターン、いちばん強い敵の攻撃をかわす']},
-  drain:{ic:'🩸',n:'吸血の剣',lv:['剣で倒した敵1体ごとに、最大HPの4%回復','HPが半分以下だと、吸う量が2倍','HP満タンで吸った血が、最大HPを増やす','一度に5体以上倒すと、次の敵の攻撃を受けない（3ターンに1回）']}};
+  drain:{ic:'🩸',n:'吸血の剣',lv:['剣で倒した敵1体ごとに、最大HPの2.5%回復','HPが半分以下だと、吸う量が2倍','HP満タンで吸った血が、最大HPを増やす','一度に5体以上倒すと、次の敵の攻撃を受けない（3ターンに1回）']}};
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
   'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'血の城壁',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'ヴァンパイア',d:'受け流した分の半分を吸って回復'}};
-const SYS_P={fireK:1,burnK:.3,burnT:2,spread:2,wallN:4,wallK:1.5,reflAll:.5,parry:[.4,.3],parryRet:.5,mikiriN:8,drainK:.04,drainOv:8,feastN:5,feastCd:3};
+const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parry:[.4,.3],parryRet:.5,mikiriN:8,drainK:.025,drainOv:8,feastN:5,feastCd:3};
 const sysOn=()=>!!S&&!TUT&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
 const awkKey=()=>{const k=sysKeys();return k.length===SYS_MAX&&k.every(x=>sv(x)>=SYS_LV)?k.slice().sort().join('+'):'';};
 const awk=(a,b)=>awkKey()===[a,b].sort().join('+');
 const KIW=.1,km=k=>1+KIW*((S&&S.kiw&&S.kiw[k])||0);   // 極み：覚醒後に重ねる、系統の効果+10%
-const fireN=()=>sv('fire')>=4?3:4,sysFire=cells=>sv('fire')>0&&cells.length>=fireN()&&groupOf(tileAt(cells[0]).t)==='atk';
+const fireN=()=>sv('fire')>=4?4:5,sysFire=cells=>sv('fire')>0&&cells.length>=fireN()&&groupOf(tileAt(cells[0]).t)==='atk';
 function sysDrain(k,msgs){if(!sv('drain')||k<=0)return;let per=Math.max(1,Math.round(S.maxHp*SYS_P.drainK*km('drain')));if(sv('drain')>=2&&S.hp<=S.maxHp/2)per*=2;
   const tot=k*per,h=Math.min(tot,S.maxHp-S.hp);S.hp+=h;let grow=0;
   if(sv('drain')>=3){S.bloodOver=(S.bloodOver||0)+(tot-h);while(S.bloodOver>=SYS_P.drainOv){S.bloodOver-=SYS_P.drainOv;S.maxHp++;S.hp++;grow++;}}
@@ -1119,7 +1125,7 @@ let sysTipT=null;
    焼く威力＝つないだ数だけ剣をつないだときの攻撃×DRAG_BURN */
 const DRAG_BURN=.1,DRAG_ANY=true,DRAG_DIAG=true;
 function dragOn(cells){return S.cls==='dragoon'&&cells.length>=5&&(DRAG_ANY||groupOf(tileAt(cells[0]).t)==='atk')||sysFire(cells);}
-function dragD(cells){if(sysFire(cells))return Math.max(1,Math.round(chainDmg(cells)*(sv('fire')>=4?1.5:SYS_P.fireK)*km('fire')));const n=cells.length;return Math.max(1,Math.round((S.baseDmg+n*S.weaponDmg)*chainMult(n)*DRAG_BURN));}
+function dragD(cells){if(sysFire(cells))return Math.max(1,Math.round(chainDmg(cells)*(sv('fire')>=4?1:SYS_P.fireK)*km('fire')));const n=cells.length;return Math.max(1,Math.round((S.baseDmg+n*S.weaponDmg)*chainMult(n)*DRAG_BURN));}
 function dragBurn(cells){if(!dragOn(cells)||DRAG_BURN<=0)return [];const d=dragD(cells),inC=new Set(cells.map(p=>p[0]*N+p[1])),seen=new Set(),out=[];
   const DIR=DRAG_DIAG?[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]:[[-1,0],[1,0],[0,-1],[0,1]];
   for(const p of cells)for(const [dr,dc] of DIR){const r=p[0]+dr,c=p[1]+dc,k=r*N+c;if(r<0||c<0||r>=N||c>=N||inC.has(k)||seen.has(k))continue;seen.add(k);const e=S.board[r][c];if(isEnemy(e))out.push({p:[r,c],e,dd:dmgTo(e,d)});}
@@ -1317,7 +1323,7 @@ function showNextPending(){
   const optsHtml=opts.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}<small>${o.desc}</small></button>`).join('');
   if(kind==='level'){const lv=S.level-S.pending.slice(1).filter(k=>k==='level').length;
     openModal(`<div class="rays"></div><div class="lvnum"><small>Lv</small><span class="o">${lv-1}</span><i>→</i><b>${lv}</b></div>`+optsHtml,'m-lv');}
-  else if(kind==='shop'){const pr=S.prices&&S.prices.length?S.prices.shift():0;openModal(shopHead(SHOP_HI[rnd(SHOP_HI.length)],pr)+optsHtml+(S.cls==='gambler'?'<button class="gbtn" id="duGo">🃏 勝負する<small>勝てば2つ、負ければ何もなし。💰の価値が高いほど勝ちやすい</small></button>':''),'m-shop');
+  else if(kind==='shop'){const pr=S.prices&&S.prices.length?S.prices.shift():0;openModal(shopHead(shopLine(),pr)+optsHtml+(S.cls==='gambler'?'<button class="gbtn" id="duGo">🃏 勝負する<small>勝てば2つ、負ければ何もなし。💰の価値が高いほど勝ちやすい</small></button>':''),'m-shop');
     if($('duGo'))$('duGo').onclick=()=>{if(S._picking)return;duStart();};}
   else if(kind==='shield')openModal(`<div class="smithhd"><span>🛡️</span><span class="hm">🔨</span></div>`+optsHtml,'m-smith');
   else openModal(`<h2>${head[0]}</h2><p style="text-align:center">${head[1]}</p>`+optsHtml);
@@ -1327,8 +1333,17 @@ function showNextPending(){
 }
 /* 選んだ強化を数える（記録用）。ラベルから絵文字と「新スキル」の飾りを除く */
 function upCount(o){if(!S||!S.run||!o)return;const u=S.run.up||(S.run.up={});const k=String(o.label).replace(/（.*?）/g,'').replace(/^\S+\s/,'').replace(/新スキル「(.*)」/,'$1').trim().slice(0,12);u[k]=(u[k]||0)+1;}
-const SHOP_HI=['いい品、そろってるよ','見ていきな','掘り出し物だよ','どれにする？','ちょうどいいところに来たね','また会ったね','その剣、だいぶ刃こぼれしてるよ','ずいぶん深くまで来たね','いい腕になってきたね……','元凶？　さあ、どうだろうね'];
-function shopHead(line,pr){return `<div class="shophd"><span class="mc">🧔</span><span class="bub">${line}</span></div>${pr?`<p style="text-align:right;margin:-2px 2px 2px"><span class="ptag">どれでも <b>💰${pr}</b></span></p>`:''}`;}
+const SHOP_HI=['いい品、そろってるよ','見ていきな','掘り出し物だよ','どれにする？','ちょうどいいところに来たね','また会ったね','その剣、だいぶ刃こぼれしてるよ','ずいぶん深くまで来たね'];
+/* 行商人の正体（2026-12-14）：B90までは普通。だんだん顔色が悪くなり、B150を超えると人ではなくなり、B200で元凶そのものとして立ちはだかる。
+   B200の元凶を倒したあとは、品だけが置かれた無人の店になる */
+const SHOP_ST=[SHOP_HI,
+  ['……顔色？　気のせいだよ','最近、よく眠れなくてね','いい腕になってきたね……','もっと深くへおいで','ずいぶん強くなったね'],
+  ['その力……もうすぐだね','ふふ……ふふふ','まだ足りない。もっと強くなって','元凶？　さあ、どうだろうね','ちゃんと育ってるね……'],
+  ['ソノ剣……ヨク育ッタ','モウスグ……モウスグダ','ニガサナイ','モット……モット深ク','オマエノ力……イイ匂イダ'],
+  ['……誰もいない。品だけが置いてある','……棚に、古い値札だけが残っている']];
+const mStage=()=>{const F=floorOf();return S&&S.mBeat?4:F<90?0:F<120?1:F<150?2:3;};
+const shopLine=()=>{const L=SHOP_ST[mStage()];return L[rnd(L.length)];};
+function shopHead(line,pr){const st=mStage();return `<div class="shophd s${st}"><span class="mc">${st===4?'　':'🧔'}</span><span class="bub">${line}</span></div>${pr?`<p style="text-align:right;margin:-2px 2px 2px"><span class="ptag">どれでも <b>💰${pr}</b></span></p>`:''}`;}
 /* 選んだ瞬間の演出：レベルは光って昇る／ショップはコインが飛んで「毎度あり」 */
 function gotAnim(b,kind){b.classList.add('got');
   if(kind==='shop'){sfx('shop');const bub=$('mbox').querySelector('.bub');if(bub)bub.textContent='毎度あり！';
@@ -1829,7 +1844,7 @@ function faceCache(key,cs,paint){let c=FACE_C.get(key);if(c)return c;if(FACE_C.s
   c=document.createElement('canvas');c.width=c.height=Math.ceil(cs);const keep=ctx;ctx=c.getContext('2d');try{paint();}finally{ctx=keep;}FACE_C.set(key,c);return c;}
 function tileFace(t,cs,emojiFont,x,y){const pad=cs*.05;
     ctx.font=emojiFont;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
-    {const kd=isEnemy(t)&&kindOf(t);if(kd&&TINT[kd]&&!t.ic)ctx.drawImage(tintCanvas(kd,icoOf(t),cs),x,y,cs,cs);else{const fl=kd&&EK[kd].flt;if(fl)ctx.filter=fl;ctx.fillText(isEnemy(t)?icoOf(t):ICON[t.t],x+cs/2,y+cs*.46);if(fl)ctx.filter='none';}}
+    {const kd=isEnemy(t)&&kindOf(t);if(kd&&TINT[kd]&&!t.ic)ctx.drawImage(tintCanvas(kd,icoOf(t),cs),x,y,cs,cs);else{const fl=t.merchant?'invert(.85) hue-rotate(160deg) contrast(1.7) brightness(.85)':kd&&EK[kd].flt;if(fl)ctx.filter=fl;ctx.fillText(isEnemy(t)?icoOf(t):ICON[t.t],x+cs/2,y+cs*.46);if(fl)ctx.filter='none';}}
     if(isEnemy(t)){
       const fs=cs*.24;ctx.textBaseline='alphabetic';
       const k=bhOf(t);
@@ -2502,7 +2517,8 @@ function advanceFloor(msgs){
   S.fprog=(S.fprog||0)+1;if(S.fprog<2)return;
   S.fprog=0;S.floor=floorOf()+1;const F=S.floor;if(S.kk)checkClassKills();flashFloor();
   if(F%20===0){S.bossFlag=true;const k=bossKindAt(F);
-    showBanner(`B${F}F`,bossFloorName(F),k==='abyss'?'世界の元凶が、目を覚ました。':`${EK[k].icon} ${EK[k].name}が待ち構えている。倒すまで先へは進めない。`,'#ff8a7a');
+    if(F===200&&k==='abyss')showBanner(`B${F}F`,'🧔 行商人','「待っていたよ。いい腕になったね」','#ff5a5a');
+    else showBanner(`B${F}F`,bossFloorName(F),k==='abyss'?'世界の元凶が、目を覚ました。':`${EK[k].icon} ${EK[k].name}が待ち構えている。倒すまで先へは進めない。`,'#ff8a7a');
     msgs.push(`B${F}F ${bossFloorName(F)}`);sfx('boss');return;}
   const z=zoneAt(F);
   if(z.f===F&&F>1){chapBanner(F);msgs.push(`第${chapOf(F)}章「${z.name}」へ`);sfx('descend');}
@@ -2715,7 +2731,7 @@ function achAfterTurn(hp0,boomed){
   achState();
 }
 function achBoss(kind,turns){
-  if(TUT)return;achStat('bosses');if(['ogre','dragon','vampire','kraken'].includes(kind))unlock(kind);
+  if(TUT)return;if(kind==='abyss'&&floorOf()>=200&&S&&!S.mBeat){S.mBeat=1;log('🧔 行商人は崩れ落ちた。……店だけが、迷宮に残された');}achStat('bosses');if(['ogre','dragon','vampire','kraken'].includes(kind))unlock(kind);
   if(turns<=3)unlock('s_fastboss');if(kind==='ogre'&&S.level-S.pending.filter(x=>x==='level').length<=1)unlock('s_bare');
 }
 function showAchievements(back,bl){
@@ -2810,8 +2826,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.1';
+const VERSION='0.26.2';
 const CHANGELOG=[
+  {v:'0.26.2',d:'2026-12-14',items:['🔥 戦士の系統を少し弱めました（竜の炎は5つ以上・まわりに半分、鉄壁は🛡️5つ以上、吸血は1体2.5%）','🧔 深く潜るほど、行商人の様子が……']},
   {v:'0.26.1',d:'2026-12-14',items:['🔥 燃えている敵は、マスがオレンジに揺れて🔥と残りターンが出るようにしました']},
   {v:'0.26.0',d:'2026-12-14',items:['💪 戦士が「技の系統」で育つようになりました。レベルアップで系統を2つまで覚えて、段階を上げていきます','🔥 系統はボタンを押さずに、パネルのつなぎ方で発動します','✨ 2つの系統を育てきると、何かが起きるらしい','🧔 ショップの品をパネルごとの4つにしました','🛡️ 鍛冶屋はなくなりました。防御が満タンのときにあふれた🛡️は💰になります','❤️ 戦士はレベルが上がるたびに、最大HPも10増えます','📜 はじめのオープニングをなくしました']},
   {v:'0.25.3',d:'2026-12-14',items:['🧭 職業ごとに「技」のしくみを作り直すため、戦士以外の職業はしばらく準備中になりました（解放した記録は残ります）']},
