@@ -1321,6 +1321,9 @@ const POP_MS=1450;
 function popLeft(){return Math.max(POP?Math.max(0,POP_MS-(performance.now()-POP.t0)):0,bannerLeft());}
 function showNextPending(){
   if(modalOpen||!S||!S.pending.length)return;
+  /* B200で行商人と戦っているあいだは、店は開かない（2026-12-15：戦っている相手が品を売ってくれていた）。倒したら、たまった分だけ無人の店が開く */
+  while(S.pending[0]==='shop'&&S.board.some(row=>row.some(e=>e&&e.merchant&&e.hp>0))){S.pending.shift();S.heldShops=(S.heldShops||0)+1;log('🧔 店の主は、いま目の前で牙をむいている……');}
+  if(!S.pending.length)return;
   if(S.pending[0]==='clear'&&popLeft()<=0){showClear();return;}
   if(S.pending[0]==='event'&&popLeft()<=0){showEvent();return;}
   const left=popLeft();if(left>0){clearTimeout(pendTimer);pendTimer=setTimeout(showNextPending,left+120);return;}
@@ -2743,7 +2746,7 @@ function achAfterTurn(hp0,boomed){
   achState();
 }
 function achBoss(kind,turns){
-  if(TUT)return;if(kind==='abyss'&&floorOf()>=200&&S&&!S.mBeat){S.mBeat=1;log('🧔 行商人は崩れ落ちた。……店だけが、迷宮に残された');}achStat('bosses');if(['ogre','dragon','vampire','kraken'].includes(kind))unlock(kind);
+  if(TUT)return;if(kind==='abyss'&&floorOf()>=200&&S&&!S.mBeat){S.mBeat=1;log('🧔 行商人は崩れ落ちた。……店だけが、迷宮に残された');while(S.heldShops>0){S.heldShops--;S.pending.push('shop');}}achStat('bosses');if(['ogre','dragon','vampire','kraken'].includes(kind))unlock(kind);
   if(turns<=3)unlock('s_fastboss');if(kind==='ogre'&&S.level-S.pending.filter(x=>x==='level').length<=1)unlock('s_bare');
 }
 function showAchievements(back,bl){
@@ -2838,8 +2841,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.8';
+const VERSION='0.26.9';
 const CHANGELOG=[
+  {v:'0.26.9',d:'2026-12-15',items:['🧔 深い階のある戦いのあいだは、店が開かないようにしました']},
   {v:'0.26.8',d:'2026-12-15',items:['🩸 血の防壁は、盤面の前に血の壁がせり上がって攻撃を受け止める見た目にしました']},
   {v:'0.26.7',d:'2026-12-15',items:['🩸 吸血の剣Lv4の名前を「血の防壁」にしました。防いだ攻撃の大きさも出ます','🌀 見切りでかわした攻撃の大きさも出るようにしました']},
   {v:'0.26.5',d:'2026-12-15',items:['🛠️ 系統の札の説明が閉じないことがあったのを直しました。もう一度タップするか、ほかの場所に触れると閉じます']},
