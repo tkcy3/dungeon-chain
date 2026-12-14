@@ -113,7 +113,8 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 @keyframes sh{0%,100%{transform:none}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(3px,0)}}
 #log{width:100%;font-size:11.5px;color:#e9a;text-align:center;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #skills{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-#skills.sys{grid-template-columns:1fr 1fr}.sk.sysb{font-size:14px;font-weight:700;min-height:54px}.sk.sysb .ic{font-size:22px}.sk.sysb .pips{color:#ffd54a;font-size:12px;letter-spacing:2px}.awkln{grid-column:1/3;text-align:center;color:#ffd54a;font-size:13px;font-weight:700}.sk.sysb.on{border-color:#ffd54a;box-shadow:0 0 10px rgba(255,213,74,.55)}
+#skills.sys{grid-template-columns:1fr 1fr}.sk.sysb{font-size:14px;font-weight:700;min-height:54px}.sk.sysb .ic{font-size:22px}.sk.sysb .pips{color:#ffd54a;font-size:12px;letter-spacing:2px}.bar.wallon{border-color:#9fd3ff;box-shadow:0 0 0 1px #9fd3ff,0 0 12px rgba(120,190,255,.75);animation:wallP 1.2s ease-in-out infinite}@keyframes wallP{50%{box-shadow:0 0 0 2px #cfe8ff,0 0 20px rgba(120,190,255,.95)}}
+.awkln{grid-column:1/3;text-align:center;color:#ffd54a;font-size:13px;font-weight:700}.sk.sysb.on{border-color:#ffd54a;box-shadow:0 0 10px rgba(255,213,74,.55)}
 .sk{position:relative;background:#2a2230;border:1px solid #574663;border-radius:10px;color:#eee;padding:5px 2px;font-size:11px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .sk .ic{font-size:20px;line-height:1.1}
 .sk:disabled{opacity:.45}
@@ -1690,7 +1691,7 @@ function updateAll(){
   if(!S)return;musicZone();
   $('tTurn').textContent=`B${floorOf()}F`;$('tKill').textContent=S.kills;$('tLv').textContent=S.level;
   setBar('bHp',S.hp,S.maxHp,`❤️ HP ${S.hp} / ${S.maxHp}`+(S.tmpHp?`  ✨+${S.tmpHp}`:''));
-  setBar('bAr',S.armor,S.maxArmor,`🛡️ 防御 ${S.armor}/${S.maxArmor}`+(S.dr?`　🪨-${S.dr}`:''));
+  setBar('bAr',S.armor,S.maxArmor,`🛡️ 防御 ${S.armor}/${S.maxArmor}`+(S.dr?`　🪨-${S.dr}`:'')+(S.wallT>0?`　🧱鉄壁`:''));$('bAr').classList.toggle('wallon',S.wallT>0);
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
@@ -1698,7 +1699,7 @@ function updateAll(){
   const sk=$('skills');sk.innerHTML='';
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
-      if(k){const s=SYS[k],lv=sv(k),on=(k==='wall'&&S.wallT>0)||(k==='parry'&&S.mikiri)||(k==='drain'&&S.feast);b.innerHTML=`<span class="ic">${s.ic}</span><span>${s.n}</span><small class="pips">${'●'.repeat(lv)}${'○'.repeat(SYS_LV-lv)}</small>`;if(on)b.classList.add('on');}
+      if(k){const s=SYS[k],lv=sv(k),on=(k==='wall'&&S.wallT>0)||(k==='parry'&&S.mikiri)||(k==='drain'&&S.feast);b.innerHTML=`<span class="ic">${s.ic}</span><span>${s.n}</span><small class="pips">${'●'.repeat(lv)}${'○'.repeat(SYS_LV-lv)}</small>`;if(on){b.classList.add('on');b.insertAdjacentHTML('beforeend','<small style="position:absolute;top:2px;right:6px;color:#ffd54a;font-size:11px">発動中</small>');}}
       else b.innerHTML='<span class="ic">・</span><span>空き</span>';
       attachLP(b,()=>sysInfo(k),()=>{const r=b.getBoundingClientRect();showTip(sysInfo(k),r.left+r.width/2,r.top);clearTimeout(sysTipT);sysTipT=setTimeout(hideTip,3500);});sk.appendChild(b);}
     if(S.awk){const a=document.createElement('div');a.className='awkln';a.textContent=`✨ 覚醒「${AWK[S.awk].n}」 ${AWK[S.awk].d}`;sk.appendChild(a);}
@@ -1718,7 +1719,7 @@ function updatePreview(){
   if(AIM){if(!AIM.c){pv.innerHTML=`<div>🎯 <b>狙う場所をタップ</b></div><div class="sub">もう一度🎯を押すとやめる</div>`;return;}
     const u=SKD.snipe();let h=0,k=0;aimCells(AIM.c).forEach(([r,c,m])=>{const t=S.board[r][c];if(isEnemy(t)){h++;if(wouldDie(t,dmgTo(t,u*m)))k++;}});
     pv.innerHTML=`<div>🎯 敵${h}体に命中（撃破${k}）</div><div class="sub"><b>同じ場所をもう一度タップで発射</b>／別の場所で狙い直し</div>`;return;}
-  if(!chain.length){const t=enemyTotal();pv.innerHTML=`<div>次のターンの敵の攻撃：<b>${S.anom==='fog'?'？':t}</b>（防御${S.armor}で受け止め${S.dr?`・🪨さらに-${S.dr}`:''}）${S.cls==='gambler'?`　🃏 <b>？</b>`:''}</div><span class="sub">${S.anom?`<span style="color:#c9a2ff">${ANOMS[S.anom].ic}${ANOMS[S.anom].n}：${ANOMS[S.anom].d}</span> ／ `:''}${S.bless>0?`<span style="color:#ffe08a">🌟祝福中：あと${S.bless}ターン チェーン+3扱い</span>`:'3つ以上なぞってつなごう ／ 長押しで説明'}</span>`;return;}
+  if(!chain.length){const t=enemyTotal();pv.innerHTML=`<div>次のターンの敵の攻撃：<b>${S.anom==='fog'?'？':t}</b>（防御${S.armor}で受け止め${S.dr?`・🪨さらに-${S.dr}`:''}）${S.cls==='gambler'?`　🃏 <b>？</b>`:''}</div><span class="sub">${S.anom?`<span style="color:#c9a2ff">${ANOMS[S.anom].ic}${ANOMS[S.anom].n}：${ANOMS[S.anom].d}</span> ／ `:''}${S.wallT>0?`<span style="color:#9fd3ff;font-weight:700">🧱 鉄壁中：受け止めた分の${Math.round(SYS_P.wallK*km('wall')*10)/10}倍を返す（あと${S.wallT}ターン）</span> ／ `:''}${S.mikiri?'<span style="color:#c9b2ff;font-weight:700">🌀 見切りの構え</span> ／ ':''}${S.feast?'<span style="color:#ff8a9a;font-weight:700">🩸 血の宴：次の攻撃を受けない</span> ／ ':''}${S.bless>0?`<span style="color:#ffe08a">🌟祝福中：あと${S.bless}ターン チェーン+3扱い</span>`:'3つ以上なぞってつなごう ／ 長押しで説明'}</span>`;return;}
   const tiles=chain.map(tileAt);const g=groupOf(tiles[0].t);const n=chain.length;
   let main='',kills=new Set();
   const bn=chainBonus(n);let mu=chainMult(n),mixPv=0;
@@ -2826,8 +2827,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.2';
+const VERSION='0.26.3';
 const CHANGELOG=[
+  {v:'0.26.3',d:'2026-12-15',items:['🧱 鉄壁が発動しているあいだは、防御のバーが青く光り、上の案内に残りターンが出るようにしました']},
   {v:'0.26.2',d:'2026-12-14',items:['🔥 戦士の系統を少し弱めました（竜の炎は5つ以上・まわりに半分、鉄壁は🛡️5つ以上、吸血は1体2.5%）','🧔 深く潜るほど、行商人の様子が……']},
   {v:'0.26.1',d:'2026-12-14',items:['🔥 燃えている敵は、マスがオレンジに揺れて🔥と残りターンが出るようにしました']},
   {v:'0.26.0',d:'2026-12-14',items:['💪 戦士が「技の系統」で育つようになりました。レベルアップで系統を2つまで覚えて、段階を上げていきます','🔥 系統はボタンを押さずに、パネルのつなぎ方で発動します','✨ 2つの系統を育てきると、何かが起きるらしい','🧔 ショップの品をパネルごとの4つにしました','🛡️ 鍛冶屋はなくなりました。防御が満タンのときにあふれた🛡️は💰になります','❤️ 戦士はレベルが上がるたびに、最大HPも10増えます','📜 はじめのオープニングをなくしました']},
