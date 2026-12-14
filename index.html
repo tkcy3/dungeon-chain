@@ -152,6 +152,7 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 .shophd.s1 .mc{filter:saturate(.55) brightness(.92) drop-shadow(0 3px 4px rgba(0,0,0,.5))}
 .shophd.s2 .mc{filter:grayscale(.5) sepia(.4) hue-rotate(50deg) brightness(.78) drop-shadow(0 0 6px rgba(120,255,120,.25))}.shophd.s2 .bub{background:#e3dcc8}
 .shophd.s3 .mc{filter:invert(.85) hue-rotate(160deg) contrast(1.7) brightness(.7) drop-shadow(0 0 10px #f00);animation:mcJit 1.6s steps(2) infinite}.shophd.s3 .bub{background:#2a0d10;color:#ff5a5a;letter-spacing:.06em}.shophd.s3 .bub::before{border-right-color:#2a0d10}
+.shophd.s5 .mc{filter:invert(.85) hue-rotate(160deg) contrast(1.9) brightness(.6) drop-shadow(0 0 14px #f00);animation:mcJit .7s steps(2) infinite}.shophd.s5 .bub{background:#1a0306;color:#ff3b3b;letter-spacing:.06em;box-shadow:0 0 12px rgba(255,0,0,.35)}.shophd.s5 .bub::before{border-right-color:#1a0306}
 .shophd.s4 .bub{background:transparent;color:#bfae94;font-style:italic}.shophd.s4 .bub::before{display:none}
 @keyframes mcJit{0%{transform:translate(0,0) skewX(0)}50%{transform:translate(1px,-1px) skewX(-6deg) scaleY(1.08)}}
 .shophd .purse{font-size:15px;color:#ffd56a;font-weight:700;white-space:nowrap}
@@ -1321,9 +1322,6 @@ const POP_MS=1450;
 function popLeft(){return Math.max(POP?Math.max(0,POP_MS-(performance.now()-POP.t0)):0,bannerLeft());}
 function showNextPending(){
   if(modalOpen||!S||!S.pending.length)return;
-  /* B200で行商人と戦っているあいだは、店は開かない（2026-12-15：戦っている相手が品を売ってくれていた）。倒したら、たまった分だけ無人の店が開く */
-  while(S.pending[0]==='shop'&&S.board.some(row=>row.some(e=>e&&e.merchant&&e.hp>0))){S.pending.shift();S.heldShops=(S.heldShops||0)+1;log('🧔 店の主は、いま目の前で牙をむいている……');}
-  if(!S.pending.length)return;
   if(S.pending[0]==='clear'&&popLeft()<=0){showClear();return;}
   if(S.pending[0]==='event'&&popLeft()<=0){showEvent();return;}
   const left=popLeft();if(left>0){clearTimeout(pendTimer);pendTimer=setTimeout(showNextPending,left+120);return;}
@@ -1354,8 +1352,11 @@ const SHOP_ST=[SHOP_HI,
   ['……顔色？　気のせいだよ','最近、よく眠れなくてね','いい腕になってきたね……','もっと深くへおいで','ずいぶん強くなったね'],
   ['その力……もうすぐだね','ふふ……ふふふ','まだ足りない。もっと強くなって','元凶？　さあ、どうだろうね','ちゃんと育ってるね……'],
   ['ソノ剣……ヨク育ッタ','モウスグ……モウスグダ','ニガサナイ','モット……モット深ク','オマエノ力……イイ匂イダ'],
-  ['……誰もいない。品だけが置いてある','……棚に、古い値札だけが残っている']];
-const mStage=()=>{const F=floorOf();return S&&S.mBeat?4:F<90?0:F<120?1:F<150?2:3;};
+  ['……誰もいない。品だけが置いてある','……棚に、古い値札だけが残っている','……カウンターの奥の鏡に、自分の顔が映っている。少し、顔色が悪い','……いつのまにか、カウンターの内側に立っていた'],
+  /* 段階5：B200で行商人と戦っている最中の店（2026-12-15）。行商人は冒険者を育ててから喰う元凶。強いほど美味いから、戦いの最中でも品を売る */
+  ['遠慮はいらない。強いほど、美味い','サア、買エ。ソシテ、モット強クナレ','イイゾ……ソノ力ヲ、ヨコセ','客ハ、最後マデ客ダ……ククク','オマエヲ育テタノハ、私ダ']];
+const mFight=()=>S&&!S.mBeat&&S.board.some(row=>row.some(e=>e&&e.merchant&&e.hp>0));
+const mStage=()=>{const F=floorOf();return S&&S.mBeat?4:mFight()?5:F<90?0:F<120?1:F<150?2:3;};
 const shopLine=()=>{const L=SHOP_ST[mStage()];return L[rnd(L.length)];};
 function shopHead(line,pr){const st=mStage();return `<div class="shophd s${st}"><span class="mc">${st===4?'　':'🧔'}</span><span class="bub">${line}</span></div>${pr?`<p style="text-align:right;margin:-2px 2px 2px"><span class="ptag">どれでも <b>💰${pr}</b></span></p>`:''}`;}
 /* 選んだ瞬間の演出：レベルは光って昇る／ショップはコインが飛んで「毎度あり」 */
@@ -2746,7 +2747,7 @@ function achAfterTurn(hp0,boomed){
   achState();
 }
 function achBoss(kind,turns){
-  if(TUT)return;if(kind==='abyss'&&floorOf()>=200&&S&&!S.mBeat){S.mBeat=1;log('🧔 行商人は崩れ落ちた。……店だけが、迷宮に残された');while(S.heldShops>0){S.heldShops--;S.pending.push('shop');}}achStat('bosses');if(['ogre','dragon','vampire','kraken'].includes(kind))unlock(kind);
+  if(TUT)return;if(kind==='abyss'&&floorOf()>=200&&S&&!S.mBeat){S.mBeat=1;log('🧔 行商人は崩れ落ちた。……店だけが、迷宮に残された');}achStat('bosses');if(['ogre','dragon','vampire','kraken'].includes(kind))unlock(kind);
   if(turns<=3)unlock('s_fastboss');if(kind==='ogre'&&S.level-S.pending.filter(x=>x==='level').length<=1)unlock('s_bare');
 }
 function showAchievements(back,bl){
@@ -2841,9 +2842,10 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.9';
+const VERSION='0.26.10';
 const CHANGELOG=[
-  {v:'0.26.9',d:'2026-12-15',items:['🧔 深い階のある戦いのあいだは、店が開かないようにしました']},
+  {v:'0.26.10',d:'2026-12-15',items:['🧔 深い階のある戦いのあいだも、店は開きます。ただし、店の主の様子が……']},
+  {v:'0.26.9',d:'2026-12-15',items:['🧔 深い階のある戦いのあいだは、店が開かないようにしました（0.26.10で取りやめ）']},
   {v:'0.26.8',d:'2026-12-15',items:['🩸 血の防壁は、盤面の前に血の壁がせり上がって攻撃を受け止める見た目にしました']},
   {v:'0.26.7',d:'2026-12-15',items:['🩸 吸血の剣Lv4の名前を「血の防壁」にしました。防いだ攻撃の大きさも出ます','🌀 見切りでかわした攻撃の大きさも出るようにしました']},
   {v:'0.26.5',d:'2026-12-15',items:['🛠️ 系統の札の説明が閉じないことがあったのを直しました。もう一度タップするか、ほかの場所に触れると閉じます']},
