@@ -2739,8 +2739,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.25.2';
+const VERSION='0.25.3';
 const CHANGELOG=[
+  {v:'0.25.3',d:'2026-12-14',items:['🧭 職業ごとに「技」のしくみを作り直すため、戦士以外の職業はしばらく準備中になりました（解放した記録は残ります）']},
   {v:'0.25.2',d:'2026-12-14',items:['🏰 「重騎士」の名前を「重戦士」に変えました']},
   {v:'0.25.1',d:'2026-12-14',items:['🧛 ヴァンパイアが闇にまぎれたときは、次の敵の攻撃を半分かわすようにしました（強すぎたため）']},
   {v:'0.25.0',d:'2026-12-14',items:['🗝️ 盗賊は、💰を5つ以上つなぐとコインの雨が敵全体を打つようになりました','📿 僧侶は、あふれた回復が「祈りの加護」として体を守るようになりました（経験値にもなります）','🧛 ヴァンパイアは、血をためる代わりに、🧪を4つ以上つなぐと闇にまぎれて次の敵の攻撃を受けなくなりました']},
@@ -2979,7 +2980,7 @@ function tapTip(el,html){const r=el.getBoundingClientRect();showTip(html,r.left+
   setTimeout(()=>{const off=()=>{document.removeEventListener('pointerdown',off,true);hideTip();};document.addEventListener('pointerdown',off,true);},0);}
 const bindTiles=(sel,fn)=>document.querySelectorAll('#mbox '+sel).forEach(b=>b.onclick=()=>fn(b));
 /* the class used last time is picked first */
-const partyCls=()=>{if(UNL.cls&&classOk(UNL.cls))return UNL.cls;const l=RUNS.length&&RUNS[RUNS.length-1].c;return l&&classOk(l)?l:'warrior';};
+const partyCls=()=>{if(UNL.cls&&playable(UNL.cls))return UNL.cls;const l=RUNS.length&&RUNS[RUNS.length-1].c;return l&&playable(l)?l:'warrior';};
 /* tailor: board themes */
 const BG0={...BG};
 const THEMES={def:{n:'いつもの迷宮',need:0,bg:BG0},
@@ -3047,6 +3048,8 @@ const CLASSES={
   alchemist:{ic:'⚗️',n:'錬金術師',hidden:2,d:'まことの金と 不老の薬を 追い求める学者。',fx:'💰と🧪を混ぜて、一度につなげる。混ぜると効果は半分でも、長くつなぐほど実りは大きい。剣は苦手。❤️38',cond:()=>false}
 };
 const MAIN_CLS=Object.keys(CLASSES).filter(k=>!CLASSES[k].hidden);
+/* 2026-12-14：技の系統（3枠・6系統・3段階）で作り直すまで、戦士以外は「準備中」で選べない。解放の記録(UNL)はそのまま残す */
+const READY=new Set(['warrior']),playable=k=>classOk(k)&&READY.has(k);
 const classOk=k=>{const c=CLASSES[k];if(!c||c.retired)return false;if(c.hidden)return !!UNL.got['h_'+k];return k==='warrior'||!!UNL.got['c_'+k];};
 /* 基本の職業：最初は戦士だけ。冒険を1回終えるたびに、盗賊→僧侶→魔術師の順で1人ずつ仲間になる */
 const BASE_UNL=[['thief'],['cleric'],['mage'],['heavy']];
@@ -3119,22 +3122,22 @@ function applyClass(s,k){
   if(k==='alchemist'){s.weaponDmg=1;s.wpnUp=1;s.maxHp=38;s.hp=38;}
 }
 function pickClass(then,cancel,peek){
-  const ks=Object.keys(CLASSES).filter(k=>!CLASSES[k].retired),okK=ks.filter(classOk);
-  if(okK.length<=1){then('warrior');return;}
+  const ks=Object.keys(CLASSES).filter(k=>!CLASSES[k].retired),okK=ks.filter(playable);
+  if(ks.filter(classOk).length<=1){then('warrior');return;}
   const rndSel=UNL.cls==='random',cur=partyCls(),me=p=>pickClass(then,cancel,p);
   const how=c=>c.hidden===2?'元凶を倒すと、現れるらしい':c.kill?`3回目の冒険から。B${c.floor}F以上で ${EK[c.kill[0]].name}を${c.kill[1]}体倒すと…`:'';
-  const pk=peek&&!classOk(peek)?CLASSES[peek]:null,c=CLASSES[cur],bu=pk&&BASE_UNL.find(x=>x[0]===peek);
-  const lockC=x=>BASE_UNL.find(y=>y[0]===x)?`<div><b><span class="ci2" style="filter:grayscale(1);opacity:.6">${CLASSES[x].ic}</span>🔒 ${CLASSES[x].n}</b><p>冒険を終えるたびに 1人ずつ仲間になる</p></div>`:`<div><b><span class="ci2">❔</span>？？？</b><p>🗨️ ${how(CLASSES[x])}</p></div>`;
+  const pk=peek&&!playable(peek)?CLASSES[peek]:null,c=CLASSES[cur],bu=pk&&BASE_UNL.find(x=>x[0]===peek);
+  const lockC=x=>classOk(x)?`<div><b><span class="ci2" style="filter:grayscale(1);opacity:.6">${CLASSES[x].ic}</span>🔒 ${CLASSES[x].n}（準備中）</b><p>新しい技のしくみで作り直しています。出来上がったら、また選べるようになります。</p></div>`:BASE_UNL.find(y=>y[0]===x)?`<div><b><span class="ci2" style="filter:grayscale(1);opacity:.6">${CLASSES[x].ic}</span>🔒 ${CLASSES[x].n}</b><p>冒険を終えるたびに 1人ずつ仲間になる</p></div>`:`<div><b><span class="ci2">❔</span>？？？</b><p>🗨️ ${how(CLASSES[x])}</p></div>`;
   const okC=x=>`<div><b><span class="ci2">${CLASSES[x].ic}</span>${CLASSES[x].n}</b><p>${CLASSES[x].fx}</p></div>`,rndC=`<div><b><span class="ci2">🎲</span>おまかせ</b><p>${okK.map(k=>CLASSES[k].ic).join(' ')} から1つ</p></div>`;
   const card=pk?lockC(peek):rndSel?rndC:okC(cur);
   openModal(`${pgHead('🧭 職業','戻る','pcCancel')}<div class="pcard pc2">${card}</div>
-    <div class="tgrid" style="--c:4"><button class="tile ${rndSel?'sel':''}" data-k="random"><span class="ti">🎲</span><small>おまかせ</small></button>${ks.map(k=>{const x=CLASSES[k],ok=classOk(k);return `<button class="tile ${ok?'':'lock'} ${ok&&!rndSel&&k===cur?'sel':''}" data-k="${k}"><span class="ti">${ok||!x.hidden?x.ic:'❔'}</span>${ok||!x.hidden?`<small style="${x.n.length>4?'font-size:11px;letter-spacing:-.06em;overflow:visible':''}">${x.n}</small>`:''}</button>`;}).join('')}</div>
+    <div class="tgrid" style="--c:4"><button class="tile ${rndSel?'sel':''}" data-k="random"><span class="ti">🎲</span><small>おまかせ</small></button>${ks.map(k=>{const x=CLASSES[k],ok=playable(k),got=classOk(k);return `<button class="tile ${ok?'':'lock'} ${ok&&!rndSel&&k===cur?'sel':''}" data-k="${k}"><span class="ti">${got||!x.hidden?x.ic:'❔'}</span>${got&&!ok?'<small>準備中</small>':got||!x.hidden?`<small style="${x.n.length>4?'font-size:11px;letter-spacing:-.06em;overflow:visible':''}">${x.n}</small>`:''}</button>`;}).join('')}</div>
     <button class="gopri tofoot after" id="pcGo">▶ 出発<small>${rndSel?'🎲 おまかせ':`${c.ic} ${c.n}`}</small></button>`);
   /* 説明カードの高さを、出しうる説明のうち一番長いものに固定する（選ぶたびにボタンの位置がずれないように） */
   {const pc=$('mbox').querySelector('.pcard'),w=pc.offsetWidth;if(w){if(!pickClass.h||pickClass.w!==w||pickClass.n!==okK.length){const t=document.createElement('div');t.className='pcard pc2';t.style.cssText=`position:absolute;visibility:hidden;width:${w}px;min-height:0;left:0;top:0`;
-    $('mbox').appendChild(t);let mx=0;[rndC,...ks.map(k=>classOk(k)?okC(k):lockC(k))].forEach(h=>{t.innerHTML=h;mx=Math.max(mx,t.offsetHeight);});t.remove();pickClass.h=mx;pickClass.w=w;pickClass.n=okK.length;}
+    $('mbox').appendChild(t);let mx=0;[rndC,...ks.map(k=>playable(k)?okC(k):lockC(k))].forEach(h=>{t.innerHTML=h;mx=Math.max(mx,t.offsetHeight);});t.remove();pickClass.h=mx;pickClass.w=w;pickClass.n=okK.length;}
     pc.style.minHeight=pickClass.h+'px';}}
-  bindTiles('.tile[data-k]',b=>{const k=b.dataset.k;if(k==='random'||classOk(k)){UNL.cls=k;unlSave();me();}else me(k);});
+  bindTiles('.tile[data-k]',b=>{const k=b.dataset.k;if(k==='random'||playable(k)){UNL.cls=k;unlSave();me();}else me(k);});
   $('pcGo').onclick=()=>{closeModal();if(!rndSel)return then(cur);const k=okK[rnd(okK.length)],x=CLASSES[k];
     achToast({ic:'🎲',n:`${x.ic} ${x.n}`,d:'今回の職業に決まった',secret:0,custom:'おまかせ'});then(k);if(S)S.rndPick=1;};
   $('pcCancel').onclick=cancel||closeModal;
