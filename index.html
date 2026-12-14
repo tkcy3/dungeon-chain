@@ -91,6 +91,7 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 @keyframes duTh{50%{box-shadow:0 0 40px rgba(255,200,60,1)}}
 .du-fall{transition:transform 1.1s cubic-bezier(.5,0,.9,.6),opacity 1.1s}
 #mbox.du-gray{filter:grayscale(1) brightness(.65);transition:filter .4s}
+.feastv{position:fixed;inset:0;pointer-events:none;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(200,0,40,.55) 100%);animation:feastP 1.3s ease-out forwards}.feastv b{font-size:34px;color:#ff6b86;text-shadow:0 0 12px #000,0 0 22px rgba(255,40,80,.8)}@keyframes feastP{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
 .gutsv{position:fixed;inset:0;pointer-events:none;z-index:60;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(210,0,0,.8) 100%);animation:gutsP 1.9s ease-out forwards}
 @keyframes gutsP{0%{opacity:0}6%{opacity:1}22%{opacity:.3}38%{opacity:1}70%{opacity:.45}100%{opacity:0}}
 #bHp.guts{animation:gutsB .5s ease-in-out 4;position:relative;z-index:61}
@@ -984,8 +985,8 @@ function enemyPhase(msgs,skipZ){
     if(k==='abyss'){e.ch=(e.ch||0)+1;if(e.ch>=3){e.ch=0;msgs.push('👁️ 深淵の波動！');}}
     if(k==='bomb'){e.cnt=(e.cnt||4)-1;if(e.cnt<=0){exploded.add(r*N+c);msgs.push('💣 爆発！');}}
   }
-  if(S.mikiri){S.mikiri=0;if(atks.length){const m=atks.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x));total-=m[3];pierce-=m[4];m[3]=0;m[4]=0;msgs.push(`🌀 見切った（${(EK[kindOf(m[0])]||{}).icon||''}の攻撃をかわした）`);}}
-  if(S.feast){S.feast=0;if(total+pierce>0){total=0;pierce=0;atks.forEach(x=>{x[3]=0;x[4]=0;});msgs.push('🩸 血の宴：攻撃を受けなかった');}}
+  if(S.mikiri){S.mikiri=0;if(atks.length){const m=atks.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x));total-=m[3];pierce-=m[4];m[3]=0;m[4]=0;sysPop(m[1],m[2],'見切り！','#c9b2ff');msgs.push(`🌀 見切った（${(EK[kindOf(m[0])]||{}).icon||''}の攻撃をかわした）`);}}
+  if(S.feast){S.feast=0;if(total+pierce>0){total=0;pierce=0;atks.forEach(x=>{x[3]=0;x[4]=0;});feastFx();msgs.push('🩸 血の宴：攻撃を受けなかった');}}
   let sum=total+pierce;
   if(S.bat){S.bat=0;if(sum>0){const k=CK2.batCut;sum=Math.round(sum*(1-k));total=Math.round(total*(1-k));pierce=Math.round(pierce*(1-k));msgs.push(`🦇 闇にまぎれて、攻撃を${k>=1?'かわした':'半分かわした'}`);}}
   S._bl=0;S._px=0;if(sum>0){const bl=Math.min(S.armor,total);S._bl=bl;S.armor-=bl;let d=total-bl+pierce;if(d>0&&S.dr)d=Math.max(0,d-S.dr);if(d>0&&S.tmpHp){const u=Math.min(S.tmpHp,d);S.tmpHp-=u;d-=u;}
@@ -1072,6 +1073,10 @@ const GUTS=true,REFL=1;   // 鉄壁：防御で受けたぶんを敵に返す倍
 /* ゾンビが🛡️で傷をふさぐ量：1枚あたり最大HPの4%（前は1。2026-12-13、剣と体力＋武装で平均B99→B126） */
 const Z_HEAL=.04,zHealPer=()=>Math.max(1,S.maxHp*Z_HEAL);
 /* ギリギリ耐えた演出：画面のふちが赤く2回脈打ち、心臓の音が2回。HPのバーが白く光る */
+/* 見切り・血の宴の演出（2026-12-15）：つないだ直後に敵のターンで使い切るので、発動の瞬間を大きく見せる */
+function sysPop(r,c,text,col){if(window.BOTFAST)return;const cs=cv.width/N;FLOATS.push({text,x:c*cs+cs/2,y:r*cs+cs*.45,t0:performance.now(),col,sz:.34,dur:1300});}
+function feastFx(){if(window.BOTFAST)return;const v=document.createElement('div');v.className='feastv';v.innerHTML='<b>🩸 血の宴！</b>';document.body.appendChild(v);setTimeout(()=>v.remove(),1300);
+  vib([40,60,40]);const t=T0();[0,.12].forEach((d,i)=>tone(i?330:262,t+d,.18,{type:'triangle',gain:.18,slideTo:i?220:180}));}
 function gutsFx(){if(window.BOTFAST)return;const at=Math.max(0,HURT_AT-performance.now())+60;
   setTimeout(()=>{const v=document.createElement('div');v.className='gutsv';document.body.appendChild(v);setTimeout(()=>v.remove(),1900);
     shake();vib([60,90,60,400]);const b=$('bHp');if(b){b.classList.remove('guts');void b.offsetWidth;b.classList.add('guts');setTimeout(()=>b.classList.remove('guts'),2000);}
@@ -1699,7 +1704,8 @@ function updateAll(){
   const sk=$('skills');sk.innerHTML='';
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
-      if(k){const s=SYS[k],lv=sv(k),on=(k==='wall'&&S.wallT>0)||(k==='parry'&&S.mikiri)||(k==='drain'&&S.feast);b.innerHTML=`<span class="ic">${s.ic}</span><span>${s.n}</span><small class="pips">${'●'.repeat(lv)}${'○'.repeat(SYS_LV-lv)}</small>`;if(on){b.classList.add('on');b.insertAdjacentHTML('beforeend','<small style="position:absolute;top:2px;right:6px;color:#ffd54a;font-size:11px">発動中</small>');}}
+      if(k){const s=SYS[k],lv=sv(k),on=(k==='wall'&&S.wallT>0)||(k==='parry'&&S.mikiri)||(k==='drain'&&S.feast);b.innerHTML=`<span class="ic">${s.ic}</span><span>${s.n}</span><small class="pips">${'●'.repeat(lv)}${'○'.repeat(SYS_LV-lv)}</small>`;if(on){b.classList.add('on');b.insertAdjacentHTML('beforeend','<small style="position:absolute;top:2px;right:6px;color:#ffd54a;font-size:11px">発動中</small>');}
+        else if(k==='drain'&&lv>=4&&S.feastCd>0)b.insertAdjacentHTML('beforeend',`<small style="position:absolute;top:2px;right:6px;color:#ff8a9a;font-size:11px">宴まで${S.feastCd}</small>`);}
       else b.innerHTML='<span class="ic">・</span><span>空き</span>';
       attachLP(b,()=>sysInfo(k),()=>{const r=b.getBoundingClientRect();showTip(sysInfo(k),r.left+r.width/2,r.top);clearTimeout(sysTipT);sysTipT=setTimeout(hideTip,3500);});sk.appendChild(b);}
     if(S.awk){const a=document.createElement('div');a.className='awkln';a.textContent=`✨ 覚醒「${AWK[S.awk].n}」 ${AWK[S.awk].d}`;sk.appendChild(a);}
@@ -1728,7 +1734,7 @@ function updatePreview(){
     en.forEach(p=>{const e=tileAt(p);if(wouldDie(e,dmgTo(e,p===lastE?Math.round(d*HUNT):d)))kills.add(p[0]*N+p[1]);});
     const brn=dragBurn(chain);brn.forEach(b=>{if(wouldDie(b.e,b.dd))kills.add(b.p[0]*N+b.p[1]);});
     const dgT=brn.length?`<span style="color:#ff8a3a">🔥となり${brn.length}体</span> `:'';const zN=S.cls==='zombie'?en.filter(p=>{const e=tileAt(p);return !kills.has(p[0]*N+p[1])&&!e.boss&&!e.mini;}).length:0;const zT=zN?`<span style="color:#7be07b">🧟ゾンビ化${zN}体</span> `:'';
-    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:'')+(sv('parry')>=4&&chain.length>=SYS_P.mikiriN?' 🌀見切り':''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
+    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:'')+(sv('parry')>=4&&chain.length>=SYS_P.mikiriN?' 🌀見切り':'')+(sv('drain')>=4&&!(S.feastCd>0)&&kills.size>=SYS_P.feastN?' 🩸血の宴':''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
   else{const pv1=(g,n)=>{let main='';
   if(g==='shield'&&S.cls==='zombie'){main=`🧟 HP +${Math.min(Math.round(n*zHealPer()*mu),S.maxHp-S.hp)}`;}
   else if(g==='potion'&&S.cls==='vampire'&&CK2.bat===2){main=n>=CK2.batN?(S.bat?'🦇 もう闇にまぎれている':(CK2.batCut>=1?'🦇 闇にまぎれる → 次の敵の攻撃を受けない':'🦇 闇にまぎれる → 次の敵の攻撃が半分')):`🦇 ${CK2.batN}つで闇にまぎれる（🧪は飲めない）`;}
@@ -2827,8 +2833,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.3';
+const VERSION='0.26.4';
 const CHANGELOG=[
+  {v:'0.26.4',d:'2026-12-15',items:['🌀 見切りでかわした敵のマスに「見切り！」と出るようにしました','🩸 血の宴が発動すると、画面のふちが赤く光ります。つないでいる途中にも予告が出ます']},
   {v:'0.26.3',d:'2026-12-15',items:['🧱 鉄壁が発動しているあいだは、防御のバーが青く光り、上の案内に残りターンが出るようにしました']},
   {v:'0.26.2',d:'2026-12-14',items:['🔥 戦士の系統を少し弱めました（竜の炎は5つ以上・まわりに半分、鉄壁は🛡️5つ以上、吸血は1体2.5%）','🧔 深く潜るほど、行商人の様子が……']},
   {v:'0.26.1',d:'2026-12-14',items:['🔥 燃えている敵は、マスがオレンジに揺れて🔥と残りターンが出るようにしました']},
