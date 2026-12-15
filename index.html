@@ -62,6 +62,8 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 #stats .clsChip.scar::before{top:42%}#stats .clsChip.scar::after{top:62%;left:8px}
 #stats .clsChip{color:#f0d9a8;border:1px solid #5d4a69;border-radius:999px;padding:0 6px;max-width:9em;overflow:hidden;text-overflow:ellipsis}
 #stats{width:100%;font-size:11px;white-space:nowrap;overflow:hidden;color:#b9a9bd;display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px}
+#floorBn{position:fixed;z-index:14;pointer-events:none;display:none;flex-direction:column;justify-content:center;align-items:center;background:#0c080e;border:1px solid rgba(255,224,138,.35);border-radius:8px;text-align:center;line-height:1.2;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif;overflow:hidden;white-space:nowrap}
+#floorBn .t{font-size:11.5px;color:#bbb;font-weight:800}#floorBn .m{font-size:21px;font-weight:900;text-shadow:0 2px 3px #000}#floorBn .s{font-size:11.5px;color:#eee;font-weight:700;max-width:96%;overflow:hidden;text-overflow:ellipsis}
 #preview{width:100%;height:42px;overflow:hidden;font-size:12.5px;white-space:nowrap;text-align:center;background:#1c161f;border-radius:8px;padding:3px 6px;display:flex;flex-direction:column;justify-content:center;line-height:1.35}
 #preview .sub{font-size:11.5px;color:#c9a}
 #wrap{position:relative}
@@ -390,6 +392,7 @@ html.clk #achToast{top:28px}
   </div>
   <div id="stats"></div>
   <div id="preview"></div>
+  <div id="floorBn"><span class="t"></span><span class="m"></span><span class="s"></span></div>
   <div id="wrap"><canvas id="board"></canvas><button id="tutSkip" class="hidden">チュートリアルを飛ばす ›</button></div>
   <div id="log"></div>
   <div id="skills"></div>
@@ -1318,13 +1321,14 @@ function shieldOptions(){
   return pick(p,3);
 }
 let pendTimer=null,dying=false;
-const POP_MS=1450;
+const POP_MS=1450,PEND_MS=380;
 function popLeft(){return Math.max(POP?Math.max(0,POP_MS-(performance.now()-POP.t0)):0,bannerLeft());}
 function showNextPending(){
   if(modalOpen||!S||!S.pending.length)return;
   if(S.pending[0]==='clear'&&popLeft()<=0){showClear();return;}
   if(S.pending[0]==='event'&&popLeft()<=0){showEvent();return;}
-  const left=popLeft();if(left>0){clearTimeout(pendTimer);pendTimer=setTimeout(showNextPending,left+120);return;}
+  /* レベルアップと店（2026-12-15）：ほめ言葉や階のタイトルが終わるのを待たず、チェーンの手ごたえが見えたらすぐ出す */
+  const left=(S.pending[0]==='level'||S.pending[0]==='shop')?(POP?Math.max(0,PEND_MS-(performance.now()-POP.t0)):0):popLeft();if(left>0){clearTimeout(pendTimer);pendTimer=setTimeout(showNextPending,left+20);return;}
   const kind=S.pending[0];
   const head={level:['🎉 レベルアップ！',TUT?`Lv${S.level}になった。1つ選んでください。`:`${NM()}はLv${S.level}になった。1つ選んでください。`],
     shop:['💰 ショップ','お金がたまった。強化を1つ選んでください。'],
@@ -2524,10 +2528,12 @@ function bossFloorName(F){return F<=100?BOSS_FLOOR[F]:`${zoneAt(F-1).name}の主
 const ROSTER=[[2,'bat'],[6,'zombie'],[8,'bomb'],[12,'spider'],[16,'ghost'],[21,'golem'],[26,'shaman']];
 const floorOf=()=>(S&&S.floor)||1;
 function bossAlive(){if(!S)return false;for(const row of S.board)for(const e of row)if(isEnemy(e)&&e.boss)return true;return false;}
-/* 階のタイトル（2026-12-15）：テンポを崩さないよう、2.3秒→1.5秒。盤面にさわると、すぐ消える */
+/* 階のタイトル（2026-12-15）：盤面を隠さないよう、能力の行と敵の攻撃予告の行に重ねて出す。1.5秒。盤面にさわると、すぐ消える */
 let BANNER=null;const BANNER_MS=1500;
 function skipBanner(){if(!BANNER)return;const n=performance.now(),k=BANNER_MS*.88;if(n-BANNER.t0<k)BANNER.t0=n-k;clearTimeout(pendTimer);pendTimer=setTimeout(showNextPending,bannerLeft()+60);}
-function showBanner(top,main,sub,col){BANNER={top,main,sub,col:col||'#ffe08a',t0:performance.now()};}
+function showBanner(top,main,sub,col){BANNER={top,main,sub,col:col||'#ffe08a',t0:performance.now()};const b=$('floorBn');if(!b)return;
+  const a=$('stats').getBoundingClientRect(),p=$('preview').getBoundingClientRect();Object.assign(b.style,{left:p.left+'px',width:p.width+'px',top:a.top+'px',height:(p.bottom-a.top)+'px',display:'flex',opacity:0});
+  b.children[0].textContent=top||'';b.children[1].textContent=main||'';b.children[1].style.color=BANNER.col;b.children[2].textContent=sub||'';b.children[2].style.display=sub?'':'none';}
 function bannerLeft(){return BANNER?Math.max(0,BANNER_MS-(performance.now()-BANNER.t0)):0;}
 function flashFloor(){const e=$('tTurn');e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
 function advanceFloor(msgs){
@@ -2573,7 +2579,8 @@ function showClear(){
   }
 }
 function drawBanner(now,cs){
-  if(!BANNER)return;const e=(now-BANNER.t0)/BANNER_MS;if(e>=1){BANNER=null;return;}if(e<0)return;
+  const b=$('floorBn');if(!BANNER){if(b&&b.style.display!=='none')b.style.display='none';return;}const e=(now-BANNER.t0)/BANNER_MS;if(e>=1){BANNER=null;if(b)b.style.display='none';return;}if(e<0)return;
+  const al0=e<.12?e/.12:e>.8?(1-e)/.2:1;if(b){b.style.opacity=al0;return;}
   const W=cv.width,al=e<.2?e/.2:e>.74?(1-e)/.26:1;
   ctx.save();ctx.globalAlpha=al*.78;ctx.fillStyle='#000';ctx.fillRect(0,W*.28,W,W*.44);ctx.globalAlpha=al;
   ctx.textAlign='center';ctx.textBaseline='middle';
@@ -2844,8 +2851,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.12';
+const VERSION='0.26.13';
 const CHANGELOG=[
+  {v:'0.26.13',d:'2026-12-15',items:['⏩ 階のタイトルを盤面の上に出すようにしました','⏩ レベルアップと店が、演出の終わりを待たずに出るようにしました']},
   {v:'0.26.12',d:'2026-12-15',items:['⏩ 階のタイトル表示を短くしました。盤面にさわると、すぐ消えます']},
   {v:'0.26.11',d:'2026-12-15',items:['🩸 吸血の剣を弱めました（最大HPの増え方、血の防壁の発動、ヴァンパイアの覚醒の回復）']},
   {v:'0.26.10',d:'2026-12-15',items:['🧔 深い階のある戦いのあいだも、店は開きます。ただし、店の主の様子が……']},
