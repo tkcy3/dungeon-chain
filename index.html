@@ -1123,11 +1123,13 @@ function sysDrain(k,msgs){if(!sv('drain')||k<=0)return;let per=Math.max(1,Math.r
   if(h||grow){msgs.push(`🩸吸血 HP+${h}`+(grow?`・最大HP+${grow}`:''));flash('bHp');}}
 function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;const a=AWK[k];showBanner('✨ 覚醒 ✨',a.n,a.d,'#ffd54a');sfx('level');vib([60,40,140]);if(S.run)S.run.awk=a.n;log(`✨ 覚醒「${a.n}」：${a.d}`);}
 /* 行商人（2026-12-14）：炉を背負って迷宮をさまよう、正体不明の商人。品はパネルごとに1つ */
+/* 盗賊の手袋（2026-12-15）：+1では店の値上がりに追いつかず、前半にお金へ投資する作戦が報われなかった（9回取って武器1回でB100）。+2に */
+const GLOVE_UP=2;
 function sysShop(){const p=[
     {label:'⚔️ 武器を鍛える',desc:`剣1本あたりの攻撃力+${S.wpnUp||2}（現在${S.weaponDmg}）`,g:'⚔️',apply:()=>{S.weaponDmg+=S.wpnUp||2;}},
     {label:'🛡️ 盾を鍛える',desc:`最大防御+${arUp(5,AR_PCT[0])}・🛡️1枚で戻る防御 ${arPer()}→${arPer(1)}`,g:'🛡️',apply:()=>{const u=arUp(5,AR_PCT[0]);S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;}},
     {label:'🧪 調合の秘伝書',desc:`🧪1個の回復量+2（現在${S.healPer}）`,g:'🧪',apply:()=>{S.healPer+=2;}},
-    {label:'💰 盗賊の手袋',desc:`💰1枚の価値+1（現在${S.goldPer}）`,g:'💰',apply:()=>{S.goldPer++;}}];
+    {label:'💰 盗賊の手袋',desc:`💰1枚の価値+${GLOVE_UP}（現在${S.goldPer}）`,g:'💰',apply:()=>{S.goldPer+=GLOVE_UP;}}];
   return p;}
 function sysLevelOptions(){const own=sysKeys(),o=[];
   for(const k of own)if(sv(k)<SYS_LV){const nx=sv(k)+1,last=nx===SYS_LV&&own.length===SYS_MAX&&own.every(x=>x===k||sv(x)>=SYS_LV);
@@ -2859,8 +2861,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.18';
+const VERSION='0.26.19';
 const CHANGELOG=[
+  {v:'0.26.19',d:'2026-12-15',items:['💰 盗賊の手袋で、💰1枚の価値が2ずつ上がるようにしました']},
   {v:'0.26.18',d:'2026-12-15',items:['🔥 竜の炎で燃えた線の上の敵も、生き残れば燃え続けるようにしました']},
   {v:'0.26.17',d:'2026-12-15',items:['🔥 燃えている敵が、ちゃんと燃えて見えるように直しました']},
   {v:'0.26.16',d:'2026-12-15',items:['🌀 受け流しを作り直しました。攻撃を5つ以上つなぐと構え、次のターン、いちばん強い敵の攻撃をそらします']},
