@@ -1768,7 +1768,7 @@ function cellAt(e,strict){
 function busy(){if(!S||dying||REVEAL||ZANIM)return true;if(S.pending.length&&!modalOpen)return true;for(const row of S.board)for(const t of row)if(t.ry!==undefined&&Math.abs(t.ry-S.board.indexOf(row))>0.001)return true;return false;}
 let boardLP=null,boardTip=false;
 cv.addEventListener('pointerdown',e=>{
-  if(!inGame||modalOpen||(TUT&&TUT.lock))return;const p=cellAt(e,false);if(!p)return;
+  if(!inGame||modalOpen||(TUT&&TUT.lock))return;skipBanner();const p=cellAt(e,false);if(!p)return;
   if(AIM){if(busy())return;if(AIM.c&&same(AIM.c,p)){const i=AIM.i;useSkill(i,p);}else{AIM.c=p;sfx('link',3);updatePreview();}e.preventDefault();return;}
   if(busy()){clearTimeout(boardLP);const x1=e.clientX,y1=e.clientY;boardLP=setTimeout(()=>{boardTip=true;showTip(tileInfo(p),x1,y1);},LP_MS);return;}
   if(tileAt(p).zmb>0){clearTimeout(boardLP);boardTip=true;showTip(tileInfo(p),e.clientX,e.clientY);return;}ensureAudio();dragging=true;chain=[p];sfx('link',1);try{cv.setPointerCapture(e.pointerId);}catch(_){}updatePreview();e.preventDefault();
@@ -2524,7 +2524,9 @@ function bossFloorName(F){return F<=100?BOSS_FLOOR[F]:`${zoneAt(F-1).name}の主
 const ROSTER=[[2,'bat'],[6,'zombie'],[8,'bomb'],[12,'spider'],[16,'ghost'],[21,'golem'],[26,'shaman']];
 const floorOf=()=>(S&&S.floor)||1;
 function bossAlive(){if(!S)return false;for(const row of S.board)for(const e of row)if(isEnemy(e)&&e.boss)return true;return false;}
-let BANNER=null;const BANNER_MS=2300;
+/* 階のタイトル（2026-12-15）：テンポを崩さないよう、2.3秒→1.5秒。盤面にさわると、すぐ消える */
+let BANNER=null;const BANNER_MS=1500;
+function skipBanner(){if(!BANNER)return;const n=performance.now(),k=BANNER_MS*.88;if(n-BANNER.t0<k)BANNER.t0=n-k;clearTimeout(pendTimer);pendTimer=setTimeout(showNextPending,bannerLeft()+60);}
 function showBanner(top,main,sub,col){BANNER={top,main,sub,col:col||'#ffe08a',t0:performance.now()};}
 function bannerLeft(){return BANNER?Math.max(0,BANNER_MS-(performance.now()-BANNER.t0)):0;}
 function flashFloor(){const e=$('tTurn');e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
@@ -2842,8 +2844,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.11';
+const VERSION='0.26.12';
 const CHANGELOG=[
+  {v:'0.26.12',d:'2026-12-15',items:['⏩ 階のタイトル表示を短くしました。盤面にさわると、すぐ消えます']},
   {v:'0.26.11',d:'2026-12-15',items:['🩸 吸血の剣を弱めました（最大HPの増え方、血の防壁の発動、ヴァンパイアの覚醒の回復）']},
   {v:'0.26.10',d:'2026-12-15',items:['🧔 深い階のある戦いのあいだも、店は開きます。ただし、店の主の様子が……']},
   {v:'0.26.9',d:'2026-12-15',items:['🧔 深い階のある戦いのあいだは、店が開かないようにしました（0.26.10で取りやめ）']},
