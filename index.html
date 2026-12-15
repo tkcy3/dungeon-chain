@@ -1863,7 +1863,7 @@ function frame(t){
 /* 盤面のマスの絵（絵文字と数字）は、中身が変わったときだけ描き直す。毎コマ絵文字を描くとスマホが熱くなって重くなるため */
 const FACE_C=new Map();
 function faceKey(t,cs){const kd=isEnemy(t)&&kindOf(t);let k=Math.round(cs)+'|'+t.t+'|'+(isEnemy(t)?icoOf(t)+'|'+bhOf(t):'')+'|'+(t.ic||'');
-  if(kd){const fog=S.anom==='fog'&&!t.boss&&!t.mini;k+='|'+kd+'|'+(t.frz||0)+'|'+(t.zap?1:0)+'|'+(t.zmb||0)+'|'+(t.zatk||0)+'|'+(fog?1:0)+'|'+(t.cnt||0)+'|'+atkNow(t)+'|'+t.atk+'|'+t.hp+'|'+(t.armor||0)+'|'+(t.mini?1:0)+'|'+(t.boss?1:0)+'|'+(!t.boss&&guarded(t)?1:0)+'|'+(t.elite?1:0)+'|'+(t.fresh?1:0)+'|'+(t.rest?1:0)+'|'+(t.ch||0);}
+  if(kd){const fog=S.anom==='fog'&&!t.boss&&!t.mini;k+='|'+kd+'|'+(t.burn?t.burn.t:0)+'|'+(t.frz||0)+'|'+(t.zap?1:0)+'|'+(t.zmb||0)+'|'+(t.zatk||0)+'|'+(fog?1:0)+'|'+(t.cnt||0)+'|'+atkNow(t)+'|'+t.atk+'|'+t.hp+'|'+(t.armor||0)+'|'+(t.mini?1:0)+'|'+(t.boss?1:0)+'|'+(!t.boss&&guarded(t)?1:0)+'|'+(t.elite?1:0)+'|'+(t.fresh?1:0)+'|'+(t.rest?1:0)+'|'+(t.ch||0);}
   return k;}
 function faceCache(key,cs,paint){let c=FACE_C.get(key);if(c)return c;if(FACE_C.size>400)FACE_C.clear();
   c=document.createElement('canvas');c.width=c.height=Math.ceil(cs);const keep=ctx;ctx=c.getContext('2d');try{paint();}finally{ctx=keep;}FACE_C.set(key,c);return c;}
@@ -1875,7 +1875,6 @@ function tileFace(t,cs,emojiFont,x,y){const pad=cs*.05;
       const k=bhOf(t);
       if(t.frz>0){rr(x+pad,y+pad,cs-pad*2,cs-pad*2,cs*.16);ctx.fillStyle='rgba(120,190,255,.35)';ctx.fill();}
       if(t.zmb>0){rr(x+pad,y+pad,cs-pad*2,cs-pad*2,cs*.16);ctx.fillStyle='rgba(90,200,90,.38)';ctx.fill();}
-      if(t.burn){rr(x+pad,y+pad,cs-pad*2,cs-pad*2,cs*.16);ctx.fillStyle=`rgba(255,110,30,${.22+.1*Math.sin(performance.now()/110+x)})`;ctx.fill();}
       const fog=S.anom==='fog'&&!t.boss&&!t.mini;
       if(fog)label('?',x+cs-pad*2.2,y+cs-pad*2,'#aaa',fs,'right');
       else if(k==='bomb')label(String(t.cnt),x+pad*2.2,y+cs-pad*2,'#ff9a3a',fs*1.1,'left');
@@ -1914,6 +1913,8 @@ function draw(now){
     else if(t.elite){ctx.lineWidth=2*dpr;ctx.strokeStyle='#c9a2ff';ctx.stroke();}
     if(sel){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fill();ctx.lineWidth=3*dpr;ctx.strokeStyle='#fff';ctx.stroke();}
     if(t.hit&&now-t.hit<260){ctx.fillStyle=`rgba(255,80,80,${.6*(1-(now-t.hit)/260)})`;ctx.fill();}
+    /* 燃えている敵のゆらめきは、絵の保存の外で毎コマ描く（2026-12-15：保存した絵に入っていて、燃えているのが見えなかった） */
+    if(t.burn&&isEnemy(t)){const pd=cs*.05;rr(x+pd,y+pd,cs-pd*2,cs-pd*2,cs*.16);ctx.fillStyle=`rgba(255,110,30,${.28+.14*Math.sin(now/110+x)})`;ctx.fill();}
     {const key=faceKey(t,cs),ce=faceCache(key,cs,()=>tileFace(t,cs,emojiFont,0,0));ctx.drawImage(ce,x,y);}
     if(isEnemy(t)){
       const fs=cs*.24;
@@ -2856,8 +2857,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.16';
+const VERSION='0.26.17';
 const CHANGELOG=[
+  {v:'0.26.17',d:'2026-12-15',items:['🔥 燃えている敵が、ちゃんと燃えて見えるように直しました']},
   {v:'0.26.16',d:'2026-12-15',items:['🌀 受け流しを作り直しました。攻撃を5つ以上つなぐと構え、次のターン、いちばん強い敵の攻撃をそらします']},
   {v:'0.26.15',d:'2026-12-15',items:['📝 冒険のメモに、育て方（系統と段階、取った順、店で買ったもの）を載せました']},
   {v:'0.26.14',d:'2026-12-15',items:['👾 新しい魔物は、急にたくさん出ず、階を下るにつれて少しずつ増えるようにしました']},
