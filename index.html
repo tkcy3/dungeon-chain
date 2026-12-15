@@ -741,7 +741,7 @@ const EK={
   zombie:{icon:'🧟',name:'ゾンビ',desc:'倒すと 骨の山が残る。骨の山は4ターンで スケルトンに戻る。',sp:['bones',1]},
   bomb:{icon:'💣',name:'爆弾',desc:'左下の数字が0になると 爆発して 大ダメージ！ それまでに倒そう。'},
   spider:{icon:'🕷️',name:'毒グモ',desc:'攻撃が 防御を すり抜けて HPに直接当たる。'},
-  ghost:{icon:'👻',name:'ゴースト',desc:'剣の攻撃が 半分しか効かない。スキルは普通に効く。'},
+  ghost:{icon:'👻',name:'ゴースト',desc:'どの攻撃も 半分しか効かない。'},
   golem:{icon:'🗿',name:'ゴーレム',desc:'硬くて強いが 2ターンに1回しか 攻撃しない（💤のときは次が休み）。'},
   shaman:{icon:'🧙',name:'呪術師',desc:'まわりの敵を守る。呪術師の隣にいる敵は、剣の攻撃が半分しか効かない（「護」の印）。先に倒そう。',gd:1},
   ogre:{icon:'👹',name:'オーガ王',desc:'とにかく 硬くて 攻撃が重い。'},
@@ -1048,6 +1048,8 @@ function enemyPhase(msgs,skipZ){
 
 function applyDmg(e,d){if(e.armor>0){const a=Math.min(e.armor,d);e.armor-=a;d-=a;}e.hp-=d;}
 function wouldDie(e,d){return d>=e.hp+e.armor;}
+/* 2026-12-16：いまは戦士だけで遊ぶ。職業選び・仲間入り・隠し職業の獲得はすべて止める（ほかの職業は系統で作り直すまで出さない） */
+var SOLO=true;
 const LV_HP=10;   // 技の系統の職業：レベルが上がるたびに最大HPも少し増える（体力強化を取らなくても体は育つ）
 function gainXp(x){S.xp+=x;while(S.xp>=S.xpNeed){S.xp-=S.xpNeed;S.level++;S.xpNeed=Math.round(S.xpNeed*1.3)+8;if(sysOn()){S.maxHp+=LV_HP;S.hp+=LV_HP;}S.pending.push('level');}}
 
@@ -1111,7 +1113,7 @@ const SYS={
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
   'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'}};
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:6,feastCd:5,vampK:.25};
-const sysOn=()=>!!S&&!TUT&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
+const sysOn=()=>!!S&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
 const awkKey=()=>{const k=sysKeys();return k.length===SYS_MAX&&k.every(x=>sv(x)>=SYS_LV)?k.slice().sort().join('+'):'';};
 const awk=(a,b)=>awkKey()===[a,b].sort().join('+');
 const KIW=.1,km=k=>1+KIW*((S&&S.kiw&&S.kiw[k])||0);   // 極み：覚醒後に重ねる、系統の効果+10%
@@ -1121,7 +1123,7 @@ function sysDrain(k,msgs){if(!sv('drain')||k<=0)return;let per=Math.max(1,Math.r
   if(sv('drain')>=3){S.bloodOver=(S.bloodOver||0)+(tot-h);while(S.bloodOver>=SYS_P.drainOv){S.bloodOver-=SYS_P.drainOv;S.maxHp++;S.hp++;grow++;}}
   if(sv('drain')>=4&&k>=SYS_P.feastN&&!(S.feastCd>0)){S.feast=1;S.feastCd=SYS_P.feastCd;msgs.push('🩸 血の防壁！次の攻撃を防ぐ');}
   if(h||grow){msgs.push(`🩸吸血 HP+${h}`+(grow?`・最大HP+${grow}`:''));flash('bHp');}}
-function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;const a=AWK[k];showBanner('✨ 覚醒 ✨',a.n,a.d,'#ffd54a');sfx('level');vib([60,40,140]);if(S.run)S.run.awk=a.n;log(`✨ 覚醒「${a.n}」：${a.d}`);}
+function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;if(!TUT){unlock('awk1');ACH.st['awk_'+k]=1;if(Object.keys(AWK).every(x=>ACH.st['awk_'+x]))unlock('awk6');achSave();}const a=AWK[k];showBanner('✨ 覚醒 ✨',a.n,a.d,'#ffd54a');sfx('level');vib([60,40,140]);if(S.run)S.run.awk=a.n;log(`✨ 覚醒「${a.n}」：${a.d}`);}
 /* 行商人（2026-12-14）：炉を背負って迷宮をさまよう、正体不明の商人。品はパネルごとに1つ */
 /* 盗賊の手袋（2026-12-15）：+1では店の値上がりに追いつかず、前半にお金へ投資する作戦が報われなかった（9回取って武器1回でB100）。+2に */
 const GLOVE_UP=2;
@@ -1135,8 +1137,9 @@ function sysLevelOptions(){const own=sysKeys(),o=[];
   for(const k of own)if(sv(k)<SYS_LV){const nx=sv(k)+1,last=nx===SYS_LV&&own.length===SYS_MAX&&own.every(x=>x===k||sv(x)>=SYS_LV);
     o.push({label:`${SYS[k].ic} ${SYS[k].n} Lv${nx}`+(last?'（覚醒！）':''),desc:SYS[k].lv[nx-1],g:SYS[k].ic+nx,apply:()=>{S.sys[k]=nx;sysAwakeCheck();}});}
   if(own.length<SYS_MAX)for(const k of Object.keys(SYS))if(!own.includes(k))o.push({label:`${SYS[k].ic} 系統「${SYS[k].n}」を覚える`,desc:SYS[k].lv[0],g:SYS[k].ic+'1',apply:()=>{S.sys=S.sys||{};S.sys[k]=1;}});
-  if(!o.length&&own.length===SYS_MAX)for(const k of own){const c=(S.kiw&&S.kiw[k])||0;o.push({label:`${SYS[k].ic} ${SYS[k].n}の極み`,desc:`${SYS[k].n}の効果+${Math.round(KIW*100)}%（いま+${Math.round(c*KIW*100)}%）`,g:SYS[k].ic+'極',apply:()=>{S.kiw=S.kiw||{};S.kiw[k]=c+1;}});}
+  if(!o.length&&own.length===SYS_MAX)for(const k of own){const c=(S.kiw&&S.kiw[k])||0;o.push({label:`${SYS[k].ic} ${SYS[k].n}の極み`,desc:`${SYS[k].n}の効果+${Math.round(KIW*100)}%（いま+${Math.round(c*KIW*100)}%）`,g:SYS[k].ic+'極',apply:()=>{S.kiw=S.kiw||{};S.kiw[k]=c+1;unlock('kiw');}});}
   /* レベルアップは「自分の成長」：系統と体力だけ（腕力・鉄の皮膚はなくした） */
+  if(TUT)return shuffle(o).slice(0,2);
   const out=shuffle(o).slice(0,2);out.push({label:'❤️ 体力強化',desc:'最大HP+16、HP+16',g:'❤️',apply:()=>{S.maxHp+=16;S.hp+=16;}});return shuffle(out);}
 function sysInfo(k){if(!k)return tipHead('・','空き')+`レベルアップで系統を覚えると、ここに入ります（${SYS_MAX}つまで）。<br>2つとも${SYS_LV}段階まで育てると覚醒します。`;
   const s=SYS[k],lv=sv(k),kc=(S.kiw&&S.kiw[k])||0;return tipHead(s.ic,`${s.n} Lv${lv}`+(kc?` 極み+${Math.round(kc*KIW*100)}%`:''))+s.lv.map((t,i)=>`<div style="${i<lv?'':'opacity:.45'}">${i<lv?'●':'○'} ${t}</div>`).join('')+(S.awk?`<div style="color:#ffd54a;margin-top:4px">✨ 覚醒「${AWK[S.awk].n}」：${AWK[S.awk].d}</div>`:'');}
@@ -1158,7 +1161,7 @@ function lineBurn(cells){if(!sysFire(cells)||sv('fire')<2)return 0;const d=dragD
 function dragApply(cells,remove,msgs){lineBurn(cells);const br=dragBurn(cells);if(!br.length)return [0,0];const now=performance.now();let bk=0,bx=0;
   for(const b of br){hitNum(b.p[0],b.p[1],b.dd,'#ff8a3a',b.dd/b.e.maxHp);applyDmg(b.e,b.dd);RINGS.push({p:b.p,t0:now,col:'#ff7a2a'});if(b.e.hp<=0){remove.add(b.p[0]*N+b.p[1]);bk++;bx+=xpOf(b.e);}else b.e.hit=now;}
   burst(br.map(b=>b.p),'#ff7a2a',1);msgs.push(`🔥 ${sysFire(cells)?'竜の炎':'燃える線'} ${br.length}体${bk?`（${bk}体撃破）`:''}`);
-  if(sysFire(cells)){if(sv('fire')>=2)for(const b of br)if(b.e.hp>0)b.e.burn={d:Math.max(1,Math.round(b.dd*SYS_P.burnK)),t:SYS_P.burnT};if(bk&&awk('drain','fire'))sysDrain(bk,msgs);}
+  if(sysFire(cells)){if(bk>=5)unlock('burn5');if(sv('fire')>=2)for(const b of br)if(b.e.hp>0)b.e.burn={d:Math.max(1,Math.round(b.dd*SYS_P.burnK)),t:SYS_P.burnT};if(bk&&awk('drain','fire'))sysDrain(bk,msgs);}
   return [bk,bx];}
 function chainDmg(cells,roll=1){const n=cells.length;let m=chainMult(n);
   if(S.cls==='knight'&&S.maxArmor>0&&S.armor>=S.maxArmor)m*=1.5;
@@ -1448,6 +1451,8 @@ function showHelp(back){const M=[[3,1],[4,1.2],[5,1.4],[7,1.8],[10,2.6],[14,4.1]
     <div class="hcard"><h4>長いほど 強い</h4><div class="hbars">${M.map(([n,x])=>`<div><em>×${x}</em><b style="height:${x/4.1*62}px"></b>${n}</div>`).join('')}</div></div>
     <div class="hcard"><h4>敵の数字</h4><div class="hen"><div class="et">💀<i style="right:5px;top:3px;color:#7fc4ff">2</i><i style="left:6px;bottom:3px;color:#ffd54a">3</i><i style="right:6px;bottom:3px;color:#ff6b6b">8</i></div>
       <ul><li><span style="color:#ffd54a">●</span> 攻撃</li><li><span style="color:#ff6b6b">●</span> HP</li><li><span style="color:#7fc4ff">●</span> 装甲</li><li>✂️ 削ると 攻撃も へる</li></ul></div></div>
+    <div class="hcard"><h4>技の系統</h4><p style="font-size:14.5px;color:#d9cfc2;margin:4px 0 0;line-height:1.7">レベルアップで覚える（2つまで・4段階）<br>🔥竜の炎　🧱鉄壁　🌀受け流し　🩸吸血の剣<br>チェーンの長さで ひとりでに発動<br>2つとも育てきると ✨覚醒</p></div>
+    <div class="hcard"><h4>💰がたまると</h4><p style="font-size:14.5px;color:#d9cfc2;margin:4px 0 0;line-height:1.7">🧔 行商人が来て 強化を売ってくれる<br>🛡️が あふれた分は 💰になる</p></div>
     <div class="hcard"><div class="hico"><div><span>👆</span>長押しで説明</div><div><span>⬇️</span>2ターンで1階</div><div><span>👑</span>20階ごとにボス</div><div><span>💾</span>自動セーブ</div></div></div>
   </div>`);$('pgBack').onclick=back||closeModal;}
 
@@ -1656,7 +1661,7 @@ function showNewGameMenu(over){
     <button class="prow" id="ng3"><span class="ri">🎓</span><span class="rt">練習から</span><span class="rs">›</span></button>
     <button class="gopri tofoot after" id="ng2">⚔️ 冒険へ</button>`);
   const back=()=>showNewGameMenu(over);
-  /* はじめての人は 物語 → 練習 の順に。2回目からは職業を選んですぐ出発 */
+  /* はじめての人は 練習から。2回目からはすぐ出発（いまは戦士だけ） */
   $('ng2').onclick=()=>{if(first){closeModal();startTutorial(true);return;}   /* オープニングの物語はなくした(2026-12-14)：ほかのゲームと並べると浮くため */pickClass(c=>newAdventure(c),back);};
   $('ng3').onclick=()=>{closeModal();startTutorial(true);};
   $('ng4').onclick=closeModal;wireNameField();
@@ -2296,7 +2301,7 @@ const LS_TUT='dchain_tut_done_v1';
 let TUT=null;
 const TE={A:{hp:3,atk:1},B:{hp:20,atk:2},C:{hp:4,atk:2,armor:1,fresh:true},D:{hp:2,atk:1,fresh:true}};
 const TSTEPS=[
-  {say:'💰を なぞって つなげよう',group:'coin',wait:'chain',path:[[2,1],[2,2],[2,3]],hlAfter:'bGd',done:'お金がたまると 強化が買える！',
+  {say:'💰を なぞって つなげよう',group:'coin',wait:'chain',path:[[2,1],[2,2],[2,3]],hlAfter:'bGd',done:'お金がたまると 行商人が来て 強化が買える！',
    board:['psdpsd','dpsdps','scccdp','pdspsd','dspdps','spdsdp']},
   {say:'ななめも つながる！<br>4つ以上 つなげてみよう',group:'coin',wait:'chain',path:[[1,1],[2,2],[3,3],[4,4]],done:'長くつなぐほど おトク！',min:4,retry:'4つ ぜんぶ つなげよう',
    board:['psdpsd','dcsdps','spcpdp','pdscsd','dspdcs','spdsdp']},
@@ -2308,10 +2313,16 @@ const TSTEPS=[
    setup:()=>{S.hp=30;},board:['csdcsd','dcsdcs','sdcsdc','cppppd','sdcsdc','dcsdcs']},
   {say:'💀を 長押し してみよう',wait:'tip',path:[[2,2]],done:'どのパネルも 長押しで 説明が出るよ',wrong:'なぞらずに 長押し してみよう',
    board:['pcdpcd','dpcdpc','cdCcdp','pcdpcd','dpcdpc','cdpcdp']},
-  {say:'敵を たおして<br>レベルアップ しよう',group:'atk',wait:'level',path:[[4,0],[4,1],[4,2]],done:'スキルを 覚えた！',kill:true,retry:'💀まで つなげよう',
+  {say:'敵を たおして<br>レベルアップ しよう',group:'atk',wait:'level',path:[[4,0],[4,1],[4,2]],done:'技の系統を 覚えた！',kill:true,retry:'💀まで つなげよう',
    setup:()=>{S.xp=S.xpNeed-1;},board:['pcdpcd','dpcdpc','cdpcdp','pcdpcd','ssAdpc','cdpcdp']},
-  {say:'下の スキルを タップして<br>使ってみよう',wait:'skill',done:'スキルは ターンを 使わない！',wrong:'下の 光っている スキルを タップ',
-   board:['pDdpcd','dpcDpc','cdpcdp','pDdpcD','dpcdpc','cdpDdp']},
+  /* 2026-12-16：スキルのボタンをなくしたので、覚えた系統を5つ以上つないで発動させる。中身は覚えた系統で変わる */
+  {wait:'chain',min:5,retry:'5つ以上 つなげよう',
+   get say(){const k=sysKeys()[0]||'fire';return (k==='wall'?'🛡️を 5つ以上 つなごう':'⚔️と💀を 5つ以上 つなごう')+`<br>${SYS[k].ic} ${SYS[k].n}が 動き出す！`;},
+   get group(){return sysKeys()[0]==='wall'?'shield':'atk';},
+   get path(){return sysKeys()[0]==='wall'?[[2,0],[2,1],[2,2],[2,3],[2,4]]:[[3,0],[3,1],[3,2],[3,3],[3,4]];},
+   get board(){return sysKeys()[0]==='wall'?['cApcAp','pcBpcs','dddddc','cApcsp','pscpcA','scpsdc']:['cdpcdp','pcdpcB','dAcAdc','sAsAsp','cDpDcd','dpcdpc'];},
+   get done(){return {fire:'線が燃えて まわりの敵を 焼いた！',parry:'構えて いちばん強い敵の 攻撃を そらした！',drain:'倒した敵の 血を吸って 回復した！',wall:'鉄壁！ 敵の攻撃を はね返した！'}[sysKeys()[0]]||'技が 発動した！';},
+   setup:()=>{S.hp=Math.round(S.maxHp*.5);}},
   {wait:'end',say:'準備OK！'}
 ];
 function tutDoneFlag(){try{return localStorage.getItem(LS_TUT)==='1';}catch(e){return false;}}
@@ -2362,7 +2373,7 @@ function tutRejectChain(){ // returns true if the chain must be cancelled
 function showTutEnd(){
   setTutDone();sfx('level');unlock('tut');
   openModal(`<div class="big" style="text-align:center">🎉</div><h2>チュートリアル クリア！</h2>
-  <p style="text-align:center">わからないときは パネルを長押し。<br>くわしい説明は ☰メニューの「遊び方」へ。</p>
+  <p style="text-align:center">技の系統は 2つまで 覚えられる。<br>2つとも 4段階まで育てると 覚醒する。<br>わからないときは パネルを長押し。<br>くわしい説明は ☰メニューの「遊び方」へ。</p>
   `+(TUT&&TUT.fromNew?`<button class="opt" id="te1" style="text-align:center">冒険をはじめる</button><button class="opt" id="te2" style="text-align:center">タイトルへ</button>`
      :`<button class="opt" id="te2" style="text-align:center">タイトルへ戻る</button><button class="opt" id="te1" style="text-align:center">新しい冒険をはじめる${[0,1,2].every(i=>slotJson(i))?'<small>セーブが3つ埋まっています。上書きするスロットを選びます</small>':''}</button>`));
   $('te1').onclick=()=>chooseNewSlot(()=>newAdventure(),()=>{closeModal();endTutorial();showTitle();});
@@ -2639,11 +2650,12 @@ const ACHS=[
   {id:'shaman',ic:'🧙',n:'呪いを断つ',d:'呪術師を倒す'},
   {id:'lv10',ic:'📈',n:'熟練の探索者',d:'Lv10に到達する'},
   {id:'lv20',ic:'🎖️',n:'歴戦の勇士',d:'Lv20に到達する'},
-  {id:'sk4',ic:'📚',n:'四つの奥義',d:'スキルを4つ覚える'},
   {id:'wpn10',ic:'🔨',n:'業物',d:'剣1本あたりの攻撃力を10以上にする'},
+  {id:'awk1',ic:'✨',n:'目覚め',d:'技の系統を2つとも育てきって、覚醒する'},
+  {id:'kiw',ic:'💎',n:'極みへ',d:'系統の極みを身につける'},
+  {id:'awk6',ic:'🌟',n:'六つの覚醒',d:'6つの覚醒をすべて経験する'},
+  {id:'burn5',ic:'🔥',n:'焼き払い',d:'竜の炎で一度に5体倒す'},
   {id:'hp200',ic:'❤️',n:'不屈の肉体',d:'最大HPを200以上にする'},
-  {id:'skill50',ic:'🔮',n:'術の探究',d:'スキルを累計50回使う'},
-  {id:'thunder3',ic:'⚡',n:'雷鳴三連',d:'雷撃で3体同時に倒す'},
   {id:'tut',ic:'🎓',n:'見習い探索者',d:'チュートリアルをクリアする'},
   {id:'games10',ic:'🎒',n:'懲りない冒険者',d:'冒険に10回出る'},
   {id:'games30',ic:'🧭',n:'迷宮の常連',d:'冒険に30回出る'},
@@ -2654,24 +2666,18 @@ const ACHS=[
   {id:'k3000',ic:'⚰️',n:'三千の墓標',d:'敵を累計3000体倒す'},
   {id:'k10000',ic:'🌑',n:'万の影を払う',d:'敵を累計10000体倒す'},
   {id:'k30000',ic:'☄️',n:'災厄そのもの',d:'敵を累計30000体倒す'},
-  {id:'skill200',ic:'📜',n:'術の熟達',d:'スキルを累計200回使う'},
-  {id:'skill500',ic:'🪄',n:'大魔導',d:'スキルを累計500回使う'},
   {id:'boss50',ic:'🗝️',n:'門番狩り',d:'ボスを累計50体倒す'},
   {id:'boss200',ic:'🏆',n:'王たちの終わり',d:'ボスを累計200体倒す'},
   {id:'clears3',ic:'👑',n:'三度の夜明け',d:'世界の元凶を累計3回倒す'},
   {id:'clears10',ic:'🌅',n:'救世の常連',d:'世界の元凶を累計10回倒す'},
   {id:'cl_warrior',ic:'💪',n:'戦士の誉れ',d:'戦士で世界の元凶を倒す'},
-  {id:'cl_thief',ic:'🗝️',n:'盗賊の誉れ',d:'盗賊で世界の元凶を倒す'},
-  {id:'cl_mage',ic:'🔮',n:'魔術師の誉れ',d:'魔術師で世界の元凶を倒す'},
-  {id:'cl_cleric',ic:'📿',n:'僧侶の誉れ',d:'僧侶で世界の元凶を倒す'},
-  {id:'cl_heavy',ic:'🏰',n:'重戦士の誉れ',d:'重戦士で世界の元凶を倒す'},
   {id:'f250',ic:'🌠',n:'深淵の向こう',d:'B250Fに到達する'},
   {id:'f300',ic:'🪐',n:'終わりなき底',d:'B300Fに到達する'},
   {id:'s_nodmg',ic:'🫥',n:'影のように',d:'B10Fまで一度もHPを減らさずに到達する',secret:1},
   {id:'s_1hp',ic:'🩹',n:'首の皮一枚',d:'HP1で踏みとどまる',secret:1},
   {id:'s_overkill',ic:'💢',n:'過剰な正義',d:'倒すのに必要な量より100以上多いダメージを与える',secret:1},
   {id:'s_coward',ic:'🏳️',n:'賢明な撤退',d:'一手も動かずにあきらめる',secret:1},
-  {id:'s_noshop',ic:'🪙',n:'清貧の旅',d:'ショップを一度も使わずにB40Fに到達する',secret:1},
+  {id:'s_noshop',ic:'🪙',n:'清貧の旅',d:'行商人から一度も買わずにB40Fに到達する',secret:1},
   {id:'s_waste',ic:'🍶',n:'薬の無駄遣い',d:'HP満タンのまま🧪を10個以上つなぐ',secret:1},
   {id:'s_fastboss',ic:'⏱️',n:'瞬殺',d:'ボスを出現から3ターン以内に倒す',secret:1},
   {id:'s_frzdragon',ic:'❄️',n:'凍てつく竜',d:'ドラゴンを凍結させる',secret:1},
@@ -2683,8 +2689,8 @@ const ACHS=[
   {id:'s_almost',ic:'💀',n:'あと一歩',d:'B100Fで力尽きる',secret:1},
   {id:'s_c15x50',ic:'🎆',n:'連鎖の申し子',d:'15チェーン以上を累計50回達成する',secret:1},
   {id:'s_beast100',ic:'📕',n:'魔物学者',d:'魔物図鑑をすべて埋める',secret:1},
-  {id:'s_allcls10',ic:'🎭',n:'五つの道',d:'5つの基本職業すべてで10回ずつ冒険に出る',secret:1},
   {id:'s_comeback',ic:'🔥',n:'雪辱',d:'前回の冒険より50階以上深く潜る',secret:1},
+  {id:'merchant',ic:'🧔',n:'店じまい',d:'行商人の正体を倒す',secret:1},
   {id:'s_steady',ic:'🪨',n:'安定の探索者',d:'5回連続でB50F以上に到達する',secret:1}
 ];
 let ACH={v:1,u:{},st:{}};
@@ -2766,7 +2772,7 @@ function achAfterTurn(hp0,boomed){
   achState();
 }
 function achBoss(kind,turns){
-  if(TUT)return;if(kind==='abyss'&&floorOf()>=200&&S&&!S.mBeat){S.mBeat=1;log('🧔 行商人は崩れ落ちた。……店だけが、迷宮に残された');}achStat('bosses');if(['ogre','dragon','vampire','kraken'].includes(kind))unlock(kind);
+  if(TUT)return;if(kind==='abyss'&&floorOf()>=200&&S&&!S.mBeat){S.mBeat=1;unlock('merchant');log('🧔 行商人は崩れ落ちた。……店だけが、迷宮に残された');}achStat('bosses');if(['ogre','dragon','vampire','kraken'].includes(kind))unlock(kind);
   if(turns<=3)unlock('s_fastboss');if(kind==='ogre'&&S.level-S.pending.filter(x=>x==='level').length<=1)unlock('s_bare');
 }
 function showAchievements(back,bl){
@@ -2861,8 +2867,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.20';
+const VERSION='0.27.0';
 const CHANGELOG=[
+  {v:'0.27.0',d:'2026-12-16',items:['💪 しばらくは戦士だけの冒険になりました。職業選びと、仲間・隠し職業の獲得はなくなります','🎓 チュートリアルを、技の系統（レベルアップで覚え、チェーンで発動）に合わせて作り直しました','❓ 遊び方に「技の系統」と「行商人」を足しました','🏆 スキル・魔法・ほかの職業の実績をなくし、覚醒や極みなどの実績を足しました','📊 戦績のグラフを、職業ごとから系統の組み合わせごとに変えました']},
   {v:'0.26.20',d:'2026-12-16',items:['✨ 受け流し＋吸血の剣の覚醒の名前を「血の輪舞」に変えました']},
   {v:'0.26.19',d:'2026-12-15',items:['💰 盗賊の手袋で、💰1枚の価値が2ずつ上がるようにしました']},
   {v:'0.26.18',d:'2026-12-15',items:['🔥 竜の炎で燃えた線の上の敵も、生き残れば燃え続けるようにしました']},
@@ -3082,7 +3089,7 @@ function showDataReset(){
   const row=(id,ic,t,dis)=>`<button class="prow ${id==='rs6'?'danger':''}" id="${id}" ${dis?'disabled style="opacity:.35"':''}><span class="ri">${ic}</span><span class="rt">${t}</span></button>`;
   openModal(`${pgHead('🗑️ 記録のリセット','設定','rsB')}${row('rs1','🏆','実績')}${row('rs2','🥇','最高記録と戦績',!best)}${row('rs3','💾','セーブデータ',!anySave())}${row('rs5','🎓','はじめての状態に')}`);
   $('rsB').onclick=()=>showSettings();
-  $('rs1').onclick=()=>confirmReset('実績をリセット','解除した実績と、累計撃破数・スキル使用回数などの記録がすべて未解除に戻ります。',resetAch);
+  $('rs1').onclick=()=>confirmReset('実績をリセット','解除した実績と、累計撃破数などの記録がすべて未解除に戻ります。',resetAch);
   if(best)$('rs2').onclick=()=>confirmReset('最高記録と戦績をリセット','最深記録・最長チェーン・元凶討伐の記録と、戦績の冒険履歴が消えます。',resetBest);
   if(anySave())$('rs3').onclick=()=>confirmReset('セーブデータを削除','「続きから」で遊べる冒険（3スロットすべて）が消えます。',resetSaveData);
   $('rs5').onclick=()=>confirmReset('はじめての状態に戻す','チュートリアルを終えた記録が消え、次の「はじめから」で初めての人向けの案内が出ます。',resetTutFlag);
@@ -3107,7 +3114,7 @@ function unlLoad(){try{const u=JSON.parse(localStorage.getItem(LS_UNL)||'null');
 function unlSave(){try{localStorage.setItem(LS_UNL,JSON.stringify(UNL));}catch(e){}}
 const bestFloor=()=>best?(best.floor||1+Math.floor((best.turn||0)/2)):0;
 /* 隠し職業だけが、遊ぶうちに増えていく */
-function checkUnlocks(){let changed=false;
+function checkUnlocks(){if(SOLO)return false;let changed=false;
   for(const k in CLASSES){const c=CLASSES[k];if(!c.hidden||UNL.got['h_'+k]||!c.cond())continue;UNL.got['h_'+k]=Date.now();changed=true;
     achToast({ic:c.ic,n:`隠し職業「${c.n}」`,d:'新しい冒険で選べるようになった',secret:0,custom:'隠し職業が解放された'});}
   if(changed)unlSave();return changed;
@@ -3122,7 +3129,7 @@ function tapTip(el,html){const r=el.getBoundingClientRect();showTip(html,r.left+
   setTimeout(()=>{const off=()=>{document.removeEventListener('pointerdown',off,true);hideTip();};document.addEventListener('pointerdown',off,true);},0);}
 const bindTiles=(sel,fn)=>document.querySelectorAll('#mbox '+sel).forEach(b=>b.onclick=()=>fn(b));
 /* the class used last time is picked first */
-const partyCls=()=>{if(UNL.cls&&playable(UNL.cls))return UNL.cls;const l=RUNS.length&&RUNS[RUNS.length-1].c;return l&&playable(l)?l:'warrior';};
+const partyCls=()=>{if(SOLO)return 'warrior';if(UNL.cls&&playable(UNL.cls))return UNL.cls;const l=RUNS.length&&RUNS[RUNS.length-1].c;return l&&playable(l)?l:'warrior';};
 /* tailor: board themes */
 const BG0={...BG};
 const THEMES={def:{n:'いつもの迷宮',need:0,bg:BG0},
@@ -3141,9 +3148,9 @@ const BEAST_ORDER=[...['skel','bat','spider','bomb','ghost','zombie','golem','sh
 function noteMet(k){if(TUT||UNL.met[k])return;UNL.met[k]=1;unlSave();const D=EK[k];if(!D||k==='skel'||BOSS_KINDS.includes(k)||D.mini||typeof firstRun==='undefined'||firstRun()||!inGame)return;
   achToast({ic:iconHtml(k),n:D.name,d:D.desc.replace(/\s+/g,''),secret:0,custom:D.rare?'★ めずらしい魔物に出会った':'はじめて出会った魔物'});}
 function noteKills(list){if(TUT||!list.length)return;for(const t of list){const k=kindOf(t);UNL.kills[k]=(UNL.kills[k]||0)+1;UNL.met[k]=1;if(S){S.kk=S.kk||{};S.kk[k]=(S.kk[k]||0)+1;const D=EK[k]||{};if(D.dh||D.dg||D.dx||D.sp||D.db||D.fz)(S._dq=S._dq||[]).push(k);}}unlSave();checkClassKills();}
-function unlockClass(k){if(UNL.got['h_'+k])return false;UNL.got['h_'+k]=Date.now();unlSave();const c=CLASSES[k];
+function unlockClass(k){if(SOLO||UNL.got['h_'+k])return false;UNL.got['h_'+k]=Date.now();unlSave();const c=CLASSES[k];
   achToast({ic:c.ic,n:`隠し職業「${c.n}」`,d:c.hidden===2?`隠し職業 ${h2Got()} / ${H2().length}（あと${H2().length-h2Got()}種類）`:'次の冒険から選べるようになった',secret:0,custom:'隠し職業が解放された'});return true;}
-function checkClassKills(){if(!S||TUT||!S.kk)return;for(const k in CLASSES){const c=CLASSES[k];if(c.kill&&h2Ready()&&(S.kk[c.kill[0]]||0)>=c.kill[1]&&(S.floor||1)>=(c.floor||0))unlockClass(k);}}
+function checkClassKills(){if(SOLO||!S||TUT||!S.kk)return;for(const k in CLASSES){const c=CLASSES[k];if(c.kill&&h2Ready()&&(S.kk[c.kill[0]]||0)>=c.kill[1]&&(S.floor||1)>=(c.floor||0))unlockClass(k);}}
 const H2=()=>Object.keys(CLASSES).filter(k=>CLASSES[k].hidden===2&&!CLASSES[k].retired),h2Got=()=>H2().filter(k=>UNL.got['h_'+k]).length;
 /* 隠し職業：基本の職業がすべてそろい、3回目以降の冒険なら、元凶を倒すたびに1つもらえる */
 const h2Ready=()=>MAIN_CLS.every(classOk)&&playsN()>=3;
@@ -3152,7 +3159,7 @@ function rewardHtml(k){const n=h2Got(),t=H2().length,bar=`<div class="rwbar"><di
   if(k===null)return '';
   const head=`🎁 隠し職業「${CLASSES[k].ic}${CLASSES[k].n}」を獲得！`;
   return `<div class="rwd">${head}${bar}<small>${n} / ${t}${n<t?'':'　コンプリート！'}</small></div>`;}
-function clearReward(force){const pool=H2().filter(k=>!UNL.got['h_'+k]);if(!pool.length)return null;
+function clearReward(force){if(SOLO)return null;const pool=H2().filter(k=>!UNL.got['h_'+k]);if(!pool.length)return null;
   if(!force&&!h2Ready())return false;const k=pool[rnd(pool.length)];unlockClass(k);return k;}
 function showBestiary(back,bl){
   const seen=BEAST_ORDER.filter(k=>UNL.met[k]).length;
@@ -3174,7 +3181,7 @@ function showRecords(back){
 }
 /* classes */
 const CLASSES={
-  warrior:{ic:'💪',n:'戦士',d:'剣の扱いに長けた、頑丈な探索者。',fx:'頑丈な体と剣ひとつで、どんな迷宮にも挑める。迷ったらまずこの人。❤️60・🛡️最大5',stage:'s0'},
+  warrior:{ic:'💪',n:'戦士',d:'剣の扱いに長けた、頑丈な探索者。',fx:'頑丈な体と剣ひとつで迷宮に挑む。戦いの中で技の系統を身につけ、育てていく。❤️60・🛡️最大5',stage:'s0'},
   thief:{ic:'🗝️',n:'盗賊',d:'金目のものに目がない、身軽な流れ者。',fx:'剣で倒した敵の懐から、すかさず💰を抜き取る。💰を5つ以上つなげば、コインの雨が敵全体を打つ。💰の価値は最大6まで跳ね上がる。❤️40',stage:'s1'},
   mage:{ic:'🔮',n:'魔術師',d:'古い術を受け継ぐ、線の細い学者。',fx:'🔥火球を手に旅立つ術師。スキルは2倍の威力ですぐまた撃てる。集中の効果も大きい。剣は苦手。❤️40',stage:'s3'},
   cleric:{ic:'📿',n:'僧侶',d:'祈りで傷を癒やしてきた、穏やかな巡礼者。',fx:'🧪をつなげば祈りが届き、💀🧟👻アンデッドは1ターンひるんで動けない。🧪1個で3回復。あふれた癒しは経験値と、身を守る祈りの加護になる。❤️34',stage:'s2'},
@@ -3195,7 +3202,7 @@ const READY=new Set(['warrior']),playable=k=>classOk(k)&&READY.has(k);
 const classOk=k=>{const c=CLASSES[k];if(!c||c.retired)return false;if(c.hidden)return !!UNL.got['h_'+k];return k==='warrior'||!!UNL.got['c_'+k];};
 /* 基本の職業：最初は戦士だけ。冒険を1回終えるたびに、盗賊→僧侶→魔術師の順で1人ずつ仲間になる */
 const BASE_UNL=[['thief'],['cleric'],['mage'],['heavy']];
-function unlockBase(){if(TUT||!S)return null;const g=(ACH.st&&ACH.st.games)||0,got=[];
+function unlockBase(){if(SOLO||TUT||!S)return null;const g=(ACH.st&&ACH.st.games)||0,got=[];
   for(const [k] of BASE_UNL){if(BASE_UNL.filter(([x])=>classOk(x)).length>=g)break;if(!classOk(k)){UNL.got['c_'+k]=Date.now();got.push(k);}}
   if(!got.length)return null;unlSave();achToast({ic:got.map(k=>CLASSES[k].ic).join(''),n:got.map(k=>CLASSES[k].n).join('・'),d:'次の冒険から選べる',secret:0,custom:'仲間が増えた'});return got;}
 function baseMigrate(){if(UNL.baseMig3)return;UNL.baseMig3=1;const n=Math.max(RUNS.length,((ACH.st&&ACH.st.games)||0)-1);BASE_UNL.forEach(([k],i)=>{if(n>i)UNL.got['c_'+k]=Date.now();});unlSave();}
@@ -3264,6 +3271,7 @@ function applyClass(s,k){
   if(k==='alchemist'){s.weaponDmg=1;s.wpnUp=1;s.maxHp=38;s.hp=38;}
 }
 function pickClass(then,cancel,peek){
+  if(SOLO){then('warrior');return;}
   const ks=Object.keys(CLASSES).filter(k=>!CLASSES[k].retired),okK=ks.filter(playable);
   if(ks.filter(classOk).length<=1){then('warrior');return;}
   const rndSel=UNL.cls==='random',cur=partyCls(),me=p=>pickClass(then,cancel,p);
@@ -3345,11 +3353,11 @@ function wireNameField(){const i=$('nmIn');if(!i)return;i.onchange=i.onblur=()=>
   $('nmDice').onclick=()=>{i.value=randName();setName(i.value);};}
 function reportText(){
   const runs=RUNS,games=Math.max(ACH.st.games||0,runs.length),cl=ACH.st.clears||0,bf=bestFloor(),ch=Math.max(best&&best.chain||0,...runs.map(r=>r.ch),0);
-  const cls=Object.keys(CLASSES).filter(k=>runs.some(r=>r.c===k)).map(k=>{const rr=runs.filter(r=>r.c===k);return `${CLASSES[k].n}${rr.length}回（最深B${Math.max(...rr.map(r=>r.f))}F${rr.some(r=>r.cl)?'・👑':''}）`;}).join('、');
+  const cls=Object.keys(AWK).filter(k=>runs.some(r=>r.sp===k)).map(k=>{const rr=runs.filter(r=>r.sp===k);return `${AWK[k].n}${rr.length}回（最深B${Math.max(...rr.map(r=>r.f))}F${rr.some(r=>r.cl)?'・👑':''}）`;}).join('、');
   const last=runs.slice(-5).map(r=>`B${r.f}F`).join('→');
   const d=new Date();
   return `📝 Dungeon Chain 戦績メモ\n冒険者：${getName()}\n冒険${games}回／元凶討伐${cl}回／最深B${bf||1}F\n総撃破${ACH.st.kills||0}体／最長${ch}チェーン／実績${achCount()}/${ACH_N()}\n`+
-    (cls?`職業：${cls}\n`:'')+(last?`直近：${last}\n`:'')+`（${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} 時点）`;
+    (cls?`系統：${cls}\n`:'')+(last?`直近：${last}\n`:'')+`（${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} 時点）`;
 }
 function runReportText(){const r=RUNS[RUNS.length-1];if(!r)return reportText();const c=CLASSES[r.c]||CLASSES.warrior;
   return `📝 Dungeon Chain｜${r.n||getName()}（${c.n}）がB${r.f}F「${placeOf(r.f)}」で力尽きた。\n${r.t}ターン／撃破${r.k}／Lv${r.l}／最長${r.ch}チェーン${r.cl?'／👑元凶討伐':''}\n最深記録B${bestFloor()||r.f}F・冒険${Math.max(ACH.st.games||0,RUNS.length)}回目`+growText(r);}
@@ -3396,7 +3404,7 @@ function growText(r){if(!r||!r.sy)return '';const L=['🌱 '+r.sy];if(r.gl)L.pus
 function growOf(){if(!S||!sysOn())return {};const ks=sysKeys(),G=S.grow||[];
   const sy=ks.length?ks.map(k=>`${SYS[k].ic}${SYS[k].n}Lv${sv(k)}`+((S.kiw&&S.kiw[k])?`(極み${S.kiw[k]})`:'')).join('・')+(S.awk?` ✨${AWK[S.awk].n}`:''):'系統なし';
   const gl=G.filter(x=>!x[2]).map(x=>`${x[1]}(B${x[0]})`).join(' '),cnt={};G.filter(x=>x[2]).forEach(x=>cnt[x[1]]=(cnt[x[1]]||0)+1);
-  return {sy,gl,sh:Object.keys(cnt).map(k=>k+cnt[k]).join(' ')};}
+  return {sy,gl,sh:Object.keys(cnt).map(k=>k+cnt[k]).join(' '),sp:ks.length===SYS_MAX?ks.slice().sort().join('+'):''};}
 function recordRun(){if(TUT||!S)return;shareRun();RUNS.push({...growOf(),d:Date.now(),n:getName(),cu:S.curse||0,c:S.cls||'warrior',f:floorOf(),t:S.turn,k:S.kills,l:S.level,ch:S.maxChain||0,cl:S.cleared||0,e:GIVEUP?1:0});RUNS=RUNS.slice(-300);runsSave();}
 const VC={c1:'#3987e5',c2:'#d95926',c3:'#199e70',c4:'#c98500',grid:'#3a3238',ink:'#ece4d8',ink2:'#a99fae',surf:'#211a25'};
 const CLS_COL={warrior:VC.c1,thief:VC.c2,mage:VC.c3,cleric:VC.c4,vampire:'#d55181',zombie:'#0ca30c',hunter:'#9085e9',dragoon:'#9085e9',gambler:'#9085e9',knight:'#9085e9',alchemist:'#9085e9',heavy:'#c9a24a'};
@@ -3438,9 +3446,9 @@ function showStats(back,bl){
   const last10=runs.slice(-10),prev10=runs.slice(-20,-10),avg=a=>a.length?a.reduce((x,r)=>x+r.f,0)/a.length:0;
   const a1=avg(last10),a0=avg(prev10),diff=prev10.length?Math.round(a1-a0):null;
   const tile=(lab,val,sub)=>`<div class="vz-tile"><small>${lab}</small><b>${val}</b>${sub?`<small>${sub}</small>`:''}</div>`;
-  const ks=Object.keys(CLASSES).filter(k=>!CLASSES[k].retired&&(!CLASSES[k].hidden||classOk(k))||RUNS.some(r=>r.c===k));
-  const clsRows=ks.map(k=>{const c=CLASSES[k],rr=runs.filter(r=>r.c===k),ok=classOk(k);
-    return {label:`${c.ic} ${c.n}`,v:rr.length,col:CLS_COL[k],txt:!ok?'🔒':rr.length?`${rr.length}回・B${Math.max(...rr.map(r=>r.f))}F${rr.some(r=>r.cl)?'・👑'+rr.filter(r=>r.cl).length:''}`:'—'};});
+  /* 2026-12-16：職業のグラフをやめ、技の系統の組み合わせ（覚醒6種）ごとの回数と最深 */
+  const clsRows=Object.keys(AWK).map(k=>{const rr=runs.filter(r=>r.sp===k),ic=k.split('+').map(x=>SYS[x].ic).join('');
+    return {label:`${ic} ${AWK[k].n}`,v:rr.length,col:VC.c1,txt:rr.length?`${rr.length}回・B${Math.max(...rr.map(r=>r.f))}F${rr.some(r=>r.cl)?'・👑'+rr.filter(r=>r.cl).length:''}`:'—'};});
   const monRows=BEAST_ORDER.filter(k=>UNL.kills[k]).map(k=>({label:`${EK[k].icon} ${EK[k].name}`,v:UNL.kills[k]})).sort((a,b)=>b.v-a.v);
   /* 倒れた階を章（20階）ごとにまとめ、浅い順に並べる（B101F以降はひとまとめ） */
   const dB=runs.filter(r=>!r.e&&!(r.cl&&r.f<=100)).map(r=>Math.min(5,chapOf(r.f)-1)),dCnt=Array(6).fill(0);dB.forEach(b=>dCnt[b]++);
@@ -3451,14 +3459,14 @@ function showStats(back,bl){
       ${tile('撃破',kills+'<span>体</span>')}${tile('🔗 最長',chainMax+'<span>連</span>')}
       ${tile('最近10回',last10.length?`B${Math.round(a1)}F`:'-',diff===null?'':diff>0?`<span class="up">▲ ${diff}F</span>`:diff<0?`<span class="dn">▼ ${-diff}F</span>`:'')}</div>
     <h3 class="vz-h">📈 到達階層</h3>${chartFloors()}
-    <h3 class="vz-h">🧑‍🤝‍🧑 職業</h3>${chartRows(clsRows,'回',118)}
+    <h3 class="vz-h">✨ 系統の組み合わせ</h3>${chartRows(clsRows,'回',118)}
     <h3 class="vz-h">⚔️ 倒した魔物</h3>${chartRows(monRows,'体')}
     <h3 class="vz-h">🪦 倒れた階</h3>${chartRows(deathRows,'回')}
     <button class="opt" id="vzRep" style="text-align:center">📝 戦績をコピー</button>`);
   const R=RUNS.slice(-30),fl=$('vzFloors');
   if(fl)fl.querySelectorAll('rect[data-run]').forEach(el=>el.onclick=()=>{const r=R[+el.dataset.run],c=CLASSES[r.c]||CLASSES.warrior;
     fl.querySelectorAll('rect[data-run]').forEach(x=>x.setAttribute('fill','transparent'));el.setAttribute('fill','rgba(255,255,255,.08)');
-    $('vzRun').innerHTML=`${fmtD(r.d)}　${c.ic}${c.n}　<b>B${r.f}F</b>（${placeOf(r.f)}）${r.cl?'　👑':''}<br>${r.t}ターン・撃破${r.k}・Lv${r.l}・最長${r.ch}チェーン${r.e?'・あきらめた':''}`;});
+    $('vzRun').innerHTML=`${fmtD(r.d)}　<b>B${r.f}F</b>（${placeOf(r.f)}）${r.cl?'　👑':''}<br>${r.t}ターン・撃破${r.k}・Lv${r.l}・最長${r.ch}チェーン${r.e?'・あきらめた':''}${r.sy?`<br>🌱 ${esc(r.sy)}`:''}`;});
   copyBtn('vzRep',reportText);$('pgBack').onclick=back||closeModal;
 }
 
@@ -3488,7 +3496,7 @@ function tileInfo(p){
     case 'sword':return tipHead('⚔️','剣')+`💀（敵）と一緒につなげます。<br>つないだ敵<b>全員</b>に「基礎${S.baseDmg}＋剣の本数×${S.weaponDmg}」のダメージ。<br>例：剣2本なら<b>${S.baseDmg+2*S.weaponDmg}</b>ダメージ<br>長くつなぐほど 倍率アップ（4つ×1.2／7つ×1.8／10つ×2.6）`;
     case 'shield':return tipHead('🛡️','盾')+`1枚につき防御+${arPer()}（最大${S.maxArmor}）。<br>防御は敵の攻撃を先に受け止めます。<br>防御が満タンのときにあふれた分は、1/4が💰になります。`;
     case 'potion':return tipHead('🧪','回復薬')+`1個につきHP+${S.healPer}（最大HP${S.maxHp}まで）。<br>回復しきれなかった分は 半分が💰になります。`;
-    case 'coin':return tipHead('💰','お金')+`1枚につき+${S.goldPer}。<br>${S.goldNeed}たまるとショップで強化を1つ選べます（今${S.gold}）。`;
+    case 'coin':return tipHead('💰','お金')+`1枚につき+${S.goldPer}。<br>${S.goldNeed}たまると🧔行商人が来て、強化を1つ選べます（今${S.gold}）。`;
     case 'skull':{
       const k=kindOf(t),d=EK[k];let st='';
       if(t.fresh)st+='出てきたばかり（次のターンから行動）<br>';
@@ -3512,9 +3520,9 @@ function skillInfo(i){
 }
 const BAR_TIPS={
   bHp:()=>tipHead('❤️','HP')+`0になるとゲームオーバー。🧪で回復します（1個${S.healPer}）。`,
-  bAr:()=>tipHead('🛡️','防御')+`敵の攻撃は、まず防御が1につき1ダメージ受け止めます。🛡️1枚で+${arPer()}。`+(S.dr?`<br>🪨 鉄の皮膚：防御で受けきれなかったダメージを、さらに-${S.dr}。`:''),
-  bXp:()=>tipHead('✨','経験値')+'敵を倒すとたまります（ボスは6）。満タンでレベルアップし、スキルか能力強化を選べます。',
-  bGd:()=>tipHead('💰','お金')+'満タンになるとショップで強化を1つ選べます。必要額は買うたびに増えます。',
+  bAr:()=>tipHead('🛡️','防御')+`敵の攻撃は、まず防御が1につき1ダメージ受け止めます。🛡️1枚で+${arPer()}。<br>防御が満タンのときにあふれた分は、4につき💰1になります。`+(S.dr?`<br>🪨 鉄の皮膚：防御で受けきれなかったダメージを、さらに-${S.dr}。`:''),
+  bXp:()=>tipHead('✨','経験値')+'敵を倒すとたまります（ボスは6）。満タンでレベルアップし、技の系統か体力強化を選べます。系統を2つとも育てきったあとは「極み」で伸ばせます。',
+  bGd:()=>tipHead('💰','お金')+'満タンになると🧔行商人が来て、強化を1つ選べます。必要額は買うたびに増えます。',
   bSh:()=>tipHead('🔨','盾ポイント')+'防御が満タンのときに消した🛡️の分がたまります。満タンで防具を鍛えられます。'
 };
 Object.keys(BAR_TIPS).forEach(id=>attachLP($(id),BAR_TIPS[id]));
