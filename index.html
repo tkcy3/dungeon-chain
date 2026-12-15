@@ -1011,7 +1011,7 @@ function enemyPhase(msgs,skipZ){
     for(const [e,r,c,ad] of atks){const d=Math.round(ad*bl/total*rf);if(d<=0||S.board[r][c]!==e)continue;hit.add(r*N+c);hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}
     if(sv('wall')>=4){const d=Math.round(bl*SYS_P.reflAll);if(d>0)for(const [e,r,c] of all()){const q=r*N+c;if(hit.has(q)||exploded.has(q)||dead.has(q))continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){dead.add(q);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}}
     msgs.push(`🧱 はね返した`+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);if(awk('drain','wall'))sysDrain(k,msgs);}}}
-  /* 受け流し：上限を超えた分の半分を、いちばん強い敵に返す（Lv2）。ヴァンパイアの覚醒では1/4を吸う（2026-12-15：1/2から。B200でもHP227/460と余裕すぎた） */
+  /* 受け流し：上限を超えた分の半分を、いちばん強い敵に返す（Lv2）。血の輪舞（覚醒）では1/4を吸う（2026-12-16：ヴァンパイアから改名）（2026-12-15：1/2から。B200でもHP227/460と余裕すぎた） */
   if(S._pdef&&S._pdef.length&&sv('parry')>=2){let kk=0;for(const [e,r,c,mv] of S._pdef){if(S.board[r][c]!==e||exploded.has(r*N+c)||e.hp<=0)continue;const d=Math.round(mv*SYS_P.parryRet*km('parry'));if(d<=0)continue;hitNum(r,c,dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);S.kills++;gainXp(xpOf(e));kk++;}else e.hit=performance.now();}if(kk)msgs.push('🌀 そらした攻撃で倒した');}
   if(awk('drain','parry')&&S._pdef&&S._pdef.length){const h=Math.min(S.maxHp-S.hp,Math.round(S._pdef.reduce((a,x)=>a+x[3],0)*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(`🩸 そらした血を吸った HP+${h}`);}}
   if(S._px){const px=S._px;if(sv('parry')>=2){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0],d=Math.round(px*SYS_P.parryRet*km('parry'));hitNum(m[1],m[2],dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(m[1]*N+m[2]);S.kills++;gainXp(xpOf(e));msgs.push('🌀 いなして倒した');}else e.hit=performance.now();}}
@@ -1109,7 +1109,7 @@ const SYS={
   parry:{ic:'🌀',n:'受け流し',lv:['攻撃を5つ以上つなぐと構え、次のターン、いちばん強い敵の攻撃をそらす（0にする）','そらした攻撃の半分を、その敵に返す','そらすのが、強い敵2体になる','1ターンにHPに入るダメージは、最大HPの30%まで（超えた分の半分も返す）']},
   drain:{ic:'🩸',n:'吸血の剣',lv:['剣で倒した敵1体ごとに、最大HPの2.5%回復','HPが半分以下だと、吸う量が2倍','HP満タンで吸った血が、最大HPを増やす','一度に6体以上倒すと、吸った血が壁になり、次の敵の攻撃を全部防ぐ（5ターンに1回）']}};
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
-  'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'ヴァンパイア',d:'受け流した攻撃の1/4を吸って回復'}};
+  'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'}};
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:6,feastCd:5,vampK:.25};
 const sysOn=()=>!!S&&!TUT&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
 const awkKey=()=>{const k=sysKeys();return k.length===SYS_MAX&&k.every(x=>sv(x)>=SYS_LV)?k.slice().sort().join('+'):'';};
@@ -2861,8 +2861,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.26.19';
+const VERSION='0.26.20';
 const CHANGELOG=[
+  {v:'0.26.20',d:'2026-12-16',items:['✨ 受け流し＋吸血の剣の覚醒の名前を「血の輪舞」に変えました']},
   {v:'0.26.19',d:'2026-12-15',items:['💰 盗賊の手袋で、💰1枚の価値が2ずつ上がるようにしました']},
   {v:'0.26.18',d:'2026-12-15',items:['🔥 竜の炎で燃えた線の上の敵も、生き残れば燃え続けるようにしました']},
   {v:'0.26.17',d:'2026-12-15',items:['🔥 燃えている敵が、ちゃんと燃えて見えるように直しました']},
