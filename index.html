@@ -1144,14 +1144,24 @@ const pickAmt=t=>gNeedP((sv('pick')>=3&&(t.elite||t.boss||t.mini)?SYS_P.pickBig:
 function vitalOf(cells){if(!sv('vital')||cells.length<SYS_P.vitalN)return null;let b=null;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&(!b||t.hp>tileAt(b).hp))b=p;}return b;}
 function vitalMul(){let m=SYS_P.vitalK[sv('vital')>=2?1:0]*km('vital');if(awk('rain','vital'))m+=SYS_P.bulletK*Math.min(1,S.gold/S.goldNeed);if(S.shadow&&awk('dodge','vital'))m+=SYS_P.shadowK;return Math.round(m*10)/10;}
 /* コインの雨（2026-12-16）：ダメージはその場で入れ、見た目は降るたびに見せる。2回目は0.45秒遅らせて「2回目！」と出す（同時だと1回にしか見えなかった） */
-function rainFx(hits,dm,k,nth){const now=performance.now(),cs=cv.width/N;
-  for(let i=0;i<34;i++)PARTS.push({x:Math.random()*cv.width,y:-cs*(.1+Math.random()*.8),vx:(Math.random()-.5)*cs*.3,vy:cs*(4+Math.random()*3),life:0,max:.55+Math.random()*.35,c:'#ffd54a',s:cs*(.05+Math.random()*.04)});
-  hits.forEach(([r,c],i)=>hitNum(r,c,dm[i][0],'#ffd54a',dm[i][1]));if(hits.length){burst(hits,'#ffd54a',k?1.5:.8);hits.forEach(p=>RINGS.push({p,t0:now,col:'#ffd54a'}));}
-  if(nth>1)sysPop(1,Math.floor(N/2),'🌧️ 2回目！','#ffd54a');sfx('tcoin');}
+/* 2026-12-16：同時だと1回にしか見えない（山浦さん「1回のアクションに見える」）。
+   1回目と2回目を「波」として分けて見せる：盤面を上から下へ金色の幕が通り、真ん中に大きく「コインの雨！」「もう一度！」。
+   2回目は0.8秒あけ、色を白っぽい金にして、盤面を揺らす。敵のHPの数字も、2回目が当たるまでは1回目のあとの値で見せる */
+let RAINW=[];const RAIN_GAP=800;
+const RAINHOLD=()=>S&&S.board.some(row=>row.some(t=>t&&t.rainHoldT>performance.now()));
+const dispHp=t=>t.hp+((t.rainHold&&performance.now()<t.rainHoldT)?t.rainHold:0);
+function rainFx(hits,dm,k,nth){const now=performance.now(),cs=cv.width/N,col=nth>1?'#fff3b0':'#ffd54a';
+  RAINW.push({t0:now,col,nth});
+  for(let i=0;i<(nth>1?60:40);i++)PARTS.push({x:Math.random()*cv.width,y:-cs*(.1+Math.random()*1.2),vx:(Math.random()-.5)*cs*.3,vy:cs*(5+Math.random()*3),life:0,max:.6+Math.random()*.35,c:col,s:cs*(.05+Math.random()*.05)});
+  hits.forEach(([r,c],i)=>hitNum(r,c,dm[i][0],col,dm[i][1]+(nth>1?.3:0)));if(hits.length){burst(hits,col,k?1.5:.8);hits.forEach(p=>RINGS.push({p,t0:now,col}));}
+  FLOATS.push({text:nth>1?'🌧️ もう一度！':'🌧️ コインの雨！',x:cv.width/2,y:cs*2.6,t0:now,col,sz:.5,dur:900});
+  if(nth>1)shake();sfx('tcoin');}
+function drawRainW(now,cs){RAINW=RAINW.filter(w=>now-w.t0<450);for(const w of RAINW){const e=(now-w.t0)/450,y=e*cv.height*1.15,h=cs*1.6;
+  const g=ctx.createLinearGradient(0,y-h,0,y);g.addColorStop(0,'rgba(255,213,74,0)');g.addColorStop(1,w.nth>1?'rgba(255,248,200,.55)':'rgba(255,213,74,.45)');ctx.save();ctx.fillStyle=g;ctx.fillRect(0,y-h,cv.width,h);ctx.restore();}}
 function sysRain(n,remove,msgs,nth=1){const d0=rainD(n),now=performance.now(),hits=[],dm=[];let k=0,xp=0,g=0;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||t.hp<=0)continue;const d=dmgTo(t,d0);hits.push([r,c]);dm.push([d,d/t.maxHp]);applyDmg(t,d);if(awk('dodge','rain'))t.weak=1;
     if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);if(sv('rain')>=3)g+=gNeedP(SYS_P.rainDrop*km('rain'));if(awk('pick','rain'))g+=pickAmt(t);}else t.hit=now;}
-  if(!window.BOTFAST){if(nth>1)setTimeout(()=>rainFx(hits,dm,k,nth),450);else rainFx(hits,dm,k,nth);}
+  if(!window.BOTFAST){if(nth>1){const until=now+RAIN_GAP;hits.forEach(([r,c],i)=>{const t=S.board[r][c];if(t&&t.hp>0){t.rainHold=(t.rainHoldT>now?t.rainHold:0)+dm[i][0];t.rainHoldT=until;}});setTimeout(()=>rainFx(hits,dm,k,nth),RAIN_GAP);}else rainFx(hits,dm,k,nth);}
   S.kills+=k;if(xp)gainXp(xp);anomKills(k);if(g)addGold(g);
   msgs.push(`🌧️ コインの雨${nth>1?'（2回目）':''} ${d0}`+(k?`、${k}体撃破`:'')+(g?`・💰+${g}`:''));}
 const sysOn=()=>!!S&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
@@ -1915,7 +1925,7 @@ function frame(t){
     let fall=false;
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){const tl=S.board[r][c];if(tl.ry===undefined)tl.ry=r;if(tl.ry<r){tl.ry=Math.min(r,tl.ry+dt*7.5);fall=true;}else if(tl.ry>r)tl.ry=r;if(tl.hit&&t-tl.hit<300)fall=true;}
     /* 何も動いていないときは30コマ/秒に落とす（背景のゆらぎだけなので見た目は変わらず、電池と発熱を抑える） */
-    const quiet=!fall&&!chain.length&&!dragging&&!AIM&&!BANNER&&!POP&&!FLASH&&!FLOATS.length&&!PARTS.length&&!RINGS.length&&!BOLTS.length&&!CFX.length&&!ZLUNGE.length&&!RETS.length&&!(TUT&&TUT.path);
+    const quiet=!fall&&!chain.length&&!dragging&&!AIM&&!BANNER&&!POP&&!FLASH&&!FLOATS.length&&!PARTS.length&&!RINGS.length&&!RAINW.length&&!RAINHOLD()&&!BOLTS.length&&!CFX.length&&!ZLUNGE.length&&!RETS.length&&!(TUT&&TUT.path);
     if(quiet&&!(skipOdd=!skipOdd)){FDT=0;}else{FDT=quiet?dt*2:dt;draw(t);}
   }
   requestAnimationFrame(frame);
@@ -1923,7 +1933,7 @@ function frame(t){
 /* 盤面のマスの絵（絵文字と数字）は、中身が変わったときだけ描き直す。毎コマ絵文字を描くとスマホが熱くなって重くなるため */
 const FACE_C=new Map();
 function faceKey(t,cs){const kd=isEnemy(t)&&kindOf(t);let k=Math.round(cs)+'|'+t.t+'|'+(isEnemy(t)?icoOf(t)+'|'+bhOf(t):'')+'|'+(t.ic||'');
-  if(kd){const fog=S.anom==='fog'&&!t.boss&&!t.mini;k+='|'+kd+'|'+(t.burn?t.burn.t:0)+'|'+(t.mark?1:0)+'|'+(t.frz||0)+'|'+(t.zap?1:0)+'|'+(t.zmb||0)+'|'+(t.zatk||0)+'|'+(fog?1:0)+'|'+(t.cnt||0)+'|'+atkNow(t)+'|'+t.atk+'|'+t.hp+'|'+(t.armor||0)+'|'+(t.mini?1:0)+'|'+(t.boss?1:0)+'|'+(!t.boss&&guarded(t)?1:0)+'|'+(t.elite?1:0)+'|'+(t.fresh?1:0)+'|'+(t.rest?1:0)+'|'+(t.ch||0);}
+  if(kd){const fog=S.anom==='fog'&&!t.boss&&!t.mini;k+='|'+kd+'|'+(t.burn?t.burn.t:0)+'|'+(t.mark?1:0)+'|'+(t.frz||0)+'|'+(t.zap?1:0)+'|'+(t.zmb||0)+'|'+(t.zatk||0)+'|'+(fog?1:0)+'|'+(t.cnt||0)+'|'+atkNow(t)+'|'+t.atk+'|'+dispHp(t)+'|'+(t.armor||0)+'|'+(t.mini?1:0)+'|'+(t.boss?1:0)+'|'+(!t.boss&&guarded(t)?1:0)+'|'+(t.elite?1:0)+'|'+(t.fresh?1:0)+'|'+(t.rest?1:0)+'|'+(t.ch||0);}
   return k;}
 function faceCache(key,cs,paint){let c=FACE_C.get(key);if(c)return c;if(FACE_C.size>400)FACE_C.clear();
   c=document.createElement('canvas');c.width=c.height=Math.ceil(cs);const keep=ctx;ctx=c.getContext('2d');try{paint();}finally{ctx=keep;}FACE_C.set(key,c);return c;}
@@ -1939,7 +1949,7 @@ function tileFace(t,cs,emojiFont,x,y){const pad=cs*.05;
       if(fog)label('?',x+cs-pad*2.2,y+cs-pad*2,'#aaa',fs,'right');
       else if(k==='bomb')label(String(t.cnt),x+pad*2.2,y+cs-pad*2,'#ff9a3a',fs*1.1,'left');
       else if(t.zmb>0)label(String(t.zatk),x+pad*2.2,y+cs-pad*2,'#9cf09c',fs,'left');else{const an=atkNow(t),lw=an<t.atk;label(String(an),x+pad*2.2,y+cs-pad*2,lw?'#d9c9a0':k==='spider'?'#c58bff':'#ffd54a',lw?fs*.9:fs,'left');}
-      if(!fog){const hs=String(Math.max(0,t.hp));label(hs,x+cs-pad*2.2,y+cs-pad*2,'#ff6b6b',hs.length>=3?fs*.8:fs,'right');}
+      if(!fog){const hs=String(Math.max(0,dispHp(t)));label(hs,x+cs-pad*2.2,y+cs-pad*2,'#ff6b6b',hs.length>=3?fs*.8:fs,'right');}
       if(t.armor>0&&!fog)label(String(t.armor),x+cs-pad*2.2,y+pad*2+fs*.8,'#7fc4ff',fs,'right');
       if(t.mini)label('中',x+cs/2,y+pad*2+fs*.55,'#ff9ad9',fs*.7,'center');
       else if(!t.boss&&guarded(t))label('護',x+cs/2,y+pad*2+fs*.55,'#b9a0ff',fs*.7,'center');
@@ -2574,6 +2584,7 @@ function drawSkillFx(now,cs){
     if(e>.3&&e<.55){ctx.globalAlpha=(.55-e)/.25*.6;ctx.fillStyle=z.kill?'#ffffff':'#9cf09c';ctx.beginPath();ctx.arc(0,0,cs*.45,0,Math.PI*2);ctx.fill();}
     ctx.restore();}
   CFX=CFX.filter(f=>now<f.t0+f.d);for(const f of CFX){const e=(now-f.t0)/f.d;if(e<0)continue;ctx.save();try{f.draw(e,cs,now);}catch(_){}ctx.restore();}
+  drawRainW(now,cs);
   RINGS=RINGS.filter(r=>now-r.t0<500);
   for(const r of RINGS){const e=Math.max(0,(now-r.t0)/500),x=r.p[1]*cs+cs/2,y=r.p[0]*cs+cs/2;
     ctx.save();ctx.globalAlpha=1-e;ctx.strokeStyle=r.col;ctx.lineWidth=cs*.06;ctx.beginPath();ctx.arc(x,y,cs*(.15+.45*e),0,Math.PI*2);ctx.stroke();ctx.restore();}
@@ -2921,9 +2932,10 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.28.6';
+const VERSION='0.28.7';
 const CHANGELOG=[
-  {v:'0.28.6',d:'2026-12-16',items:['🌧️ コインの雨に、金色の雨が降る見た目を足しました。2回降るときは、少し遅れて「2回目！」と出ます']},
+  {v:'0.28.7',d:'2026-12-16',items:['🌧️ コインの雨が2回降るとき、1回目と2回目がはっきり分かるようにしました（金色の幕が2回通り、2回目は「もう一度！」と揺れる）']},
+  {v:'0.28.6',d:'2026-12-16',items:['🌧️ コインの雨に、金色の雨が降る見た目を足しました']},
   {v:'0.28.5',d:'2026-12-16',items:['❤️ レベルアップの体力強化を「最大HP+10%・HPを全回復」にしました','🗝️ 盗賊が盾を鍛えたときの伸びを少し大きくしました（もろすぎたため）']},
   {v:'0.28.4',d:'2026-12-16',items:['🗝️ 盗賊の手袋を、ほかの職業と同じ+2にしました（得意は💰1枚3のまま）']},
   {v:'0.28.3',d:'2026-12-16',items:['🎯 急所狙いに照準を出すようにしました。つないでいるあいだ急所の敵に照準が付き、倒せるときは赤くなります']},
