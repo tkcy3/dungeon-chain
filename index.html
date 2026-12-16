@@ -1450,7 +1450,12 @@ const SHOP_THX=['毎度あり！','毎度あり……','まいど、まいど','
 const mFight=()=>S&&!S.mBeat&&S.board.some(row=>row.some(e=>e&&e.merchant&&e.hp>0));
 const mStage=()=>{const F=floorOf();return S&&S.mBeat?4:mFight()?5:F<80?0:F<130?1:F<165?2:F<185?3:6;};
 const shopLine=()=>{const L=SHOP_ST[mStage()];return L[rnd(L.length)];};
-function shopHead(line,pr){const st=mStage();return `<div class="shophd s${st}"><span class="mc">${st===4?'　':'🧔'}</span><span class="bub">${line}</span></div>${pr?`<p style="text-align:right;margin:-2px 2px 2px"><span class="ptag">どれでも <b>💰${pr}</b></span></p>`:''}`;}
+/* 行商人の顔色（2026-12-17 山浦さん）：B80からうっすらだんだん赤み（B149でいちばん赤い）→ B150から急にくすんだ緑へ。1階ごとに少しずつ変える。正体（B200戦闘中）だけは今までどおり反転して赤く光る */
+function mFace(){const F=floorOf();if(F<80)return '';const L=(a,b,t)=>(a+(b-a)*t).toFixed(3);let f;
+  if(F<150){const t=(F-80)/69;f=`sepia(${L(0,.5,t)}) saturate(${L(1,1.6,t)}) hue-rotate(${L(0,-38,t)}deg) brightness(${L(1,.95,t)})`;}
+  else{const u=Math.min(1,(F-150)/45);f=`sepia(${L(.6,.75,u)}) saturate(${L(.9,.85,u)}) hue-rotate(${L(20,70,u)}deg) brightness(${L(.9,.7,u)}) contrast(${L(1,1.1,u)})`;}
+  return `filter:${f} drop-shadow(0 3px 4px rgba(0,0,0,.5))`;}
+function shopHead(line,pr){const st=mStage();return `<div class="shophd s${st}"><span class="mc" style="${st===4||st===5?'':mFace()}">${st===4?'　':'🧔'}</span><span class="bub">${line}</span></div>${pr?`<p style="text-align:right;margin:-2px 2px 2px"><span class="ptag">どれでも <b>💰${pr}</b></span></p>`:''}`;}
 /* 選んだ瞬間の演出：レベルは光って昇る／ショップはコインが飛んで「毎度あり」 */
 function gotAnim(b,kind){b.classList.add('got');
   if(kind==='shop'){sfx('shop');const bub=$('mbox').querySelector('.bub');if(bub)bub.textContent=SHOP_THX[mStage()]||'毎度あり！';
@@ -2953,8 +2958,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.29.5';
+const VERSION='0.29.6';
 const CHANGELOG=[
+  {v:'0.29.6',d:'2026-12-17',items:['🧔 行商人の顔色が、階を下るにつれて少しずつ変わるようにしました']},
   {v:'0.29.5',d:'2026-12-17',items:['🧔 行商人の言葉を、もう一度作り直しました']},
   {v:'0.29.4',d:'2026-12-17',items:['🧔 行商人の言葉を変えました。深く潜るほど、何かがにじみ出てきます']},
   {v:'0.29.3',d:'2026-12-17',items:['🎯 狙撃のLv3を「貫通」にしました。弾が突き抜け、狙った敵と同じ横一列・縦一列の敵すべてに当たります']},
