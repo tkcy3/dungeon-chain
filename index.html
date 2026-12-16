@@ -1143,12 +1143,17 @@ const dodgeCut=n=>sv('dodge')>=4&&n>=SYS_P.dodgeAll&&!(S.dodgeCd>0)?1:Math.min(.
 const pickAmt=t=>gNeedP((sv('pick')>=3&&(t.elite||t.boss||t.mini)?SYS_P.pickBig:SYS_P.pickK[sv('pick')>=2?1:0])*km('pick'));
 function vitalOf(cells){if(!sv('vital')||cells.length<SYS_P.vitalN)return null;let b=null;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&(!b||t.hp>tileAt(b).hp))b=p;}return b;}
 function vitalMul(){let m=SYS_P.vitalK[sv('vital')>=2?1:0]*km('vital');if(awk('rain','vital'))m+=SYS_P.bulletK*Math.min(1,S.gold/S.goldNeed);if(S.shadow&&awk('dodge','vital'))m+=SYS_P.shadowK;return Math.round(m*10)/10;}
-function sysRain(n,remove,msgs){const d0=rainD(n),now=performance.now(),hits=[];let k=0,xp=0,g=0;
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||t.hp<=0)continue;const d=dmgTo(t,d0);hits.push([r,c]);hitNum(r,c,d,'#ffd54a',d/t.maxHp);applyDmg(t,d);if(awk('dodge','rain'))t.weak=1;
+/* コインの雨（2026-12-16）：ダメージはその場で入れ、見た目は降るたびに見せる。2回目は0.45秒遅らせて「2回目！」と出す（同時だと1回にしか見えなかった） */
+function rainFx(hits,dm,k,nth){const now=performance.now(),cs=cv.width/N;
+  for(let i=0;i<34;i++)PARTS.push({x:Math.random()*cv.width,y:-cs*(.1+Math.random()*.8),vx:(Math.random()-.5)*cs*.3,vy:cs*(4+Math.random()*3),life:0,max:.55+Math.random()*.35,c:'#ffd54a',s:cs*(.05+Math.random()*.04)});
+  hits.forEach(([r,c],i)=>hitNum(r,c,dm[i][0],'#ffd54a',dm[i][1]));if(hits.length){burst(hits,'#ffd54a',k?1.5:.8);hits.forEach(p=>RINGS.push({p,t0:now,col:'#ffd54a'}));}
+  if(nth>1)sysPop(1,Math.floor(N/2),'🌧️ 2回目！','#ffd54a');sfx('tcoin');}
+function sysRain(n,remove,msgs,nth=1){const d0=rainD(n),now=performance.now(),hits=[],dm=[];let k=0,xp=0,g=0;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||t.hp<=0)continue;const d=dmgTo(t,d0);hits.push([r,c]);dm.push([d,d/t.maxHp]);applyDmg(t,d);if(awk('dodge','rain'))t.weak=1;
     if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);if(sv('rain')>=3)g+=gNeedP(SYS_P.rainDrop*km('rain'));if(awk('pick','rain'))g+=pickAmt(t);}else t.hit=now;}
-  if(hits.length){burst(hits,'#ffd54a',k?1.5:.8);hits.forEach(p=>RINGS.push({p,t0:now,col:'#ffd54a'}));}
+  if(!window.BOTFAST){if(nth>1)setTimeout(()=>rainFx(hits,dm,k,nth),450);else rainFx(hits,dm,k,nth);}
   S.kills+=k;if(xp)gainXp(xp);anomKills(k);if(g)addGold(g);
-  msgs.push(`🌧️ コインの雨 ${d0}`+(k?`、${k}体撃破`:'')+(g?`・💰+${g}`:''));}
+  msgs.push(`🌧️ コインの雨${nth>1?'（2回目）':''} ${d0}`+(k?`、${k}体撃破`:'')+(g?`・💰+${g}`:''));}
 const sysOn=()=>!!S&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
 const awkKey=()=>{const k=sysKeys();return k.length===SYS_MAX&&k.every(x=>sv(x)>=SYS_LV)?k.slice().sort().join('+'):'';};
 const awk=(a,b)=>awkKey()===[a,b].sort().join('+');
@@ -1264,7 +1269,7 @@ function commitChain(){
     else if(g==='potion'&&S.cls==='vampire'&&!CK2.bat){const b0=S.blood||0;S.blood=Math.min(BLOOD_MAX,b0+bloodGain(n));msgs.push(S.blood>b0?`🩸 血をためた（次に倒したとき吸血×${1+S.blood*bloodK()}）`:`🩸 血はもう満ちている（×${1+S.blood*BLOOD_K}）`);}
     else if(g==='potion'){const heal=Math.round(n*potPer()*mult),h=Math.min(heal,S.maxHp-S.hp),_hl=h>0&&S.run&&(S.run.heal=1),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));S.hp+=h;if(cl&&CK2.tmpCap&&heal>h){const t0=S.tmpHp||0;S.tmpHp=Math.min(Math.round(S.maxHp*CK2.tmpCap),t0+heal-h);if(S.tmpHp>t0)msgs.push(`✨ 祈りの加護 +${S.tmpHp-t0}`);}if(cl&&n>=HOLY_N){let k=0;const now=performance.now();S.board.forEach((row,r)=>row.forEach((t,c)=>{if(isEnemy(t)&&UNDEAD(kindOf(t))&&!t.boss){t.frz=Math.max(t.frz||0,1);k++;(S._holy||(S._holy=[])).push([r,c]);}}));if(S._holy){CLSFX.cleric(S._holy);S._holy=null;}if(k)msgs.push(`✨ 聖なる光！アンデッド${k}体がひるんだ`);}if(sell){if(cl){gainXp(sell);flash('bXp');}else{addGold(sell);flash('bGd');}}msgs.push(`HP+${h}`+(sell?`（余り→${cl?'✨経験値':'💰'}+${sell}）`:''));flash('bHp');}
     else if(g==='coin'){const a=Math.round(n*S.goldPer*mult);addGold(a);msgs.push(`お金+${a}`);flash('bGd');
-      if(sv('rain')&&n>=SYS_P.rainN){const tm=sv('rain')>=4&&n>=SYS_P.rainTwice?2:1;for(let i=0;i<tm;i++)sysRain(n,remove,msgs);}
+      if(sv('rain')&&n>=SYS_P.rainN){const tm=sv('rain')>=4&&n>=SYS_P.rainTwice?2:1;for(let i=0;i<tm;i++)sysRain(n,remove,msgs,i+1);}
       if(sv('dodge')&&n>=SYS_P.dodgeN){const c=dodgeCut(n);S.dodge=Math.max(S.dodge||0,c);if(c>=1)S.dodgeCd=SYS_P.dodgeCd;msgs.push(c>=1?'💨 身構えた：次の攻撃をかわす':`💨 身構えた：次の攻撃−${Math.round(c*100)}%`);}
       if(S.cls==='thief'&&!sysOn()&&CK2.coinN&&n>=CK2.coinN)aoe(Math.round(a*CK2.coinK),()=>true,'💰 コインの雨！敵全体に','#ffd54a');}
     if(S.cls==='vampire'&&CK2.bat&&(g==='potion'||(CK2.bat===1&&g==='shield'))&&n>=CK2.batN&&!S.bat){S.bat=1;msgs.push(CK2.batCut>=1?'🦇 闇にまぎれた（次の攻撃を受けない）':'🦇 闇にまぎれた（次の攻撃が半分になる）');}
@@ -2916,8 +2921,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.28.5';
+const VERSION='0.28.6';
 const CHANGELOG=[
+  {v:'0.28.6',d:'2026-12-16',items:['🌧️ コインの雨に、金色の雨が降る見た目を足しました。2回降るときは、少し遅れて「2回目！」と出ます']},
   {v:'0.28.5',d:'2026-12-16',items:['❤️ レベルアップの体力強化を「最大HP+10%・HPを全回復」にしました','🗝️ 盗賊が盾を鍛えたときの伸びを少し大きくしました（もろすぎたため）']},
   {v:'0.28.4',d:'2026-12-16',items:['🗝️ 盗賊の手袋を、ほかの職業と同じ+2にしました（得意は💰1枚3のまま）']},
   {v:'0.28.3',d:'2026-12-16',items:['🎯 急所狙いに照準を出すようにしました。つないでいるあいだ急所の敵に照準が付き、倒せるときは赤くなります']},
