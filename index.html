@@ -1906,7 +1906,8 @@ function drawAtmos(now,cs){
   }
 }
 /* ---------- render ---------- */
-let dpr=1,lastT=0,FDT=0,skipOdd=false;
+let dpr=1,lastT=0,FDT=0,skipOdd=false,lastDraw=0,lastTouch=0;
+document.addEventListener('pointerdown',()=>{lastTouch=performance.now();},true);
 function layout(){
   const app=$('app');const other=['top','bars','stats','preview','log','skills'].reduce((a,id)=>a+$(id).offsetHeight,0)+5*7+14;
   const avail=Math.min(app.clientWidth-4,app.clientHeight-other,500);
@@ -1924,9 +1925,12 @@ function frame(t){
   if(S&&inGame){
     let fall=false;
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){const tl=S.board[r][c];if(tl.ry===undefined)tl.ry=r;if(tl.ry<r){tl.ry=Math.min(r,tl.ry+dt*7.5);fall=true;}else if(tl.ry>r)tl.ry=r;if(tl.hit&&t-tl.hit<300)fall=true;}
-    /* 何も動いていないときは30コマ/秒に落とす（背景のゆらぎだけなので見た目は変わらず、電池と発熱を抑える） */
+    /* 何も動いていないときはコマ数を落とす（背景のゆらぎだけなので見た目はほぼ変わらず、電池と発熱を抑える）。
+       2026-12-16：30コマ/秒のままだと、考えているあいだもずっと盤面を描き直していて電池を食っていた（ユーザー「バッテリー減るのが激しい」）。
+       動きが止まったら15コマ/秒、3秒さわらなければ8コマ/秒 */
     const quiet=!fall&&!chain.length&&!dragging&&!AIM&&!BANNER&&!POP&&!FLASH&&!FLOATS.length&&!PARTS.length&&!RINGS.length&&!RAINW.length&&!RAINHOLD()&&!BOLTS.length&&!CFX.length&&!ZLUNGE.length&&!RETS.length&&!(TUT&&TUT.path);
-    if(quiet&&!(skipOdd=!skipOdd)){FDT=0;}else{FDT=quiet?dt*2:dt;draw(t);}
+    const gap=!quiet?0:(t-lastTouch>3000?125:66);
+    if(quiet&&t-lastDraw<gap){FDT=0;}else{FDT=quiet?Math.min(.2,(t-lastDraw)/1000):dt;lastDraw=t;draw(t);}
   }
   requestAnimationFrame(frame);
 }
@@ -2932,8 +2936,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.28.8';
+const VERSION='0.28.9';
 const CHANGELOG=[
+  {v:'0.28.9',d:'2026-12-16',items:['🔋 考えているあいだの画面の描き直しを減らして、電池の減りを抑えました']},
   {v:'0.28.8',d:'2026-12-16',items:['🌧️ コインの雨の2回目を、すぐ続けて降らせるようにしました']},
   {v:'0.28.7',d:'2026-12-16',items:['🌧️ コインの雨が2回降るとき、1回目と2回目がはっきり分かるようにしました（金色の幕が2回通り、2回目は「もう一度！」と揺れる）']},
   {v:'0.28.6',d:'2026-12-16',items:['🌧️ コインの雨に、金色の雨が降る見た目を足しました']},
