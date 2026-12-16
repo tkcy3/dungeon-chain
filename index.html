@@ -1123,14 +1123,14 @@ const SYS={
   /* 盗賊（2026-12-16）。お金はどれも「次の店までの必要額の何%」で決める（店の値段に合わせて伸び、後半も効き目が変わらない） */
   pick:{ic:'🪙',n:'スリ',lv:['剣で倒した敵1体ごとに、次の店までの必要額の1%ぶん💰を抜き取る','抜き取る量が1.5%に','⭐強化個体・中ボス・ボスからは5%抜き取る','倒しきれなかった敵からも、0.5%ずつ抜き取る']},
   rain:{ic:'🌧️',n:'コインの雨',lv:['💰を5つ以上つなぐと、同じ数の剣でつないだときの攻撃の0.15倍が、敵全体に降る','雨の威力が0.25倍に','雨で倒した敵1体ごとに、次の店までの必要額の1%ぶん💰が出る','8つ以上つなぐと、雨が2回降る']},
-  vital:{ic:'🎯',n:'急所狙い',lv:['攻撃を5つ以上つなぐと、つないだ中でいちばん手強い敵に2倍の一撃','3倍の一撃に','倒しきれなかった急所の敵に印がつき、受けるダメージが1.5倍になる','急所で倒すと、次の店までの必要額の10%ぶん💰を奪う']},
-  dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−25%','−40%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']}};
+  vital:{ic:'🎯',n:'狙撃',lv:['攻撃を5つ以上つなぐと、盤面でHPがいちばん多い敵を狙撃する（チェーンの攻撃×2。線の外でも当たる）','狙撃が×3に','狙撃した敵のまわり8マスにも、チェーンの攻撃×0.5','狙撃で倒すと、次の店までの必要額の10%ぶん💰を奪う']},
+  dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−30%','−50%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']}};
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
   'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
-  'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも、スリで抜き取る'},'pick+vital':{n:'義賊',d:'急所で倒した敵からのスリが3倍'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも抜き取る'},
-  'rain+vital':{n:'黄金の弾',d:'たまっている💰が多いほど、急所の一撃が強くなる（最大+2倍）'},'dodge+rain':{n:'黄金の霧',d:'雨に打たれた敵は、次のターン攻撃が半分'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いた次の急所は、倍率+2'}};
+  'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも、スリで抜き取る'},'pick+vital':{n:'義賊',d:'狙撃で倒した敵からのスリが3倍'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも抜き取る'},
+  'rain+vital':{n:'黄金の弾',d:'たまっている💰が多いほど、狙撃が強くなる（最大+2倍）'},'dodge+rain':{n:'黄金の霧',d:'雨に打たれた敵は、次のターン攻撃が半分'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いた次の狙撃は、倍率+2'}};
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
-  pickK:[.01,.015],pickBig:.05,pickHit:.005,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.25,.4],dodgeAll:7,dodgeCd:5,bulletK:2,shadowK:2,gieK:3};
+  pickK:[.01,.015],pickBig:.05,pickHit:.005,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:2,shadowK:2,gieK:3};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
 /* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
    盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
@@ -1139,9 +1139,11 @@ const cn=k=>(CLS_NUM[(S&&S.cls)||'warrior']||CLS_NUM.warrior)[k];
 const gNeedP=p=>Math.max(1,Math.round(S.goldNeed*p));
 /* ---- 盗賊の系統（2026-12-16） ---- */
 const rainD=n=>Math.max(1,Math.round((S.baseDmg+n*S.weaponDmg)*chainMult(n)*SYS_P.rainK[sv('rain')>=2?1:0]*km('rain')));   // 同じ数の剣でつないだときの攻撃×0.15（Lv2で×0.25）。2026-12-16：×0.3/×0.5ではB100の元凶を雨で一撃（剣22・店33回）
-const dodgeCut=n=>sv('dodge')>=4&&n>=SYS_P.dodgeAll&&!(S.dodgeCd>0)?1:Math.min(.6,SYS_P.dodgeK[sv('dodge')>=2?1:0]*km('dodge'));
+const dodgeCut=n=>sv('dodge')>=4&&n>=SYS_P.dodgeAll&&!(S.dodgeCd>0)?1:Math.min(.7,SYS_P.dodgeK[sv('dodge')>=2?1:0]*km('dodge'));
 const pickAmt=t=>gNeedP((sv('pick')>=3&&(t.elite||t.boss||t.mini)?SYS_P.pickBig:SYS_P.pickK[sv('pick')>=2?1:0])*km('pick'));
-function vitalOf(cells){if(!sv('vital')||cells.length<SYS_P.vitalN)return null;let b=null;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&(!b||t.hp>tileAt(b).hp))b=p;}return b;}
+/* 狙撃（2026-12-17：急所狙いから。ユーザー「大物を中心に、旧狙撃手の狙撃にしてしまっても」）。攻撃を5つ以上つなぐと、盤面でHPがいちばん多い敵を撃つ。線の外でも当たる */
+function vitalOf(cells){if(!sv('vital')||cells.length<SYS_P.vitalN)return null;let b=null,bh=-1;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(isEnemy(t)&&t.hp>0&&t.hp>bh){bh=t.hp;b=[r,c];}}return b;}
+const sameP=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];
 function vitalMul(){let m=SYS_P.vitalK[sv('vital')>=2?1:0]*km('vital');if(awk('rain','vital'))m+=SYS_P.bulletK*Math.min(1,S.gold/S.goldNeed);if(S.shadow&&awk('dodge','vital'))m+=SYS_P.shadowK;return Math.round(m*10)/10;}
 /* コインの雨（2026-12-16）：ダメージはその場で入れ、見た目は降るたびに見せる。2回目は0.45秒遅らせて「2回目！」と出す（同時だと1回にしか見えなかった） */
 /* 2026-12-16：同時だと1回にしか見えない（ユーザー「1回のアクションに見える」）。
@@ -1248,11 +1250,14 @@ function commitChain(){
     for(const p of cells){const t=tileAt(p);
       if(t.t==='sword'){remove.add(p[0]*N+p[1]);continue;}
       hitN++;if(p===lastE){const hd=dmgTo(t,Math.round(dmg*HUNT));hitNum(p[0],p[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p,t0:performance.now()});}
-      if(p===vp){const hd=dmgTo(t,Math.round(dmg*vm));hitNum(p[0],p[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p,t0:performance.now()});sysPop(p[0],p[1],`急所！×${vm}`,'#ff8a8a');msgs.push(`🎯 急所 ×${vm}`);}
-      applyDmg(t,dmgTo(t,p===lastE?Math.round(dmg*HUNT):p===vp?Math.round(dmg*vm):dmg));if(p===lastE)msgs.push(`🏹 狙い撃ち ${Math.round(dmg*HUNT)}`);
-      if(t.hp<=0){remove.add(p[0]*N+p[1]);killed++;xp+=xpOf(t);kl.push([t,p]);if(p===vp)vKill=true;}else{t.hit=now;if(p===vp&&sv('vital')>=3)t.mark=1;}}
-    if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(p===vp&&awk('pick','vital')?SYS_P.gieK:1);if(sv('pick')>=4)for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0)g+=gNeedP(SYS_P.pickHit*km('pick'));}if(g){addGold(g);msgs.push(`🪙 スリ 💰+${g}`);if(kl.length)flyTo(kl.map(x=>x[1]),'bGd','💰');}}
-    if(vKill&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 急所から 💰+${g}`);}
+      if(sameP(p,vp))continue;   // 狙撃する敵は、ふつうの攻撃のかわりに狙撃が当たる（下）
+      applyDmg(t,dmgTo(t,p===lastE?Math.round(dmg*HUNT):dmg));if(p===lastE)msgs.push(`🏹 狙い撃ち ${Math.round(dmg*HUNT)}`);
+      if(t.hp<=0){remove.add(p[0]*N+p[1]);killed++;xp+=xpOf(t);kl.push([t,p]);}else t.hit=now;}
+    if(vp){const t=tileAt(vp),hd=dmgTo(t,Math.round(dmg*vm));hitNum(vp[0],vp[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p:vp,t0:performance.now()});sysPop(vp[0],vp[1],`狙撃！×${vm}`,'#ff8a8a');msgs.push(`🎯 狙撃 ×${vm}`);
+      applyDmg(t,hd);if(t.hp<=0){remove.add(vp[0]*N+vp[1]);killed++;xp+=xpOf(t);kl.push([t,vp]);vKill=true;}else t.hit=now;
+      if(sv('vital')>=3){const sd=Math.round(dmg*SYS_P.splashK*km('vital')),sp=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const r=vp[0]+dr,c=vp[1]+dc;if((!dr&&!dc)||r<0||c<0||r>=N||c>=N||remove.has(r*N+c))continue;const e=S.board[r][c];if(!isEnemy(e)||e.hp<=0)continue;const d2=dmgTo(e,sd);hitNum(r,c,d2,'#ff9a7a',d2/e.maxHp);applyDmg(e,d2);sp.push([r,c]);if(e.hp<=0){remove.add(r*N+c);killed++;xp+=xpOf(e);}else e.hit=now;}if(sp.length)burst(sp,'#ff8a6a',.7);}}
+    if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(sameP(p,vp)&&awk('pick','vital')?SYS_P.gieK:1);if(sv('pick')>=4)for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0)g+=gNeedP(SYS_P.pickHit*km('pick'));}if(g){addGold(g);msgs.push(`🪙 スリ 💰+${g}`);if(kl.length)flyTo(kl.map(x=>x[1]),'bGd','💰');}}
+    if(vKill&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 狙撃で奪った 💰+${g}`);}
     const ck=killed;if(sv('parry')>=1&&cells.length>=SYS_P.parryN){S.mikiri=sv('parry')>=3?2:1;msgs.push('🌀 受け流しの構え');}
     {const [bk,bx]=dragApply(cells,remove,msgs);killed+=bk;xp+=bx;}
     zmbBite(cells,msgs);
@@ -1511,7 +1516,7 @@ function showHelp(back){const M=[[3,1],[4,1.2],[5,1.4],[7,1.8],[10,2.6],[14,4.1]
     <div class="hcard"><h4>長いほど 強い</h4><div class="hbars">${M.map(([n,x])=>`<div><em>×${x}</em><b style="height:${x/4.1*62}px"></b>${n}</div>`).join('')}</div></div>
     <div class="hcard"><h4>敵の数字</h4><div class="hen"><div class="et">💀<i style="right:5px;top:3px;color:#7fc4ff">2</i><i style="left:6px;bottom:3px;color:#ffd54a">3</i><i style="right:6px;bottom:3px;color:#ff6b6b">8</i></div>
       <ul><li><span style="color:#ffd54a">●</span> 攻撃</li><li><span style="color:#ff6b6b">●</span> HP</li><li><span style="color:#7fc4ff">●</span> 装甲</li><li>✂️ 削ると 攻撃も へる</li></ul></div></div>
-    <div class="hcard"><h4>技の系統</h4><p style="font-size:14.5px;color:#d9cfc2;margin:4px 0 0;line-height:1.7">レベルアップで覚える（2つまで・4段階）<br>💪 🔥竜の炎　🧱鉄壁　🌀受け流し　🩸吸血の剣<br>🗝️ 🪙スリ　🌧️コインの雨　🎯急所狙い　💨身のこなし<br>チェーンの長さで ひとりでに発動<br>2つとも育てきると ✨覚醒</p></div>
+    <div class="hcard"><h4>技の系統</h4><p style="font-size:14.5px;color:#d9cfc2;margin:4px 0 0;line-height:1.7">レベルアップで覚える（2つまで・4段階）<br>💪 🔥竜の炎　🧱鉄壁　🌀受け流し　🩸吸血の剣<br>🗝️ 🪙スリ　🌧️コインの雨　🎯狙撃　💨身のこなし<br>チェーンの長さで ひとりでに発動<br>2つとも育てきると ✨覚醒</p></div>
     <div class="hcard"><h4>💰がたまると</h4><p style="font-size:14.5px;color:#d9cfc2;margin:4px 0 0;line-height:1.7">🧔 行商人が来て 強化を売ってくれる<br>🛡️が あふれた分は 💰になる</p></div>
     <div class="hcard"><div class="hico"><div><span>👆</span>長押しで説明</div><div><span>⬇️</span>2ターンで1階</div><div><span>👑</span>20階ごとにボス</div><div><span>💾</span>自動セーブ</div></div></div>
   </div>`);$('pgBack').onclick=back||closeModal;}
@@ -1819,10 +1824,11 @@ function updatePreview(){
   const bn=chainBonus(n);let mu=chainMult(n),mixPv=0;
   if(g==='atk'){const sw=tiles.filter(t=>t.t==='sword').length;const d=chainDmg(chain,S.cls==='gambler'?gRoll():1);const en=chain.filter(p=>isEnemy(tileAt(p)));
     const lastE=S.cls==='hunter'?lastEnemyOf(chain):null,vp=vitalOf(chain),vm=vp?vitalMul():1;
-    en.forEach(p=>{const e=tileAt(p);if(wouldDie(e,dmgTo(e,p===lastE?Math.round(d*HUNT):p===vp?Math.round(d*vm):d)))kills.add(p[0]*N+p[1]);});
+    en.forEach(p=>{const e=tileAt(p);if(!sameP(p,vp)&&wouldDie(e,dmgTo(e,p===lastE?Math.round(d*HUNT):d)))kills.add(p[0]*N+p[1]);});
+    if(vp){const e=tileAt(vp);if(wouldDie(e,dmgTo(e,Math.round(d*vm))))kills.add(vp[0]*N+vp[1]);}
     const brn=dragBurn(chain);brn.forEach(b=>{if(wouldDie(b.e,b.dd))kills.add(b.p[0]*N+b.p[1]);});
     const dgT=brn.length?`<span style="color:#ff8a3a">🔥となり${brn.length}体</span> `:'';const zN=S.cls==='zombie'?en.filter(p=>{const e=tileAt(p);return !kills.has(p[0]*N+p[1])&&!e.boss&&!e.mini;}).length:0;const zT=zN?`<span style="color:#7be07b">🧟ゾンビ化${zN}体</span> `:'';
-    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:'')+(vp?` <span style="color:#ff8a8a">🎯急所×${vm}</span>`:'')+(sv('parry')>=1&&chain.length>=SYS_P.parryN?' 🌀受け流しの構え':'')+(sv('drain')>=4&&!(S.feastCd>0)&&kills.size>=SYS_P.feastN?' 🩸血の防壁':''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
+    main=dgT+zT+(en.length?`⚔️ 敵${en.length}体に <b>${d}</b> ダメージ`+(lastE?`（🏹いちばん倒しにくい敵に${Math.round(d*HUNT)}）`:'')+`（撃破${kills.size}${S.cls==='gambler'?'?':''}）`+(S.cls==='vampire'&&kills.size?` 🩸+${Math.round(kills.size*drainOf()*(1+(S.blood||0)*BLOOD_K))}`:'')+(vp?` <span style="color:#ff8a8a">🎯狙撃×${vm}</span>`:'')+(sv('parry')>=1&&chain.length>=SYS_P.parryN?' 🌀受け流しの構え':'')+(sv('drain')>=4&&!(S.feastCd>0)&&kills.size>=SYS_P.feastN?' 🩸血の防壁':''):`⚔️ 剣${sw}本（敵をつなぐと${d}ダメージ）`);}
   else{const pv1=(g,n)=>{let main='';
   if(g==='shield'&&S.cls==='zombie'){main=`🧟 HP +${Math.min(Math.round(n*zHealPer()*mu),S.maxHp-S.hp)}`;}
   else if(g==='potion'&&S.cls==='vampire'&&CK2.bat===2){main=n>=CK2.batN?(S.bat?'🦇 もう闇にまぎれている':(CK2.batCut>=1?'🦇 闇にまぎれる → 次の敵の攻撃を受けない':'🦇 闇にまぎれる → 次の敵の攻撃が半分')):`🦇 ${CK2.batN}つで闇にまぎれる（🧪は飲めない）`;}
@@ -1976,7 +1982,7 @@ function draw(now){
   const inChain=new Set(chain.map(p=>p[0]*N+p[1]));
   let dmg=0,g=null;if(chain.length){g=groupOf(tileAt(chain[0]).t);if(g==='atk')dmg=chainDmg(chain);}
   /* 狙撃手：狙い撃ちの的になる敵（照準を出す） */
-  /* 照準：狙撃手の「いちばん手強い敵」と同じ見せ方を、盗賊の急所狙いにも使う（2026-12-16） */
+  /* 照準：狙撃手の「いちばん手強い敵」と同じ見せ方を、盗賊の狙撃にも使う（2026-12-16） */
   const snp=(g==='atk'&&chain.length)?(S.cls==='hunter'?lastEnemyOf(chain):vitalOf(chain)):null,snpK=snp?snp[0]*N+snp[1]:-1,snpM=S.cls==='hunter'?HUNT:(snp?vitalMul():1);
   const emojiFont=`${cs*.46}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){
@@ -2936,8 +2942,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.28.9';
+const VERSION='0.29.0';
 const CHANGELOG=[
+  {v:'0.29.0',d:'2026-12-17',items:['🎯 盗賊の「急所狙い」を「狙撃」に作り直しました。攻撃を5つ以上つなぐと、盤面でHPがいちばん多い敵を撃ちます（線の外でも当たる）','💨 身のこなしで減らせるダメージを増やしました（−30%／−50%）']},
   {v:'0.28.9',d:'2026-12-16',items:['🔋 考えているあいだの画面の描き直しを減らして、電池の減りを抑えました']},
   {v:'0.28.8',d:'2026-12-16',items:['🌧️ コインの雨の2回目を、すぐ続けて降らせるようにしました']},
   {v:'0.28.7',d:'2026-12-16',items:['🌧️ コインの雨が2回降るとき、1回目と2回目がはっきり分かるようにしました（金色の幕が2回通り、2回目は「もう一度！」と揺れる）']},
