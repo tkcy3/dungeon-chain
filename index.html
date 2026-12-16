@@ -1003,7 +1003,7 @@ function enemyPhase(msgs,skipZ){
     const top=atks.length?atks.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)):null;if(top)sysPop(top[1],top[2],c>=1?'かわした！':`かわした -${cut}`,'#bfe8ff');msgs.push(c>=1?`💨 身のこなし：${cut}の攻撃を全部かわした`:`💨 身のこなし：${cut}かわした`);
     if(sv('dodge')>=3&&cut>0){const g=Math.round(cut*km('dodge'));addGold(g);msgs.push(`💨 かわした分 💰+${g}`);}
     if(awk('dodge','pick')){let g=0;for(const x of atks)if(x[3]+x[4]>0)g+=gNeedP(SYS_P.pickK[sv('pick')>=2?1:0]*km('pick'));if(g){addGold(g);msgs.push(`🪙 すれ違いざまに 💰+${g}`);}}
-    if(awk('dodge','vital'))S.shadow=1;}}
+    if(awk('dodge','vital')&&top)S._shd=[top[0],top[1],top[2]];}}
   if(S.bat){S.bat=0;if(sum>0){const k=CK2.batCut;sum=Math.round(sum*(1-k));total=Math.round(total*(1-k));pierce=Math.round(pierce*(1-k));msgs.push(`🦇 闇にまぎれて、攻撃を${k>=1?'かわした':'半分かわした'}`);}}
   S._bl=0;S._px=0;if(sum>0){const bl=Math.min(S.armor,total);S._bl=bl;S.armor-=bl;let d=total-bl+pierce;if(d>0&&S.dr)d=Math.max(0,d-S.dr);if(d>0&&S.tmpHp){const u=Math.min(S.tmpHp,d);S.tmpHp-=u;d-=u;}
     if(d>0&&S.wallT>0&&sv('wall')>=2)d=awk('parry','wall')?0:Math.round(d/2);
@@ -1025,6 +1025,7 @@ function enemyPhase(msgs,skipZ){
   if(awk('drain','parry')&&S._pdef&&S._pdef.length){const h=Math.min(S.maxHp-S.hp,Math.round(S._pdef.reduce((a,x)=>a+x[3],0)*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(`🩸 そらした血を吸った HP+${h}`);}}
   if(S._px){const px=S._px;if(sv('parry')>=2){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0],d=Math.round(px*SYS_P.parryRet*km('parry'));hitNum(m[1],m[2],dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(m[1]*N+m[2]);S.kills++;gainXp(xpOf(e));msgs.push('🌀 いなして倒した');}else e.hit=performance.now();}}
     if(awk('drain','parry')){const h=Math.min(S.maxHp-S.hp,Math.round(px*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(`🩸 受け流した血を吸った HP+${h}`);}}}
+  if(S._shd){const sh=S._shd;S._shd=null;shadowShot(sh,exploded,msgs);}
   if(exploded.size){if(boomN){sfx('boom');S._boom=true;}removeAndFill(exploded);}
   const live=all();
   for(const [e,r,c] of live){
@@ -1130,7 +1131,7 @@ const SYS={
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
   'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
   'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも、スリで抜き取る'},'pick+vital':{n:'義賊',d:'狙撃で倒した敵からのスリが3倍'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも抜き取る'},
-  'rain+vital':{n:'黄金の弾',d:'たまっている💰が多いほど、狙撃が強くなる（最大+2倍）'},'dodge+rain':{n:'黄金の霧',d:'雨に打たれた敵は、次のターン攻撃が半分'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いた次の狙撃は、倍率+2'}};
+  'rain+vital':{n:'黄金の弾',d:'たまっている💰が多いほど、狙撃が強くなる（最大+2倍）'},'dodge+rain':{n:'黄金の霧',d:'雨に打たれた敵は、次のターン攻撃が半分'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'}};
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,pickHit:.005,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:2,shadowK:2,gieK:3};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
@@ -1147,7 +1148,17 @@ const pickAmt=t=>gNeedP((sv('pick')>=3&&(t.elite||t.boss||t.mini)?SYS_P.pickBig:
 /* 2026-12-17 06:16：線の外まで撃つと「実質の2回攻撃」で、つないでいない敵に照準が付くのも不自然（ユーザー）。なぞった中の大物だけを撃つ */
 function vitalOf(cells){if(!sv('vital')||cells.length<SYS_P.vitalN)return null;let b=null,bh=-1;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0&&t.hp>bh){bh=t.hp;b=p;}}return b;}
 const sameP=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];
-function vitalMul(){let m=SYS_P.vitalK[sv('vital')>=2?1:0]*km('vital');if(awk('rain','vital'))m+=SYS_P.bulletK*Math.min(1,S.gold/S.goldNeed);if(S.shadow&&awk('dodge','vital'))m+=SYS_P.shadowK;return Math.round(m*10)/10;}
+/* 影の刃（覚醒、2026-12-17 作り直し）：かわしたら、攻撃してきた中でいちばん強い敵を撃ち返す。倍率・貫通・奪うお金は狙撃と同じ。
+   ダメージの元は、最後につないだ剣の一撃（身のこなしは💰のターンに構えるので、その前の攻撃）。前は「次の狙撃の倍率+2」だったが、狙撃はもともと大物をほぼ倒せるので余りになっていた（ユーザー「覚醒後の強さが欲しい」） */
+function shadowShot(sh,exploded,msgs){const [e,r,c]=sh;if(S.board[r][c]!==e||exploded.has(r*N+c)||e.hp<=0)return;
+  const base=S.lastDmg||(S.baseDmg+S.weaponDmg),vm=vitalMul(),now=performance.now();let k=0,xp=0;
+  const hit=(t,r2,c2,d,col)=>{const hd=dmgTo(t,d);hitNum(r2,c2,hd,col,hd/t.maxHp+.2);applyDmg(t,hd);if(t.hp<=0){exploded.add(r2*N+c2);k++;xp+=xpOf(t);return true;}t.hit=now;return false;};
+  RETS.push({p:[r,c],t0:now});sysPop(r,c,`撃ち返し！×${vm}`,'#ff8a8a');const vk=hit(e,r,c,Math.round(base*vm),'#ff5a5a');
+  if(sv('vital')>=3){const sd=Math.round(base*SYS_P.splashK*km('vital')),sp=[];PIERCE.push({p:[r,c],t0:now});
+    for(let i=0;i<N;i++)for(const [r2,c2] of [[r,i],[i,c]]){if((r2===r&&c2===c)||exploded.has(r2*N+c2))continue;const t=S.board[r2][c2];if(!isEnemy(t)||t.hp<=0)continue;hit(t,r2,c2,sd,'#ff9a7a');sp.push([r2,c2]);}if(sp.length)burst(sp,'#ff8a6a',.7);}
+  if(vk&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 撃ち返しで奪った 💰+${g}`);}
+  msgs.push(`🗡️ 影の刃：撃ち返した`+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);anomKills(k);}}
+function vitalMul(){let m=SYS_P.vitalK[sv('vital')>=2?1:0]*km('vital');if(awk('rain','vital'))m+=SYS_P.bulletK*Math.min(1,S.gold/S.goldNeed);return Math.round(m*10)/10;}
 /* コインの雨（2026-12-16）：ダメージはその場で入れ、見た目は降るたびに見せる。2回目は0.45秒遅らせて「2回目！」と出す（同時だと1回にしか見えなかった） */
 /* 2026-12-16：同時だと1回にしか見えない（ユーザー「1回のアクションに見える」）。
    1回目と2回目を「波」として分けて見せる：盤面を上から下へ金色の幕が通り、真ん中に大きく「コインの雨！」「もう一度！」。
@@ -1249,9 +1260,9 @@ function commitChain(){
   if(g==='atk'){
     const swords=cells.filter(p=>tileAt(p).t==='sword').length;
     let roll=S.cls==='gambler'?gTake():1;
-    const dmg=chainDmg(cells,roll),lastE=S.cls==='hunter'?lastEnemyOf(cells):null;
+    const dmg=chainDmg(cells,roll);S.lastDmg=dmg;const lastE=S.cls==='hunter'?lastEnemyOf(cells):null;
     if(S.cls==='gambler')msgs.push(gMsg(roll));
-    let killed=0,xp=0,hitN=0,vKill=false;const now=performance.now(),kl=[],vp=vitalOf(cells),vm=vp?vitalMul():1;if(vp)S.shadow=0;
+    let killed=0,xp=0,hitN=0,vKill=false;const now=performance.now(),kl=[],vp=vitalOf(cells),vm=vp?vitalMul():1;
     for(const p of cells){const t=tileAt(p);
       if(t.t==='sword'){remove.add(p[0]*N+p[1]);continue;}
       hitN++;if(p===lastE){const hd=dmgTo(t,Math.round(dmg*HUNT));hitNum(p[0],p[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p,t0:performance.now()});}
@@ -2957,8 +2968,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.29.8';
+const VERSION='0.29.9';
 const CHANGELOG=[
+  {v:'0.29.9',d:'2026-12-17',items:['🗡️ 覚醒「影の刃」を作り直しました。身のこなしでかわしたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返します']},
   {v:'0.29.8',d:'2026-12-17',items:['📝 冒険の記録（メモ用コピー）に、遊んだバージョンを入れました。途中で更新されたときは「v0.29.3→0.29.8」のように出ます']},
   {v:'0.29.7',d:'2026-12-17',items:['🧔 行商人まわりを少し調整しました']},
   {v:'0.29.6',d:'2026-12-17',items:['🧔 行商人まわりを少し調整しました']},
