@@ -1147,21 +1147,21 @@ function vitalMul(){let m=SYS_P.vitalK[sv('vital')>=2?1:0]*km('vital');if(awk('r
 /* 2026-12-16：同時だと1回にしか見えない（ユーザー「1回のアクションに見える」）。
    1回目と2回目を「波」として分けて見せる：盤面を上から下へ金色の幕が通り、真ん中に大きく「コインの雨！」「もう一度！」。
    2回目は0.8秒あけ、色を白っぽい金にして、盤面を揺らす。敵のHPの数字も、2回目が当たるまでは1回目のあとの値で見せる */
-let RAINW=[];const RAIN_GAP=800;
+let RAINW=[];const RAIN_GAP=380;   // 2026-12-16 22:25：HPを2段階で減らすのはやめ、2回の演出を素早く続ける（ユーザー）
 const RAINHOLD=()=>S&&S.board.some(row=>row.some(t=>t&&t.rainHoldT>performance.now()));
 const dispHp=t=>t.hp+((t.rainHold&&performance.now()<t.rainHoldT)?t.rainHold:0);
 function rainFx(hits,dm,k,nth){const now=performance.now(),cs=cv.width/N,col=nth>1?'#fff3b0':'#ffd54a';
   RAINW.push({t0:now,col,nth});
   for(let i=0;i<(nth>1?60:40);i++)PARTS.push({x:Math.random()*cv.width,y:-cs*(.1+Math.random()*1.2),vx:(Math.random()-.5)*cs*.3,vy:cs*(5+Math.random()*3),life:0,max:.6+Math.random()*.35,c:col,s:cs*(.05+Math.random()*.05)});
   hits.forEach(([r,c],i)=>hitNum(r,c,dm[i][0],col,dm[i][1]+(nth>1?.3:0)));if(hits.length){burst(hits,col,k?1.5:.8);hits.forEach(p=>RINGS.push({p,t0:now,col}));}
-  FLOATS.push({text:nth>1?'🌧️ もう一度！':'🌧️ コインの雨！',x:cv.width/2,y:cs*2.6,t0:now,col,sz:.5,dur:900});
+  FLOATS.push({text:nth>1?'🌧️ もう一度！':'🌧️ コインの雨！',x:cv.width/2,y:cs*(nth>1?3.5:2.4),t0:now,col,sz:.5,dur:900});
   if(nth>1)shake();sfx('tcoin');}
 function drawRainW(now,cs){RAINW=RAINW.filter(w=>now-w.t0<450);for(const w of RAINW){const e=(now-w.t0)/450,y=e*cv.height*1.15,h=cs*1.6;
   const g=ctx.createLinearGradient(0,y-h,0,y);g.addColorStop(0,'rgba(255,213,74,0)');g.addColorStop(1,w.nth>1?'rgba(255,248,200,.55)':'rgba(255,213,74,.45)');ctx.save();ctx.fillStyle=g;ctx.fillRect(0,y-h,cv.width,h);ctx.restore();}}
 function sysRain(n,remove,msgs,nth=1){const d0=rainD(n),now=performance.now(),hits=[],dm=[];let k=0,xp=0,g=0;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||t.hp<=0)continue;const d=dmgTo(t,d0);hits.push([r,c]);dm.push([d,d/t.maxHp]);applyDmg(t,d);if(awk('dodge','rain'))t.weak=1;
     if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);if(sv('rain')>=3)g+=gNeedP(SYS_P.rainDrop*km('rain'));if(awk('pick','rain'))g+=pickAmt(t);}else t.hit=now;}
-  if(!window.BOTFAST){if(nth>1){const until=now+RAIN_GAP;hits.forEach(([r,c],i)=>{const t=S.board[r][c];if(t&&t.hp>0){t.rainHold=(t.rainHoldT>now?t.rainHold:0)+dm[i][0];t.rainHoldT=until;}});setTimeout(()=>rainFx(hits,dm,k,nth),RAIN_GAP);}else rainFx(hits,dm,k,nth);}
+  if(!window.BOTFAST){if(nth>1){setTimeout(()=>rainFx(hits,dm,k,nth),RAIN_GAP);}else rainFx(hits,dm,k,nth);}
   S.kills+=k;if(xp)gainXp(xp);anomKills(k);if(g)addGold(g);
   msgs.push(`🌧️ コインの雨${nth>1?'（2回目）':''} ${d0}`+(k?`、${k}体撃破`:'')+(g?`・💰+${g}`:''));}
 const sysOn=()=>!!S&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
@@ -2932,8 +2932,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.28.7';
+const VERSION='0.28.8';
 const CHANGELOG=[
+  {v:'0.28.8',d:'2026-12-16',items:['🌧️ コインの雨の2回目を、すぐ続けて降らせるようにしました']},
   {v:'0.28.7',d:'2026-12-16',items:['🌧️ コインの雨が2回降るとき、1回目と2回目がはっきり分かるようにしました（金色の幕が2回通り、2回目は「もう一度！」と揺れる）']},
   {v:'0.28.6',d:'2026-12-16',items:['🌧️ コインの雨に、金色の雨が降る見た目を足しました']},
   {v:'0.28.5',d:'2026-12-16',items:['❤️ レベルアップの体力強化を「最大HP+10%・HPを全回復」にしました','🗝️ 盗賊が盾を鍛えたときの伸びを少し大きくしました（もろすぎたため）']},
