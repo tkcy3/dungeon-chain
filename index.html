@@ -686,7 +686,7 @@ const isEnemy=t=>t&&t.t==='skull';
 /* ---------- state ---------- */
 function newState(cls){
   GIVEUP=false;AIM=null;
-  const s={v:1,ts:Date.now(),rid:Math.random().toString(36).slice(2,10),turn:0,kills:0,level:1,xp:0,xpNeed:16,
+  const s={v:1,ts:Date.now(),rid:Math.random().toString(36).slice(2,10),vh:[VERSION],turn:0,kills:0,level:1,xp:0,xpNeed:16,
     hp:50,maxHp:50,armor:0,maxArmor:4,armorPer:1,
     baseDmg:1,weaponDmg:2,healPer:2,goldPer:2,
     gold:0,goldNeed:70,shieldPts:0,shieldNeed:30,
@@ -1589,6 +1589,8 @@ function recordBest(){
 function startFromSave(json){
   const s=JSON.parse(json);if(!s.floor)s.floor=1+Math.floor(s.turn/2);if(!s.run)s.run={hit:true,shops:99,mute:0};
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)s.board[r][c].ry=r;
+  /* 遊んだバージョンを記録（途中で更新されたら足していく）。2026-12-17 山浦さん「プレイしたバージョンはログに残したい」 */
+  if(!Array.isArray(s.vh))s.vh=[];if(s.vh[s.vh.length-1]!==VERSION)s.vh.push(VERSION);
   S=s;startGame();
 }
 
@@ -2955,8 +2957,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.29.7';
+const VERSION='0.29.8';
 const CHANGELOG=[
+  {v:'0.29.8',d:'2026-12-17',items:['📝 冒険の記録（メモ用コピー）に、遊んだバージョンを入れました。途中で更新されたときは「v0.29.3→0.29.8」のように出ます']},
   {v:'0.29.7',d:'2026-12-17',items:['🧔 行商人まわりを少し調整しました']},
   {v:'0.29.6',d:'2026-12-17',items:['🧔 行商人まわりを少し調整しました']},
   {v:'0.29.5',d:'2026-12-17',items:['🧔 行商人まわりを少し調整しました']},
@@ -3465,7 +3468,7 @@ function reportText(){
     (cls?`系統：${cls}\n`:'')+(last?`直近：${last}\n`:'')+`（${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} 時点）`;
 }
 function runReportText(){const r=RUNS[RUNS.length-1];if(!r)return reportText();const c=CLASSES[r.c]||CLASSES.warrior;
-  return `📝 Dungeon Chain｜${r.n||getName()}（${c.n}）がB${r.f}F「${placeOf(r.f)}」で力尽きた。\n${r.t}ターン／撃破${r.k}／Lv${r.l}／最長${r.ch}チェーン${r.cl?'／👑元凶討伐':''}\n最深記録B${bestFloor()||r.f}F・冒険${Math.max(ACH.st.games||0,RUNS.length)}回目`+growText(r);}
+  return `📝 Dungeon Chain｜${r.n||getName()}（${c.n}）がB${r.f}F「${placeOf(r.f)}」で力尽きた。\n${r.t}ターン／撃破${r.k}／Lv${r.l}／最長${r.ch}チェーン${r.cl?'／👑元凶討伐':''}\n最深記録B${bestFloor()||r.f}F・冒険${Math.max(ACH.st.games||0,RUNS.length)}回目・${verText(r.vh)}`+growText(r);}
 function copyBtn(id,getText){const b=$(id);if(!b)return;const lab=b.innerHTML;b.onclick=async()=>{const ok=await copyText(getText());b.innerHTML=ok?'✅ コピーしました。メモ帳などに貼り付けてください':'コピーできませんでした';setTimeout(()=>b.innerHTML=lab,2600);};}
 
 /* ---------- run history & stats dashboard ---------- */
@@ -3493,7 +3496,7 @@ function consentBoot(){if(TKCS.needAsk())openConsent();}
 function devId(){try{let v=localStorage.getItem(LS_DEV);if(!v){v=Math.random().toString(36).slice(2,10);localStorage.setItem(LS_DEV,v);}return v;}catch(e){return 'x';}}
 function shareRun(prog){if(TUT||!S||!shareOn())return;try{if(!S.rid)S.rid=Math.random().toString(36).slice(2,10);
   const R=S.run||{},nm=k=>(EK[k]&&EK[k].name)||k||'';
-  const d={v:VERSION,id:devId(),rid:S.rid,prog:prog?1:0,no:(ACH.st&&ACH.st.games)||0,cls:S.cls||'warrior',rnd:S.rndPick?1:0,floor:floorOf(),turn:S.turn,lv:S.level,kills:S.kills,chain:S.maxChain||0,clear:S.cleared||0,
+  const d={v:VERSION,vh:(S.vh||[]).join('>'),id:devId(),rid:S.rid,prog:prog?1:0,no:(ACH.st&&ACH.st.games)||0,cls:S.cls||'warrior',rnd:S.rndPick?1:0,floor:floorOf(),turn:S.turn,lv:S.level,kills:S.kills,chain:S.maxChain||0,clear:S.cleared||0,
     boss:(S.bossUp&&bossAlive())?nm(S.bossKind):'',killer:GIVEUP||prog?'':nm(S._topK),quit:!prog&&GIVEUP?1:0,min:R.t0?Math.round((Date.now()-R.t0)/60000):null,shops:R.shops||0,
     up:R.up||{},skills:(S.skills||[]).map(x=>x.id),sku:R.sku||{},sys:S.sys||{},awk:S.awk||'',kiw:S.kiw||{},grow:(S.grow||[]).map(x=>x[0]+':'+x[1]).join(','),
     stat:{hp:S.maxHp,ar:S.maxArmor,base:S.baseDmg,wpn:S.weaponDmg,heal:S.healPer,arp:S.armorPer,gold:S.goldPer,mag:S.mag||0}};
@@ -3505,12 +3508,14 @@ function shareProgress(minGap){if(!inGame||TUT||!S||!S.turn||S.hp<=0)return;if(S
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')shareProgress(10);});
 window.addEventListener('pagehide',()=>shareProgress(10));
 /* 育て方の記録（2026-12-15）：系統と段階・覚醒・極み、レベルアップで取った順（取った階）、店で買った数 */
+/* 遊んだバージョンの表示：1つなら v0.29.7、途中で更新されたら v0.29.3→0.29.7 */
+function verText(vh){vh=(vh&&vh.length)?vh:[VERSION];return 'v'+vh[0]+(vh.length>1?'→'+vh[vh.length-1]:'');}
 function growText(r){if(!r||!r.sy)return '';const L=['🌱 '+r.sy];if(r.gl)L.push('育て方：'+r.gl);if(r.sh)L.push('店：'+r.sh);return '\n'+L.join('\n');}
 function growOf(){if(!S||!sysOn())return {};const ks=sysKeys(),G=S.grow||[];
   const sy=ks.length?ks.map(k=>`${SYS[k].ic}${SYS[k].n}Lv${sv(k)}`+((S.kiw&&S.kiw[k])?`(極み${S.kiw[k]})`:'')).join('・')+(S.awk?` ✨${AWK[S.awk].n}`:''):'系統なし';
   const gl=G.filter(x=>!x[2]).map(x=>`${x[1]}(B${x[0]})`).join(' '),cnt={};G.filter(x=>x[2]).forEach(x=>cnt[x[1]]=(cnt[x[1]]||0)+1);
   return {sy,gl,sh:Object.keys(cnt).map(k=>k+cnt[k]).join(' '),sp:ks.length===SYS_MAX?ks.slice().sort().join('+'):''};}
-function recordRun(){if(TUT||!S)return;shareRun();RUNS.push({...growOf(),d:Date.now(),n:getName(),cu:S.curse||0,c:S.cls||'warrior',f:floorOf(),t:S.turn,k:S.kills,l:S.level,ch:S.maxChain||0,cl:S.cleared||0,e:GIVEUP?1:0});RUNS=RUNS.slice(-300);runsSave();}
+function recordRun(){if(TUT||!S)return;shareRun();RUNS.push({...growOf(),vh:(S.vh||[VERSION]).slice(),d:Date.now(),n:getName(),cu:S.curse||0,c:S.cls||'warrior',f:floorOf(),t:S.turn,k:S.kills,l:S.level,ch:S.maxChain||0,cl:S.cleared||0,e:GIVEUP?1:0});RUNS=RUNS.slice(-300);runsSave();}
 const VC={c1:'#3987e5',c2:'#d95926',c3:'#199e70',c4:'#c98500',grid:'#3a3238',ink:'#ece4d8',ink2:'#a99fae',surf:'#211a25'};
 const CLS_COL={warrior:VC.c1,thief:VC.c2,mage:VC.c3,cleric:VC.c4,vampire:'#d55181',zombie:'#0ca30c',hunter:'#9085e9',dragoon:'#9085e9',gambler:'#9085e9',knight:'#9085e9',alchemist:'#9085e9',heavy:'#c9a24a'};
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
