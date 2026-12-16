@@ -155,6 +155,7 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 .shophd.s2 .mc{animation:mcBreath 4.5s ease-in-out infinite}@keyframes mcBreath{50%{transform:scale(1.05) translateY(-1px)}}.shophd.s2 .bub{color:#4a2018}
 .shophd.s2 .mc{filter:grayscale(.5) sepia(.4) hue-rotate(50deg) brightness(.78) drop-shadow(0 0 6px rgba(120,255,120,.25))}.shophd.s2 .bub{background:#e3dcc8}
 .shophd.s3 .mc{filter:invert(.85) hue-rotate(160deg) contrast(1.7) brightness(.7) drop-shadow(0 0 10px #f00);animation:mcJit 1.6s steps(2) infinite}.shophd.s3 .bub{background:#2a0d10;color:#ff5a5a;letter-spacing:.06em}.shophd.s3 .bub::before{border-right-color:#2a0d10}
+.shophd.s6 .mc{filter:invert(.85) hue-rotate(160deg) contrast(1.8) brightness(.65) drop-shadow(0 0 12px #f00);animation:mcJit 1.1s steps(2) infinite}.shophd.s6 .bub{background:#22080b;color:#ff5a5a;letter-spacing:.04em}.shophd.s6 .bub::before{border-right-color:#22080b}
 .shophd.s5 .mc{filter:invert(.85) hue-rotate(160deg) contrast(1.9) brightness(.6) drop-shadow(0 0 14px #f00);animation:mcJit .7s steps(2) infinite}.shophd.s5 .bub{background:#1a0306;color:#ff3b3b;letter-spacing:.06em;box-shadow:0 0 12px rgba(255,0,0,.35)}.shophd.s5 .bub::before{border-right-color:#1a0306}
 .shophd.s4 .bub{background:transparent;color:#bfae94;font-style:italic}.shophd.s4 .bub::before{display:none}
 @keyframes mcJit{0%{transform:translate(0,0) skewX(0)}50%{transform:translate(1px,-1px) skewX(-6deg) scaleY(1.08)}}
@@ -1431,26 +1432,23 @@ function showNextPending(){
 }
 /* 選んだ強化を数える（記録用）。ラベルから絵文字と「新スキル」の飾りを除く */
 function upCount(o){if(!S||!S.run||!o)return;const u=S.run.up||(S.run.up={});const k=String(o.label).replace(/（.*?）/g,'').replace(/^\S+\s/,'').replace(/新スキル「(.*)」/,'$1').trim().slice(0,12);u[k]=(u[k]||0)+1;}
-/* 行商人のセリフ（2026-12-17 作り直し）：行商人は冒険者を「育てて、熟したら喰う」元凶。はっきりとは言わず、畑・実り・食べ頃・秤・肥料・お代はあとで、の暗喩で少しずつにじませる。
-   90階までは普通の気のいい店主だが、あとで読み返すと意味が変わる言葉を少しだけ混ぜる */
-const SHOP_HI=['いい品、そろってるよ','見ていきな','掘り出し物だよ','どれにする？','ちょうどいいところに来たね','また会ったね','その剣、だいぶ刃こぼれしてるよ','ずいぶん深くまで来たね','たくさん食べて、大きくおなり','生きててえらいね。ちゃんと育ってる','いい品はね、手間ひまかけて育てるものさ'];
-/* 行商人の正体（2026-12-14）：B90までは普通。だんだん顔色が悪くなり、B150を超えると人ではなくなり、B200で元凶そのものとして立ちはだかる。
-   B200の元凶を倒したあとは、品だけが置かれた無人の店になる */
+/* 行商人のセリフ（2026-12-17 山浦さんと作り直し）。
+   行商人は冒険者の成れの果て。迷宮の「冒険者を誘い込む仕組み」に組み込まれ、そのことも冒険者だった記憶も忘れて、ふつうの人間の商人のつもりでいる。外には出られない。
+   B80あたりから瘴気で兆しが出て、B165で狂い、B185で狂った叫びに本音（ごめ・イタい・ヤダよ・かエり、タい・コワい）が一瞬混ざる。B200は「コロシテ」だけ。
+   プレイヤーは途中まで「ゾンビにでも噛まれたか」「やっぱりモンスターで、誘っていたんだ」と思い、最後に「あれ？　モンスターじゃないの？」と気づく。
+   言葉はどれも、その段階ではギリギリふつうに聞こえるように伏せる。回収：外は晴れてる？→いい天気だね→外の天気が、思い出せない／その剣、なつかしいな→その剣、いいね→その剣、どこかで見た */
+const SHOP_HI=['いい品、そろってるよ','見ていきな','掘り出し物だよ','どれにする？','ちょうどいいところに来たね','また会ったね','その剣、だいぶ刃こぼれしてるよ','ずいぶん深くまで来たね','もっと下に、いい品があるよ','外は晴れてる？','その剣、なつかしいな','ずっとここで店をやってる'];
 const SHOP_ST=[SHOP_HI,
-  /* 90〜119階：顔色が悪い。畑・味・陽当たりなど、育てる側の言葉がこぼれる */
-  ['この迷宮はね、畑みたいなものさ','……顔色？　気のせいだよ。少し、お腹がすいてるだけ','前にもね、あんたみたいな子がいたよ。いい子だった','傷は大事にしな。そのぶん、味が出る','もっと深くへおいで。陽当たりがいいんだ'],
-  /* 120〜149階：熟す・食べ頃・秤・お代はあとで。棚の剣は前の持ち主のもの */
-  ['実はね、熟すまで待つのがコツなんだ','棚の剣、どれも名前が彫ってあるだろ。前の持ち主のさ','お代？　あとで、まとめていただくよ','秤にのせたら、いい目方になりそうだ','ふふ……もう少し。もう少しで、食べ頃'],
-  /* 150〜199階：もう人の言葉がくずれている */
-  ['ジュクシテキタ……ジュクシテキタ','マダ、摘マナイ','オ代ハ、アトデ……マトメテ','イイ匂イ……甘イ匂イ','ニガサナイ。ココマデ、育テタンダ'],
-  /* 倒したあとの無人の店：帳簿・名前を彫る道具・鏡。次の元凶は自分 */
-  ['……誰もいない。品だけが置いてある','……棚の剣のそばに、名前を彫る道具が置いてある','……帳簿の最後の行に、自分の名前がある。自分の字だ','……カウンターの奥の鏡に、自分の顔が映っている。少し、お腹がすいている','……いつのまにか、カウンターの内側に立っていた'],
-  /* 段階5：B200で行商人と戦っている最中の店（2026-12-15）。行商人は冒険者を育ててから喰う元凶。強いほど美味いから、戦いの最中でも品を売る */
-  ['収穫ノ時ダ','サア、買エ。最後ノ肥料ダ','強イホド、美味イ','オ代ヲ、イタダコウ','オマエヲ育テタノハ、私ダ']];
-/* 買ったときのひとこと（段階ごと）。買う＝食べさせられている、の暗喩 */
-const SHOP_THX=['毎度あり！','毎度あり。よく食べるね','ふふ、毎度あり。どんどんお育ち','マイド……アリ','……（自分の口が「毎度あり」と言った）','イタダキマス'];
+  /* 1：B80〜 兆し（顔色がうっすら悪い） */ ['ちょっと冷えるね','最近、眠れなくて','さっきも来たっけ？','おなか、すいたな'],
+  /* 2：B130〜 ほんの少しずれる */ ['いらっしゃい、いらっしゃい','いい天気だね','ゆっくり見ていって、ゆっくり','その剣、いいね'],
+  /* 3：B165〜 狂っている */ ['イラッ……シャイ','モット、シタヘ','オナカ、スイタ','ソトハ、ドコ？','ギャハハハ'],
+  /* 4：倒したあとの無人の店。今度は主人公が忘れはじめる */ ['……誰もいない。品だけが置いてある','……カウンターの内側に立っていた','……外の天気が、思い出せない','……その剣、どこかで見た'],
+  /* 5：B200 戦闘中 */ ['コロシテコロシテコロシ'],
+  /* 6：B185〜 狂った言葉に本音が一瞬混ざる */ ['アァアごめギャハハ！','イラッシャ、イタい、イ','ヒヒッ、ヤダよ、ヒヒヒ','モットシタ、かエり、タい','ケケケ、コワい、ケケ']];
+/* 買ったときのひとこと（段階の番号ごと） */
+const SHOP_THX=['毎度あり！','毎度あり……','まいど、まいど','マ、イド','……毎度あり（自分の声）','コロシテコロシテコロシ','マイ、ごめ、ドアリ'];
 const mFight=()=>S&&!S.mBeat&&S.board.some(row=>row.some(e=>e&&e.merchant&&e.hp>0));
-const mStage=()=>{const F=floorOf();return S&&S.mBeat?4:mFight()?5:F<90?0:F<120?1:F<150?2:3;};
+const mStage=()=>{const F=floorOf();return S&&S.mBeat?4:mFight()?5:F<80?0:F<130?1:F<165?2:F<185?3:6;};
 const shopLine=()=>{const L=SHOP_ST[mStage()];return L[rnd(L.length)];};
 function shopHead(line,pr){const st=mStage();return `<div class="shophd s${st}"><span class="mc">${st===4?'　':'🧔'}</span><span class="bub">${line}</span></div>${pr?`<p style="text-align:right;margin:-2px 2px 2px"><span class="ptag">どれでも <b>💰${pr}</b></span></p>`:''}`;}
 /* 選んだ瞬間の演出：レベルは光って昇る／ショップはコインが飛んで「毎度あり」 */
@@ -2649,7 +2647,7 @@ function advanceFloor(msgs){
   S.fprog=(S.fprog||0)+1;if(S.fprog<2)return;
   S.fprog=0;S.floor=floorOf()+1;const F=S.floor;if(S.kk)checkClassKills();flashFloor();
   if(F%20===0){S.bossFlag=true;const k=bossKindAt(F);
-    if(F===200&&k==='abyss')showBanner(`B${F}F`,'🧔 行商人','「待っていたよ。いい腕になったね」','#ff5a5a');
+    if(F===200&&k==='abyss')showBanner(`B${F}F`,'🧔 行商人','「コロシテコロシテコロシ」','#ff5a5a');
     else showBanner(`B${F}F`,bossFloorName(F),k==='abyss'?'世界の元凶が、目を覚ました。':`${EK[k].icon} ${EK[k].name}が待ち構えている。倒すまで先へは進めない。`,'#ff8a7a');
     msgs.push(`B${F}F ${bossFloorName(F)}`);sfx('boss');return;}
   const z=zoneAt(F);
@@ -2955,8 +2953,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.29.4';
+const VERSION='0.29.5';
 const CHANGELOG=[
+  {v:'0.29.5',d:'2026-12-17',items:['🧔 行商人の言葉を、もう一度作り直しました']},
   {v:'0.29.4',d:'2026-12-17',items:['🧔 行商人の言葉を変えました。深く潜るほど、何かがにじみ出てきます']},
   {v:'0.29.3',d:'2026-12-17',items:['🎯 狙撃のLv3を「貫通」にしました。弾が突き抜け、狙った敵と同じ横一列・縦一列の敵すべてに当たります']},
   {v:'0.29.2',d:'2026-12-17',items:['🎯 狙撃は、つないだ中でHPがいちばん多い敵を撃つようにしました（つないでいない敵には当たりません）']},
