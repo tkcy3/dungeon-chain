@@ -151,7 +151,8 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 .shophd{display:flex;align-items:center;gap:10px;margin:0 0 6px}.shophd .mc{font-size:46px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
 .shophd .bub{position:relative;flex:1;background:#f3e6cc;color:#3a2716;border-radius:12px;padding:8px 12px;font-size:15.5px;font-weight:600}
 .shophd .bub::before{content:'';position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:#f3e6cc;border-left:0}
-.shophd.s1 .mc{filter:saturate(.55) brightness(.92) drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.shophd.s1 .mc{filter:saturate(.55) brightness(.92) drop-shadow(0 3px 4px rgba(0,0,0,.5))}.shophd.s1 .bub{background:#ece0c2}
+.shophd.s2 .mc{animation:mcBreath 4.5s ease-in-out infinite}@keyframes mcBreath{50%{transform:scale(1.05) translateY(-1px)}}.shophd.s2 .bub{color:#4a2018}
 .shophd.s2 .mc{filter:grayscale(.5) sepia(.4) hue-rotate(50deg) brightness(.78) drop-shadow(0 0 6px rgba(120,255,120,.25))}.shophd.s2 .bub{background:#e3dcc8}
 .shophd.s3 .mc{filter:invert(.85) hue-rotate(160deg) contrast(1.7) brightness(.7) drop-shadow(0 0 10px #f00);animation:mcJit 1.6s steps(2) infinite}.shophd.s3 .bub{background:#2a0d10;color:#ff5a5a;letter-spacing:.06em}.shophd.s3 .bub::before{border-right-color:#2a0d10}
 .shophd.s5 .mc{filter:invert(.85) hue-rotate(160deg) contrast(1.9) brightness(.6) drop-shadow(0 0 14px #f00);animation:mcJit .7s steps(2) infinite}.shophd.s5 .bub{background:#1a0306;color:#ff3b3b;letter-spacing:.06em;box-shadow:0 0 12px rgba(255,0,0,.35)}.shophd.s5 .bub::before{border-right-color:#1a0306}
@@ -1430,23 +1431,31 @@ function showNextPending(){
 }
 /* 選んだ強化を数える（記録用）。ラベルから絵文字と「新スキル」の飾りを除く */
 function upCount(o){if(!S||!S.run||!o)return;const u=S.run.up||(S.run.up={});const k=String(o.label).replace(/（.*?）/g,'').replace(/^\S+\s/,'').replace(/新スキル「(.*)」/,'$1').trim().slice(0,12);u[k]=(u[k]||0)+1;}
-const SHOP_HI=['いい品、そろってるよ','見ていきな','掘り出し物だよ','どれにする？','ちょうどいいところに来たね','また会ったね','その剣、だいぶ刃こぼれしてるよ','ずいぶん深くまで来たね'];
+/* 行商人のセリフ（2026-12-17 作り直し）：行商人は冒険者を「育てて、熟したら喰う」元凶。はっきりとは言わず、畑・実り・食べ頃・秤・肥料・お代はあとで、の暗喩で少しずつにじませる。
+   90階までは普通の気のいい店主だが、あとで読み返すと意味が変わる言葉を少しだけ混ぜる */
+const SHOP_HI=['いい品、そろってるよ','見ていきな','掘り出し物だよ','どれにする？','ちょうどいいところに来たね','また会ったね','その剣、だいぶ刃こぼれしてるよ','ずいぶん深くまで来たね','たくさん食べて、大きくおなり','生きててえらいね。ちゃんと育ってる','いい品はね、手間ひまかけて育てるものさ'];
 /* 行商人の正体（2026-12-14）：B90までは普通。だんだん顔色が悪くなり、B150を超えると人ではなくなり、B200で元凶そのものとして立ちはだかる。
    B200の元凶を倒したあとは、品だけが置かれた無人の店になる */
 const SHOP_ST=[SHOP_HI,
-  ['……顔色？　気のせいだよ','最近、よく眠れなくてね','いい腕になってきたね……','もっと深くへおいで','ずいぶん強くなったね'],
-  ['その力……もうすぐだね','ふふ……ふふふ','まだ足りない。もっと強くなって','元凶？　さあ、どうだろうね','ちゃんと育ってるね……'],
-  ['ソノ剣……ヨク育ッタ','モウスグ……モウスグダ','ニガサナイ','モット……モット深ク','オマエノ力……イイ匂イダ'],
-  ['……誰もいない。品だけが置いてある','……棚に、古い値札だけが残っている','……カウンターの奥の鏡に、自分の顔が映っている。少し、顔色が悪い','……いつのまにか、カウンターの内側に立っていた'],
+  /* 90〜119階：顔色が悪い。畑・味・陽当たりなど、育てる側の言葉がこぼれる */
+  ['この迷宮はね、畑みたいなものさ','……顔色？　気のせいだよ。少し、お腹がすいてるだけ','前にもね、あんたみたいな子がいたよ。いい子だった','傷は大事にしな。そのぶん、味が出る','もっと深くへおいで。陽当たりがいいんだ'],
+  /* 120〜149階：熟す・食べ頃・秤・お代はあとで。棚の剣は前の持ち主のもの */
+  ['実はね、熟すまで待つのがコツなんだ','棚の剣、どれも名前が彫ってあるだろ。前の持ち主のさ','お代？　あとで、まとめていただくよ','秤にのせたら、いい目方になりそうだ','ふふ……もう少し。もう少しで、食べ頃'],
+  /* 150〜199階：もう人の言葉がくずれている */
+  ['ジュクシテキタ……ジュクシテキタ','マダ、摘マナイ','オ代ハ、アトデ……マトメテ','イイ匂イ……甘イ匂イ','ニガサナイ。ココマデ、育テタンダ'],
+  /* 倒したあとの無人の店：帳簿・名前を彫る道具・鏡。次の元凶は自分 */
+  ['……誰もいない。品だけが置いてある','……棚の剣のそばに、名前を彫る道具が置いてある','……帳簿の最後の行に、自分の名前がある。自分の字だ','……カウンターの奥の鏡に、自分の顔が映っている。少し、お腹がすいている','……いつのまにか、カウンターの内側に立っていた'],
   /* 段階5：B200で行商人と戦っている最中の店（2026-12-15）。行商人は冒険者を育ててから喰う元凶。強いほど美味いから、戦いの最中でも品を売る */
-  ['遠慮はいらない。強いほど、美味い','サア、買エ。ソシテ、モット強クナレ','イイゾ……ソノ力ヲ、ヨコセ','客ハ、最後マデ客ダ……ククク','オマエヲ育テタノハ、私ダ']];
+  ['収穫ノ時ダ','サア、買エ。最後ノ肥料ダ','強イホド、美味イ','オ代ヲ、イタダコウ','オマエヲ育テタノハ、私ダ']];
+/* 買ったときのひとこと（段階ごと）。買う＝食べさせられている、の暗喩 */
+const SHOP_THX=['毎度あり！','毎度あり。よく食べるね','ふふ、毎度あり。どんどんお育ち','マイド……アリ','……（自分の口が「毎度あり」と言った）','イタダキマス'];
 const mFight=()=>S&&!S.mBeat&&S.board.some(row=>row.some(e=>e&&e.merchant&&e.hp>0));
 const mStage=()=>{const F=floorOf();return S&&S.mBeat?4:mFight()?5:F<90?0:F<120?1:F<150?2:3;};
 const shopLine=()=>{const L=SHOP_ST[mStage()];return L[rnd(L.length)];};
 function shopHead(line,pr){const st=mStage();return `<div class="shophd s${st}"><span class="mc">${st===4?'　':'🧔'}</span><span class="bub">${line}</span></div>${pr?`<p style="text-align:right;margin:-2px 2px 2px"><span class="ptag">どれでも <b>💰${pr}</b></span></p>`:''}`;}
 /* 選んだ瞬間の演出：レベルは光って昇る／ショップはコインが飛んで「毎度あり」 */
 function gotAnim(b,kind){b.classList.add('got');
-  if(kind==='shop'){sfx('shop');const bub=$('mbox').querySelector('.bub');if(bub)bub.textContent='毎度あり！';
+  if(kind==='shop'){sfx('shop');const bub=$('mbox').querySelector('.bub');if(bub)bub.textContent=SHOP_THX[mStage()]||'毎度あり！';
     const src=($('mbox').querySelector('.ptag')||bub||b).getBoundingClientRect(),dst=b.getBoundingClientRect();
     for(let i=0;i<6;i++){const c=document.createElement('span');c.className='coinfly';c.textContent='🪙';c.style.left=(src.left+src.width/2-10)+'px';c.style.top=(src.top+src.height/2-10)+'px';document.body.appendChild(c);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transitionDelay=(i*35)+'ms';c.style.transform=`translate(${dst.left+dst.width*(.3+.08*i)-src.left-src.width/2}px,${dst.top+dst.height/2-src.top-src.height/2}px) scale(.7)`;c.style.opacity='0.2';}));
@@ -2946,8 +2955,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.29.3';
+const VERSION='0.29.4';
 const CHANGELOG=[
+  {v:'0.29.4',d:'2026-12-17',items:['🧔 行商人の言葉を変えました。深く潜るほど、何かがにじみ出てきます']},
   {v:'0.29.3',d:'2026-12-17',items:['🎯 狙撃のLv3を「貫通」にしました。弾が突き抜け、狙った敵と同じ横一列・縦一列の敵すべてに当たります']},
   {v:'0.29.2',d:'2026-12-17',items:['🎯 狙撃は、つないだ中でHPがいちばん多い敵を撃つようにしました（つないでいない敵には当たりません）']},
   {v:'0.29.1',d:'2026-12-17',items:['🎯 線の外の敵を狙撃するとき、倒せるのに照準が黄色のままだったのを直しました']},
