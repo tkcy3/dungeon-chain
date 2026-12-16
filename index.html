@@ -1229,7 +1229,7 @@ function commitChain(){
     for(const p of cells){const t=tileAt(p);
       if(t.t==='sword'){remove.add(p[0]*N+p[1]);continue;}
       hitN++;if(p===lastE){const hd=dmgTo(t,Math.round(dmg*HUNT));hitNum(p[0],p[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p,t0:performance.now()});}
-      if(p===vp){const hd=dmgTo(t,Math.round(dmg*vm));hitNum(p[0],p[1],hd,'#ff5a5a',hd/t.maxHp+.2);sysPop(p[0],p[1],`急所！×${vm}`,'#ff8a8a');msgs.push(`🎯 急所 ×${vm}`);}
+      if(p===vp){const hd=dmgTo(t,Math.round(dmg*vm));hitNum(p[0],p[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p,t0:performance.now()});sysPop(p[0],p[1],`急所！×${vm}`,'#ff8a8a');msgs.push(`🎯 急所 ×${vm}`);}
       applyDmg(t,dmgTo(t,p===lastE?Math.round(dmg*HUNT):p===vp?Math.round(dmg*vm):dmg));if(p===lastE)msgs.push(`🏹 狙い撃ち ${Math.round(dmg*HUNT)}`);
       if(t.hp<=0){remove.add(p[0]*N+p[1]);killed++;xp+=xpOf(t);kl.push([t,p]);if(p===vp)vKill=true;}else{t.hit=now;if(p===vp&&sv('vital')>=3)t.mark=1;}}
     if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(p===vp&&awk('pick','vital')?SYS_P.gieK:1);if(sv('pick')>=4)for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0)g+=gNeedP(SYS_P.pickHit*km('pick'));}if(g){addGold(g);msgs.push(`🪙 スリ 💰+${g}`);if(kl.length)flyTo(kl.map(x=>x[1]),'bGd','💰');}}
@@ -1953,7 +1953,8 @@ function draw(now){
   const inChain=new Set(chain.map(p=>p[0]*N+p[1]));
   let dmg=0,g=null;if(chain.length){g=groupOf(tileAt(chain[0]).t);if(g==='atk')dmg=chainDmg(chain);}
   /* 狙撃手：狙い撃ちの的になる敵（照準を出す） */
-  const snp=(S.cls==='hunter'&&g==='atk'&&chain.length)?lastEnemyOf(chain):null,snpK=snp?snp[0]*N+snp[1]:-1;
+  /* 照準：狙撃手の「いちばん手強い敵」と同じ見せ方を、盗賊の急所狙いにも使う（2026-12-16） */
+  const snp=(g==='atk'&&chain.length)?(S.cls==='hunter'?lastEnemyOf(chain):vitalOf(chain)):null,snpK=snp?snp[0]*N+snp[1]:-1,snpM=S.cls==='hunter'?HUNT:(snp?vitalMul():1);
   const emojiFont=`${cs*.46}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){
     const t=S.board[r][c];const x=c*cs,y=t.ry*cs;const sel=inChain.has(r*N+c);
@@ -1970,7 +1971,7 @@ function draw(now){
     {const key=faceKey(t,cs),ce=faceCache(key,cs,()=>tileFace(t,cs,emojiFont,0,0));ctx.drawImage(ce,x,y);}
     if(isEnemy(t)){
       const fs=cs*.24;
-      const isSnp=r*N+c===snpK,ed=isSnp?Math.round(dmg*HUNT):dmg,kil=sel&&wouldDie(t,dmgTo(t,ed));
+      const isSnp=r*N+c===snpK,ed=isSnp?Math.round(dmg*snpM):dmg,kil=sel&&wouldDie(t,dmgTo(t,ed));
       if(isSnp){/* 照準：外の輪と十字。倒せるときは赤、届かないときは金 */
         const cx=x+cs/2,cy=y+cs/2,R=cs*.36,col=kil?'rgba(255,60,60,.95)':'rgba(255,200,80,.95)',pulse=1+.06*Math.sin(performance.now()/120);
         ctx.save();ctx.strokeStyle=col;ctx.lineWidth=cs*.045;ctx.beginPath();ctx.arc(cx,cy,R*pulse,0,Math.PI*2);ctx.stroke();
@@ -2911,8 +2912,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.28.2';
+const VERSION='0.28.3';
 const CHANGELOG=[
+  {v:'0.28.3',d:'2026-12-16',items:['🎯 急所狙いに照準を出すようにしました。つないでいるあいだ急所の敵に照準が付き、倒せるときは赤くなります']},
   {v:'0.28.2',d:'2026-12-16',items:['🗝️ 盗賊のスリとコインの雨を弱めました（お金が入りすぎ、雨が剣より強くなっていたため）']},
   {v:'0.28.1',d:'2026-12-16',items:['🩸 血の防壁が、一度に4体以上倒すと出るようになりました（6体では敵がほとんど残っておらず、防ぐ意味が薄かったため）']},
   {v:'0.28.0',d:'2026-12-16',items:['🗝️ 盗賊が帰ってきました。最初から選べます','🗝️ 盗賊の技の系統：🪙スリ・🌧️コインの雨・🎯急所狙い・💨身のこなし（覚醒は6つ）','🗝️ 盗賊は お金の扱いが得意（💰1枚3・手袋+3）で、盾が苦手です']},
