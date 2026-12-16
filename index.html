@@ -2000,7 +2000,7 @@ function draw(now){
     {const key=faceKey(t,cs),ce=faceCache(key,cs,()=>tileFace(t,cs,emojiFont,0,0));ctx.drawImage(ce,x,y);}
     if(isEnemy(t)){
       const fs=cs*.24;
-      const isSnp=r*N+c===snpK,ed=isSnp?Math.round(dmg*snpM):dmg,kil=sel&&wouldDie(t,dmgTo(t,ed));
+      const isSnp=r*N+c===snpK,ed=isSnp?Math.round(dmg*snpM):dmg,kil=(sel||isSnp)&&wouldDie(t,dmgTo(t,ed));   // 2026-12-17：線の外の狙撃の的は sel でないため、倒せても金色のままだった
       if(isSnp){/* 照準：外の輪と十字。倒せるときは赤、届かないときは金 */
         const cx=x+cs/2,cy=y+cs/2,R=cs*.36,col=kil?'rgba(255,60,60,.95)':'rgba(255,200,80,.95)',pulse=1+.06*Math.sin(performance.now()/120);
         ctx.save();ctx.strokeStyle=col;ctx.lineWidth=cs*.045;ctx.beginPath();ctx.arc(cx,cy,R*pulse,0,Math.PI*2);ctx.stroke();
@@ -2942,8 +2942,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.29.0';
+const VERSION='0.29.1';
 const CHANGELOG=[
+  {v:'0.29.1',d:'2026-12-17',items:['🎯 線の外の敵を狙撃するとき、倒せるのに照準が黄色のままだったのを直しました']},
   {v:'0.29.0',d:'2026-12-17',items:['🎯 盗賊の「急所狙い」を「狙撃」に作り直しました。攻撃を5つ以上つなぐと、盤面でHPがいちばん多い敵を撃ちます（線の外でも当たる）','💨 身のこなしで減らせるダメージを増やしました（−30%／−50%）']},
   {v:'0.28.9',d:'2026-12-16',items:['🔋 考えているあいだの画面の描き直しを減らして、電池の減りを抑えました']},
   {v:'0.28.8',d:'2026-12-16',items:['🌧️ コインの雨の2回目を、すぐ続けて降らせるようにしました']},
