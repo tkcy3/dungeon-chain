@@ -1132,8 +1132,9 @@ const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,pickHit:.005,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.25,.4],dodgeAll:7,dodgeCd:5,bulletK:2,shadowK:2,gieK:3};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
-/* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ） */
-const CLS_NUM={warrior:{lvHp:10,wpn:2,shield:1,pot:2,glove:2},thief:{lvHp:8,wpn:2,shield:.5,pot:2,glove:2}};
+/* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
+   盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
+const CLS_NUM={warrior:{lvHp:10,wpn:2,shield:1,pot:2,glove:2},thief:{lvHp:8,wpn:2,shield:.75,pot:2,glove:2}};
 const cn=k=>(CLS_NUM[(S&&S.cls)||'warrior']||CLS_NUM.warrior)[k];
 const gNeedP=p=>Math.max(1,Math.round(S.goldNeed*p));
 /* ---- 盗賊の系統（2026-12-16） ---- */
@@ -1162,6 +1163,7 @@ function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;if(!TU
 /* 行商人（2026-12-14）：炉を背負って迷宮をさまよう、正体不明の商人。品はパネルごとに1つ */
 /* 盗賊の手袋（2026-12-15）：+1では店の値上がりに追いつかず、前半にお金へ投資する作戦が報われなかった（9回取って武器1回でB100）。+2に */
 const GLOVE_UP=2;
+const HPUP_K=.1;
 const shUp=()=>Math.max(2,Math.round(arUp(5,AR_PCT[0])*cn('shield')));
 function sysShop(){const p=[
     {label:'⚔️ 武器を鍛える',desc:`剣1本あたりの攻撃力+${cn('wpn')}（現在${S.weaponDmg}）`,g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
@@ -1176,7 +1178,8 @@ function sysLevelOptions(){const own=sysKeys(),o=[];
   if(!o.length&&own.length===SYS_MAX)for(const k of own){const c=(S.kiw&&S.kiw[k])||0;o.push({label:`${SYS[k].ic} ${SYS[k].n}の極み`,desc:`${SYS[k].n}の効果+${Math.round(KIW*100)}%（いま+${Math.round(c*KIW*100)}%）`,g:SYS[k].ic+'極',apply:()=>{S.kiw=S.kiw||{};S.kiw[k]=c+1;unlock('kiw');}});}
   /* レベルアップは「自分の成長」：系統と体力だけ（腕力・鉄の皮膚はなくした） */
   if(TUT)return shuffle(o).slice(0,2);
-  const out=shuffle(o).slice(0,2);out.push({label:'❤️ 体力強化',desc:'最大HP+16、HP+16',g:'❤️',apply:()=>{S.maxHp+=16;S.hp+=16;}});return shuffle(out);}
+  const out=shuffle(o).slice(0,2);/* 体力強化（2026-12-16）：+16固定では後半ほど弱く、系統を育てきるまで取る理由がなかった。最大HP+10%と全回復の「ピンチの一手」に */
+  {const a=Math.max(5,Math.round(S.maxHp*HPUP_K));out.push({label:'❤️ 体力強化',desc:`最大HP+${a}（${S.maxHp}→${S.maxHp+a}）、HPを全回復（今${S.hp}）`,g:'❤️',apply:()=>{S.maxHp+=a;S.hp=S.maxHp;}});}return shuffle(out);}
 function sysInfo(k){if(!k)return tipHead('・','空き')+`レベルアップで系統を覚えると、ここに入ります（${SYS_MAX}つまで）。<br>2つとも${SYS_LV}段階まで育てると覚醒します。`;
   const s=SYS[k],lv=sv(k),kc=(S.kiw&&S.kiw[k])||0;return tipHead(s.ic,`${s.n} Lv${lv}`+(kc?` 極み+${Math.round(kc*KIW*100)}%`:''))+s.lv.map((t,i)=>`<div style="${i<lv?'':'opacity:.45'}">${i<lv?'●':'○'} ${t}</div>`).join('')+(S.awk?`<div style="color:#ffd54a;margin-top:4px">✨ 覚醒「${AWK[S.awk].n}」：${AWK[S.awk].d}</div>`:'');}
 let sysTipT=null,sysTipK=-1;
@@ -2913,8 +2916,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.28.4';
+const VERSION='0.28.5';
 const CHANGELOG=[
+  {v:'0.28.5',d:'2026-12-16',items:['❤️ レベルアップの体力強化を「最大HP+10%・HPを全回復」にしました','🗝️ 盗賊が盾を鍛えたときの伸びを少し大きくしました（もろすぎたため）']},
   {v:'0.28.4',d:'2026-12-16',items:['🗝️ 盗賊の手袋を、ほかの職業と同じ+2にしました（得意は💰1枚3のまま）']},
   {v:'0.28.3',d:'2026-12-16',items:['🎯 急所狙いに照準を出すようにしました。つないでいるあいだ急所の敵に照準が付き、倒せるときは赤くなります']},
   {v:'0.28.2',d:'2026-12-16',items:['🗝️ 盗賊のスリとコインの雨を弱めました（お金が入りすぎ、雨が剣より強くなっていたため）']},
