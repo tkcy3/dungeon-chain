@@ -978,6 +978,9 @@ function enemyPhase(msgs,skipZ){
   const all=()=>{const l=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const e=S.board[r][c];if(isEnemy(e))l.push([e,r,c]);}return l;};
   if(!skipZ)zmbPhase(msgs);
   let total=0,pierce=0;const exploded=new Set(),atks=[];S._topA=0;S._topK='';
+  /* 黄金の霧（覚醒、2026-12-17 作り直し）：雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）。
+     前は「雨に打たれた敵は攻撃半分」だったが、雨と身のこなしは同じ💰の手で働くので、効くのは身のこなしが働いているターンだけ。しかも育っていれば雨で敵はほぼ倒れていて、恩恵がなかった（山浦さん） */
+  const fog=S.fog===1&&awk('dodge','rain');if(S.fog>0)S.fog--;let fogN=0;
   /* 竜の炎：燃えている敵が焼ける。倒れた敵から火が移る（1ターンにSYS_P.spread体まで） */
   S._bk=0;if(S.sys){let bk=0,bx=0,sp=0,bn=0,bd=0;const now=performance.now(),burnt=[];for(const [e,r,c] of all()){if(!e.burn)continue;bn++;bd+=e.burn.d;const d=e.burn.d;hitNum(r,c,d,'#ff8a3a',d/e.maxHp);applyDmg(e,d);e.burn.t--;if(e.hp<=0){exploded.add(r*N+c);bk++;bx+=xpOf(e);burnt.push([r,c,d]);}else{e.hit=now;if(e.burn.t<=0)delete e.burn;}}
     if(sv('fire')>=3)for(const [r,c,d] of burnt){if(sp>=SYS_P.spread)break;const q=neighbors(r,c).find(q=>{const t=tileAt(q);return isEnemy(t)&&!t.burn&&!exploded.has(q[0]*N+q[1]);});if(q){tileAt(q).burn={d,t:SYS_P.burnT};sp++;}}
@@ -985,7 +988,7 @@ function enemyPhase(msgs,skipZ){
   if(S.wallT>0)S.refl=Math.max(S.refl||0,SYS_P.wallK*km('wall'));
   for(const [e,r,c] of all()){
     if(e.fresh||e.frz>0||e.zmb>0||exploded.has(r*N+c))continue;
-    const a=enemyAtk(e),k=bhOf(e),D=EK[kindOf(e)]||{};if(e.burn&&awk('fire','parry')){a.d=Math.round(a.d/2);a.p=Math.round(a.p/2);}if(e.weak){a.d=Math.round(a.d/2);a.p=Math.round(a.p/2);}total+=a.d;pierce+=a.p;if(a.d+a.p>0)atks.push([e,r,c,a.d,a.p]);if(a.d+a.p>(S._topA||0)){S._topA=a.d+a.p;S._topK=kindOf(e);}
+    const a=enemyAtk(e),k=bhOf(e),D=EK[kindOf(e)]||{};if(e.burn&&awk('fire','parry')){a.d=Math.round(a.d/2);a.p=Math.round(a.p/2);}if(fog&&a.d+a.p>0){a.d=Math.round(a.d/2);a.p=Math.round(a.p/2);fogN++;}total+=a.d;pierce+=a.p;if(a.d+a.p>0)atks.push([e,r,c,a.d,a.p]);if(a.d+a.p>(S._topA||0)){S._topA=a.d+a.p;S._topK=kindOf(e);}
     if(D.st&&S.gold>0){const g=Math.min(S.gold,1+Math.floor(e.atk/2));S.gold-=g;msgs.push(`${D.icon} 💰を${g}盗まれた`);}
     if(D.sb&&S.armor>0){S.armor--;msgs.push(`${D.icon} 防御を1削られた`);}
     if(k==='golem')e.rest=!e.rest;
@@ -996,7 +999,7 @@ function enemyPhase(msgs,skipZ){
   /* 受け流し（2026-12-15 作り直し）：構えたら、次のターン いちばん強い敵（Lv3で上位2体）の攻撃を0にする。Lv2で半分を返す */
   S._pdef=[];if(S.mikiri){let n=S.mikiri;S.mikiri=0;while(n-->0){const c=atks.filter(x=>x[3]+x[4]>0);if(!c.length)break;const m=c.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x));const mv=m[3]+m[4];total-=m[3];pierce-=m[4];m[3]=0;m[4]=0;S._pdef.push([m[0],m[1],m[2],mv]);sysPop(m[1],m[2],`受け流し！-${mv}`,'#c9b2ff');msgs.push(`🌀 受け流し：${(EK[kindOf(m[0])]||{}).icon||''}の攻撃${mv}をそらした`);}}
   if(S.feast){S.feast=0;if(total+pierce>0){const pv=total+pierce;total=0;pierce=0;atks.forEach(x=>{x[3]=0;x[4]=0;});feastFx(pv);msgs.push(`🩸 血の防壁：${pv}の攻撃を防いだ`);}}
-  for(const [e] of all())if(e.weak)delete e.weak;
+  if(fogN)msgs.push(`🌫️ 黄金の霧：${fogN}体の攻撃が半分`);
   let sum=total+pierce;
   /* 身のこなし（盗賊）：次の敵のターンの攻撃を割合で減らす（Lv4・7つ以上で全部かわす） */
   if(S.dodge){const c=S.dodge;S.dodge=0;if(sum>0){const cut=c>=1?sum:Math.round(sum*c),kt=Math.round(cut*total/sum);total-=kt;pierce=Math.max(0,pierce-(cut-kt));sum=total+pierce;
@@ -1131,7 +1134,7 @@ const SYS={
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
   'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
   'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも、スリで抜き取る'},'pick+vital':{n:'義賊',d:'狙撃で倒した敵からのスリが3倍'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも抜き取る'},
-  'rain+vital':{n:'黄金の弾',d:'たまっている💰が多いほど、狙撃が強くなる（最大+2倍）'},'dodge+rain':{n:'黄金の霧',d:'雨に打たれた敵は、次のターン攻撃が半分'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'}};
+  'rain+vital':{n:'黄金の弾',d:'たまっている💰が多いほど、狙撃が強くなる（最大+2倍）'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'}};
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,pickHit:.005,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:2,shadowK:2,gieK:3};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
@@ -1172,12 +1175,18 @@ function rainFx(hits,dm,k,nth){const now=performance.now(),cs=cv.width/N,col=nth
   hits.forEach(([r,c],i)=>hitNum(r,c,dm[i][0],col,dm[i][1]+(nth>1?.3:0)));if(hits.length){burst(hits,col,k?1.5:.8);hits.forEach(p=>RINGS.push({p,t0:now,col}));}
   FLOATS.push({text:nth>1?'🌧️ もう一度！':'🌧️ コインの雨！',x:cv.width/2,y:cs*(nth>1?3.5:2.4),t0:now,col,sz:.5,dur:900});
   if(nth>1)shake();sfx('tcoin');}
+/* 黄金の霧が残っているあいだ（次の敵のターンまで）、盤面に金色のもやをゆっくり流す */
+function drawFog(now,cs){if(!(S&&S.fog===1&&awk('dodge','rain')))return;const W=N*cs;ctx.save();
+  for(let i=0;i<5;i++){const t=now/5200+i*1.37,x=W*(.5+.42*Math.sin(t*1.1+i)),y=W*(.5+.38*Math.cos(t*.8+i*2.1)),rr=W*(.32+.06*Math.sin(t*1.7+i));
+    const g=ctx.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,'rgba(255,236,170,.16)');g.addColorStop(1,'rgba(255,236,170,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,W);}
+  ctx.restore();}
 function drawPierce(now,cs){PIERCE=PIERCE.filter(w=>now-w.t0<420);for(const w of PIERCE){const e=(now-w.t0)/420,a=1-e,x=w.p[1]*cs+cs/2,y=w.p[0]*cs+cs/2,wd=cs*(.22-.14*e);ctx.save();ctx.globalCompositeOperation='lighter';
   for(const [col,lw] of [['rgba(255,90,70,'+(.55*a)+')',wd],['rgba(255,240,220,'+(.9*a)+')',wd*.35]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cv.width,y);ctx.moveTo(x,0);ctx.lineTo(x,cv.height);ctx.stroke();}ctx.restore();}}
 function drawRainW(now,cs){RAINW=RAINW.filter(w=>now-w.t0<450);for(const w of RAINW){const e=(now-w.t0)/450,y=e*cv.height*1.15,h=cs*1.6;
   const g=ctx.createLinearGradient(0,y-h,0,y);g.addColorStop(0,'rgba(255,213,74,0)');g.addColorStop(1,w.nth>1?'rgba(255,248,200,.55)':'rgba(255,213,74,.45)');ctx.save();ctx.fillStyle=g;ctx.fillRect(0,y-h,cv.width,h);ctx.restore();}}
 function sysRain(n,remove,msgs,nth=1){const d0=rainD(n),now=performance.now(),hits=[],dm=[];let k=0,xp=0,g=0;
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||t.hp<=0)continue;const d=dmgTo(t,d0);hits.push([r,c]);dm.push([d,d/t.maxHp]);applyDmg(t,d);if(awk('dodge','rain'))t.weak=1;
+  if(awk('dodge','rain'))S.fog=2;   /* 黄金の霧：雨の次のターンに霧が残る（下の enemyPhase） */
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||t.hp<=0)continue;const d=dmgTo(t,d0);hits.push([r,c]);dm.push([d,d/t.maxHp]);applyDmg(t,d);
     if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);if(sv('rain')>=3)g+=gNeedP(SYS_P.rainDrop*km('rain'));if(awk('pick','rain'))g+=pickAmt(t);}else t.hit=now;}
   if(!window.BOTFAST){if(nth>1){setTimeout(()=>rainFx(hits,dm,k,nth),RAIN_GAP);}else rainFx(hits,dm,k,nth);}
   S.kills+=k;if(xp)gainXp(xp);anomKills(k);if(g)addGold(g);
@@ -1809,7 +1818,7 @@ $('menuBtn').onclick=()=>{if(!modalOpen&&inGame)showMenu();};
 
 /* ---------- HUD ---------- */
 function setBar(id,v,max,text){const b=$(id);b.querySelector('.fill').style.width=(max>0?Math.max(0,Math.min(1,v/max))*100:0)+'%';b.querySelector('span').textContent=text;}
-function enemyTotal(excl){let t=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const e=S.board[r][c];if(isEnemy(e)&&!(excl&&excl.has(r*N+c))){const a=enemyAtk(e);t+=a.d+a.p;}}return t;}
+function enemyTotal(excl){let t=0;const fog=S.fog===1&&awk('dodge','rain');for(let r=0;r<N;r++)for(let c=0;c<N;c++){const e=S.board[r][c];if(isEnemy(e)&&!(excl&&excl.has(r*N+c))){const a=enemyAtk(e);t+=fog&&a.d+a.p>0?Math.round(a.d/2)+Math.round(a.p/2):a.d+a.p;}}return t;}
 function updateAll(){
   if(!S)return;musicZone();
   $('tTurn').textContent=`B${floorOf()}F`;$('tKill').textContent=S.kills;$('tLv').textContent=S.level;
@@ -2620,7 +2629,7 @@ function drawSkillFx(now,cs){
     if(e>.3&&e<.55){ctx.globalAlpha=(.55-e)/.25*.6;ctx.fillStyle=z.kill?'#ffffff':'#9cf09c';ctx.beginPath();ctx.arc(0,0,cs*.45,0,Math.PI*2);ctx.fill();}
     ctx.restore();}
   CFX=CFX.filter(f=>now<f.t0+f.d);for(const f of CFX){const e=(now-f.t0)/f.d;if(e<0)continue;ctx.save();try{f.draw(e,cs,now);}catch(_){}ctx.restore();}
-  drawRainW(now,cs);drawPierce(now,cs);
+  drawRainW(now,cs);drawPierce(now,cs);drawFog(now,cs);
   RINGS=RINGS.filter(r=>now-r.t0<500);
   for(const r of RINGS){const e=Math.max(0,(now-r.t0)/500),x=r.p[1]*cs+cs/2,y=r.p[0]*cs+cs/2;
     ctx.save();ctx.globalAlpha=1-e;ctx.strokeStyle=r.col;ctx.lineWidth=cs*.06;ctx.beginPath();ctx.arc(x,y,cs*(.15+.45*e),0,Math.PI*2);ctx.stroke();ctx.restore();}
@@ -2968,8 +2977,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.29.9';
+const VERSION='0.30.0';
 const CHANGELOG=[
+  {v:'0.30.0',d:'2026-12-17',items:['🌫️ 覚醒「黄金の霧」を作り直しました。雨が降った次のターンも霧が残り、新しく出てきた敵も含めて攻撃が半分になります']},
   {v:'0.29.9',d:'2026-12-17',items:['🗡️ 覚醒「影の刃」を作り直しました。身のこなしでかわしたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返します']},
   {v:'0.29.8',d:'2026-12-17',items:['📝 冒険の記録（メモ用コピー）に、遊んだバージョンを入れました。途中で更新されたときは「v0.29.3→0.29.8」のように出ます']},
   {v:'0.29.7',d:'2026-12-17',items:['🧔 行商人まわりを少し調整しました']},
