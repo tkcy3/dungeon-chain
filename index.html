@@ -1080,14 +1080,22 @@ function hasMove(){
 }
 function rerollNonEnemies(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!isEnemy(S.board[r][c])){const t=randTile(S,true);t.ry=S.board[r][c].ry??r;S.board[r][c]=t;}}}
 function ensureMove(){let i=0;while(!hasMove()&&i++<30)rerollNonEnemies();}
-function removeAndFill(set){
+/* 強奪Lv4（2026-12-18）：coinCols＝倒した敵のいた列（1体につき1つ）。落下と補充（敵の出現も）はいつも通りにして、
+   補充された新しいパネル（敵以外）のうち、その列のいちばん下のものを💰に変える。その列に空きがなければ、ほかの列の新しいパネルを使う */
+function removeAndFill(set,coinCols){
+  const fresh=[];
   for(let c=0;c<N;c++){
-    const keep=[];
+    const keep=[];fresh.push([]);
     for(let r=N-1;r>=0;r--){if(!set.has(r*N+c)){const t=S.board[r][c];t.ry=(t.ry??r);keep.push(t);}}
     for(let i=0;i<keep.length;i++)S.board[N-1-i][c]=keep[i];
     const m=N-keep.length;
-    for(let r=0;r<m;r++){const t=randTile(S,!!TUT);t.ry=r-m;S.board[r][c]=t;}
+    for(let r=0;r<m;r++){const t=randTile(S,!!TUT);t.ry=r-m;S.board[r][c]=t;if(!isEnemy(t))fresh[c].push(r);}
   }
+  let got=0;if(coinCols&&coinCols.length){const now=performance.now(),left=[];
+    const put=(r,c)=>{const o=S.board[r][c];S.board[r][c]={t:'coin',ry:o.ry,rob:now};got++;};
+    for(const c of coinCols){const f=fresh[c];if(f&&f.length)put(f.pop(),c);else left.push(c);}
+    for(const _ of left){const cs=fresh.map((f,c)=>f.length?c:-1).filter(c=>c>=0);if(!cs.length)break;const c=cs[rnd(cs.length)];put(fresh[c].pop(),c);}}
+  return got;
 }
 
 /* ---------- turn ---------- */
@@ -1128,16 +1136,17 @@ const SYS={
   parry:{ic:'🌀',n:'受け流し',lv:['攻撃を5つ以上つなぐと構え、次のターン、いちばん強い敵の攻撃をそらす（0にする）','そらした攻撃の半分を、その敵に返す','そらすのが、強い敵2体になる','1ターンにHPに入るダメージは、最大HPの30%まで（超えた分の半分も返す）']},
   drain:{ic:'🩸',n:'吸血の剣',lv:['剣で倒した敵1体ごとに、最大HPの2.5%回復','HPが半分以下だと、吸う量が2倍','HP満タンで吸った血が、最大HPを増やす','一度に4体以上倒すと、吸った血が壁になり、次の敵の攻撃を全部防ぐ（5ターンに1回）']},
   /* 盗賊（2026-12-16）。お金はどれも「次の店までの必要額の何%」で決める（店の値段に合わせて伸び、後半も効き目が変わらない） */
-  pick:{ic:'🪙',n:'スリ',lv:['剣で倒した敵1体ごとに、次の店までの必要額の1%ぶん💰を抜き取る','抜き取る量が1.5%に','⭐強化個体・中ボス・ボスからは5%抜き取る','倒しきれなかった敵からも、0.5%ずつ抜き取る']},
+  /* 強奪（2026-12-18：スリから。ユーザー）：Lv4を「倒しきれなかった敵からも0.5%」から「倒した数だけ上から💰が落ちてくる」に。スリは敵を減らす力がなく、義賊・怪盗が弱かった */
+  pick:{ic:'🪙',n:'強奪',lv:['剣で倒した敵1体ごとに、次の店までの必要額の1%ぶん💰を奪う','奪う量が1.5%に','⭐強化個体・中ボス・ボスからは5%奪う','剣で倒した敵の数だけ、上から💰が落ちてくる']},
   rain:{ic:'🌧️',n:'コインの雨',lv:['💰を5つ以上つなぐと、同じ数の剣でつないだときの攻撃の0.15倍が、敵全体に降る','雨の威力が0.25倍に','雨で倒した敵1体ごとに、次の店までの必要額の1%ぶん💰が出る','8つ以上つなぐと、雨が2回降る']},
   vital:{ic:'🎯',n:'狙撃',lv:['攻撃を5つ以上つなぐと、つないだ中でHPがいちばん多い敵を狙撃する（チェーンの攻撃×2）','狙撃が×3に','狙撃の弾が突き抜け、同じ横一列と縦一列の敵すべてに、チェーンの攻撃×0.5','狙撃で倒すと、次の店までの必要額の10%ぶん💰を奪う']},
   dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−30%','−50%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']}};
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
   'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
-  'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも、スリで抜き取る'},'pick+vital':{n:'義賊',d:'狙撃と貫通で倒した敵から、スリ3倍で抜き取る'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも抜き取る'},
+  'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも奪う（💰は落ちてこない）'},'pick+vital':{n:'義賊',d:'狙撃と貫通で倒した敵から、3倍奪う'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも奪う'},
   'rain+vital':{n:'黄金の弾',d:'狙撃で倒すと、半分の強さのコインの雨（小雨）が降る'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'}};
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
-  pickK:[.01,.015],pickBig:.05,pickHit:.005,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3};
+  pickK:[.01,.015],pickBig:.05,robPer:1,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
 /* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
    盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
@@ -1188,7 +1197,7 @@ function drawRainW(now,cs){RAINW=RAINW.filter(w=>now-w.t0<450);for(const w of RA
 function sysRain(n,remove,msgs,nth=1,lab='',k0=1){const d0=Math.max(1,Math.round(rainD(n)*k0)),now=performance.now(),hits=[],dm=[];let k=0,xp=0,g=0;
   if(awk('dodge','rain'))S.fog=2;   /* 黄金の霧：雨の次のターンに霧が残る（下の enemyPhase） */
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||t.hp<=0)continue;const d=dmgTo(t,d0);hits.push([r,c]);dm.push([d,d/t.maxHp]);applyDmg(t,d);
-    if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);if(sv('rain')>=3)g+=gNeedP(SYS_P.rainDrop*km('rain'));if(awk('pick','rain'))g+=pickAmt(t);}else t.hit=now;}
+    if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);if(sv('rain')>=3)g+=gNeedP(SYS_P.rainDrop*km('rain'));if(awk('pick','rain'))g+=pickAmt(t);/* 大盗賊：雨で倒した敵からはお金だけ。強奪Lv4の💰は落とさない（2026-12-18） */}else t.hit=now;}
   if(!window.BOTFAST){if(nth>1){setTimeout(()=>rainFx(hits,dm,k,nth),RAIN_GAP);}else rainFx(hits,dm,k,nth);}
   S.kills+=k;if(xp)gainXp(xp);anomKills(k);if(g)addGold(g);
   msgs.push(`${lab||'🌧️ コインの雨'}${nth>1?'（2回目）':''} ${d0}`+(k?`、${k}体撃破`:'')+(g?`・💰+${g}`:''));}
@@ -1266,7 +1275,7 @@ function commitChain(){
   const hp0=S.hp,full0=S.hp>=S.maxHp;
   const cells=chain.slice();chain=[];
   const first=tileAt(cells[0]);const g=groupOf(first.t);const types=cells.map(p=>tileAt(p).t);
-  const remove=new Set();const msgs=[];const killsBefore=S.kills;const mixed=g==='mix'&&new Set(types).size>1;const bonus=mixed?Math.floor(chainBonus(cells.length)/2):chainBonus(cells.length);let mult=chainMult(cells.length);
+  let robCols=null;const remove=new Set();const msgs=[];const killsBefore=S.kills;const mixed=g==='mix'&&new Set(types).size>1;const bonus=mixed?Math.floor(chainBonus(cells.length)/2):chainBonus(cells.length);let mult=chainMult(cells.length);
   if(g==='atk'){
     const swords=cells.filter(p=>tileAt(p).t==='sword').length;
     let roll=S.cls==='gambler'?gTake():1;
@@ -1285,7 +1294,9 @@ function commitChain(){
       if(sv('vital')>=3){const sd=Math.round(dmg*SYS_P.splashK*km('vital')),sp=[],cr=[];for(let i=0;i<N;i++){cr.push([vp[0],i]);cr.push([i,vp[1]]);}PIERCE.push({p:vp,t0:performance.now()});for(const [r,c] of cr){if((r===vp[0]&&c===vp[1])||remove.has(r*N+c))continue;const e=S.board[r][c];if(!isEnemy(e)||e.hp<=0)continue;const d2=dmgTo(e,sd);hitNum(r,c,d2,'#ff9a7a',d2/e.maxHp);applyDmg(e,d2);sp.push([r,c]);if(e.hp<=0){remove.add(r*N+c);killed++;xp+=xpOf(e);pk.push([e,[r,c]]);}else e.hit=now;}if(sp.length)burst(sp,'#ff8a6a',.7);}
       /* 黄金の弾（覚醒、2026-12-17 作り直し）：狙撃で倒すと、コインの雨が1回降る（同じ数の💰でつないだときと同じ強さ）。前は「💰が多いほど狙撃の倍率+2」で、狙撃はもともと大物をほぼ倒せるので余りになっていた。余りのダメージをそのまま雨にすると毎回ほぼ全滅するので、雨1回分に */
       if(vKill&&awk('rain','vital'))sysRain(cells.length,remove,msgs,1,'🌟 黄金の弾：小雨',SYS_P.bulletK);}   /* 2026-12-17：雨1回分だと剣のターンのたびに雨が降り、B250で防御217・敵の攻撃20と進めすぎた（ユーザー）→ 半分の強さの小雨に */
-    if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(sameP(p,vp)&&awk('pick','vital')?SYS_P.gieK:1);/* 義賊（2026-12-17）：貫通で倒した敵からもスリ3倍（前は狙撃の1体だけで、1ターン1体分しか効かなかった） */if(awk('pick','vital'))for(const [t] of pk)g+=pickAmt(t)*SYS_P.gieK;if(sv('pick')>=4)for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0)g+=gNeedP(SYS_P.pickHit*km('pick'));}if(g){addGold(g);msgs.push(`🪙 スリ 💰+${g}`);if(kl.length)flyTo(kl.map(x=>x[1]),'bGd','💰');}}
+    if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(sameP(p,vp)&&awk('pick','vital')?SYS_P.gieK:1);/* 義賊（2026-12-17）：貫通で倒した敵からもスリ3倍（前は狙撃の1体だけで、1ターン1体分しか効かなかった） */if(awk('pick','vital'))for(const [t] of pk)g+=pickAmt(t)*SYS_P.gieK;if(g){addGold(g);msgs.push(`🪙 強奪 💰+${g}`);if(kl.length)flyTo(kl.map(x=>x[1]),'bGd','💰');}
+      /* 強奪Lv4（2026-12-18）：奪ったのと同じ敵（剣で倒した敵、義賊なら貫通も）の数だけ、補充のパネルが💰になる。雨で倒した敵は数えない（大盗賊で雨→💰→次の雨…の繰り返しにならないように） */
+      if(sv('pick')>=4){const ps=kl.map(x=>x[1]).concat(awk('pick','vital')?pk.map(x=>x[1]):[]),n=Math.floor(ps.length/SYS_P.robPer);if(n)robCols=ps.slice(0,n).map(p=>p[1]);}}
     if(vKill&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 狙撃で奪った 💰+${g}`);}
     const ck=killed;if(sv('parry')>=1&&cells.length>=SYS_P.parryN){S.mikiri=sv('parry')>=3?2:1;msgs.push('🌀 受け流しの構え');}
     {const [bk,bx]=dragApply(cells,remove,msgs);killed+=bk;xp+=bx;}
@@ -1326,7 +1337,7 @@ function commitChain(){
   if(mult>1)msgs.unshift('✨'+bonusTxtOf(cells.length));
   celebrate(cells,types,S.kills-killsBefore,bonus?'✨'+bonusTxtOf(cells.length):'');
   achChain(cells.length,g,[...remove].map(i=>S.board[(i/N)|0][i%N]).filter(isEnemy),hp0,full0);
-  removeAndFill(remove);flushDeath(msgs);
+  {const rb=removeAndFill(remove,robCols);if(rb)msgs.push(`🪙 💰が${rb}枚落ちてきた`);}flushDeath(msgs);
   const rest=z=>{
   enemyPhase(msgs,z);zmbTick(msgs);popAnnounce(msgs);
   S.turn++;if(S.feastCd>0)S.feastCd--;if(S.dodgeCd>0)S.dodgeCd--;S.skills.forEach(s=>{if(s.cur>0)s.cur--;});if(S.bless>0)S.bless--;S.crack=0;
@@ -1552,7 +1563,7 @@ function showHelp(back){const M=[[3,1],[4,1.2],[5,1.4],[7,1.8],[10,2.6],[14,4.1]
     <div class="hcard"><h4>長いほど 強い</h4><div class="hbars">${M.map(([n,x])=>`<div><em>×${x}</em><b style="height:${x/4.1*62}px"></b>${n}</div>`).join('')}</div></div>
     <div class="hcard"><h4>敵の数字</h4><div class="hen"><div class="et">💀<i style="right:5px;top:3px;color:#7fc4ff">2</i><i style="left:6px;bottom:3px;color:#ffd54a">3</i><i style="right:6px;bottom:3px;color:#ff6b6b">8</i></div>
       <ul><li><span style="color:#ffd54a">●</span> 攻撃</li><li><span style="color:#ff6b6b">●</span> HP</li><li><span style="color:#7fc4ff">●</span> 装甲</li><li>✂️ 削ると 攻撃も へる</li></ul></div></div>
-    <div class="hcard"><h4>技の系統</h4><p style="font-size:14.5px;color:#d9cfc2;margin:4px 0 0;line-height:1.7">レベルアップで覚える（2つまで・4段階）<br>💪 🔥竜の炎　🧱鉄壁　🌀受け流し　🩸吸血の剣<br>🗝️ 🪙スリ　🌧️コインの雨　🎯狙撃　💨身のこなし<br>チェーンの長さで ひとりでに発動<br>2つとも育てきると ✨覚醒</p></div>
+    <div class="hcard"><h4>技の系統</h4><p style="font-size:14.5px;color:#d9cfc2;margin:4px 0 0;line-height:1.7">レベルアップで覚える（2つまで・4段階）<br>💪 🔥竜の炎　🧱鉄壁　🌀受け流し　🩸吸血の剣<br>🗝️ 🪙強奪　🌧️コインの雨　🎯狙撃　💨身のこなし<br>チェーンの長さで ひとりでに発動<br>2つとも育てきると ✨覚醒</p></div>
     <div class="hcard"><h4>💰がたまると</h4><p style="font-size:14.5px;color:#d9cfc2;margin:4px 0 0;line-height:1.7">🧔 行商人が来て 強化を売ってくれる<br>🛡️が あふれた分は 💰になる</p></div>
     <div class="hcard"><div class="hico"><div><span>👆</span>長押しで説明</div><div><span>⬇️</span>2ターンで1階</div><div><span>👑</span>20階ごとにボス</div><div><span>💾</span>自動セーブ</div></div></div>
   </div>`);$('pgBack').onclick=back||closeModal;}
@@ -2034,6 +2045,7 @@ function draw(now){
     else if(t.elite){ctx.lineWidth=2*dpr;ctx.strokeStyle='#c9a2ff';ctx.stroke();}
     if(sel){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fill();ctx.lineWidth=3*dpr;ctx.strokeStyle='#fff';ctx.stroke();}
     if(t.hit&&now-t.hit<260){ctx.fillStyle=`rgba(255,80,80,${.6*(1-(now-t.hit)/260)})`;ctx.fill();}
+    if(t.rob){const d=now-t.rob;if(d<0||d>=1100)delete t.rob;}if(t.rob){const a=1-(now-t.rob)/1100;ctx.fillStyle=`rgba(255,215,80,${.45*a})`;ctx.fill();ctx.lineWidth=3*dpr;ctx.strokeStyle=`rgba(255,230,120,${a})`;ctx.stroke();}   /* 強奪Lv4で落ちてきた💰を光らせる（2026-12-18） */
     /* 燃えている敵のゆらめきは、絵の保存の外で毎コマ描く（2026-12-15：保存した絵に入っていて、燃えているのが見えなかった） */
     if(t.burn&&isEnemy(t)){const pd=cs*.05;rr(x+pd,y+pd,cs-pd*2,cs-pd*2,cs*.16);ctx.fillStyle=`rgba(255,110,30,${.28+.14*Math.sin(now/110+x)})`;ctx.fill();}
     {const key=faceKey(t,cs),ce=faceCache(key,cs,()=>tileFace(t,cs,emojiFont,0,0));ctx.drawImage(ce,x,y);}
@@ -2981,8 +2993,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.30.3';
+const VERSION='0.31.0';
 const CHANGELOG=[
+  {v:'0.31.0',d:'2026-12-18',items:['🪙 盗賊の「スリ」を「強奪」に作り直しました']},
   {v:'0.30.3',d:'2026-12-17',items:['🌟 覚醒「黄金の弾」の雨を、半分の強さの小雨にしました']},
   {v:'0.30.2',d:'2026-12-17',items:['⚔️ 攻撃力の「基礎」をなくしました。攻撃は剣の本数×剣1本の強さだけで決まります']},
   {v:'0.30.1',d:'2026-12-17',items:['🌟 覚醒「黄金の弾」を作り直しました。狙撃で倒すと、コインの雨が降ります','🪙 覚醒「義賊」を作り直しました。狙撃だけでなく、貫通で倒した敵からもスリ3倍で抜き取ります']},
