@@ -688,7 +688,8 @@ function newState(cls){
   GIVEUP=false;AIM=null;
   const s={v:1,ts:Date.now(),rid:Math.random().toString(36).slice(2,10),vh:[VERSION],turn:0,kills:0,level:1,xp:0,xpNeed:16,
     hp:50,maxHp:50,armor:0,maxArmor:4,armorPer:1,
-    baseDmg:1,weaponDmg:2,healPer:2,goldPer:2,
+    baseDmg:0,weaponDmg:2,   /* 基礎攻撃力は腕力強化（廃止）の名残なので0に（2026-12-17 ユーザー「攻撃力に基礎が残ってる」）。剣だけで攻撃が決まる */
+healPer:2,goldPer:2,
     gold:0,goldNeed:70,shieldPts:0,shieldNeed:30,
     skills:[],pending:[],bossFlag:false,maxChain:0,bless:0,floor:1,fprog:0,bossUp:false,run:{hit:false,shops:0,mute:0,t0:Date.now(),up:{},sku:{}},board:[]};
   if(!TUT){s.curse=0;}
@@ -1612,6 +1613,7 @@ function startFromSave(json){
   const s=JSON.parse(json);if(!s.floor)s.floor=1+Math.floor(s.turn/2);if(!s.run)s.run={hit:true,shops:99,mute:0};
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)s.board[r][c].ry=r;
   /* 遊んだバージョンを記録（途中で更新されたら足していく）。2026-12-17 ユーザー「プレイしたバージョンはログに残したい」 */
+  s.baseDmg=0;   /* 基礎攻撃力の名残を、続きから遊ぶ冒険でも消す */
   if(!Array.isArray(s.vh))s.vh=[];if(s.vh[s.vh.length-1]!==VERSION)s.vh.push(VERSION);
   S=s;startGame();
 }
@@ -1829,7 +1831,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip${S.cls==='warrior'&&GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 基礎${S.baseDmg}＋剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip${S.cls==='warrior'&&GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
@@ -2979,8 +2981,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.30.1';
+const VERSION='0.30.2';
 const CHANGELOG=[
+  {v:'0.30.2',d:'2026-12-17',items:['⚔️ 攻撃力の「基礎」をなくしました。攻撃は剣の本数×剣1本の強さだけで決まります']},
   {v:'0.30.1',d:'2026-12-17',items:['🌟 覚醒「黄金の弾」を作り直しました。狙撃で倒すと、コインの雨が降ります','🪙 覚醒「義賊」を作り直しました。狙撃だけでなく、貫通で倒した敵からもスリ3倍で抜き取ります']},
   {v:'0.30.0',d:'2026-12-17',items:['🌫️ 覚醒「黄金の霧」を作り直しました。雨が降った次のターンも霧が残り、新しく出てきた敵も含めて攻撃が半分になります']},
   {v:'0.29.9',d:'2026-12-17',items:['🗡️ 覚醒「影の刃」を作り直しました。身のこなしでかわしたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返します']},
@@ -3628,7 +3631,7 @@ const tipHead=(ic,name)=>`<div class="th">${ic} ${name}</div>`;
 function tileInfo(p){
   const t=tileAt(p);
   switch(t.t){
-    case 'sword':return tipHead('⚔️','剣')+`💀（敵）と一緒につなげます。<br>つないだ敵<b>全員</b>に「基礎${S.baseDmg}＋剣の本数×${S.weaponDmg}」のダメージ。<br>例：剣2本なら<b>${S.baseDmg+2*S.weaponDmg}</b>ダメージ<br>長くつなぐほど 倍率アップ（4つ×1.2／7つ×1.8／10つ×2.6）`;
+    case 'sword':return tipHead('⚔️','剣')+`💀（敵）と一緒につなげます。<br>つないだ敵<b>全員</b>に「剣の本数×${S.weaponDmg}」のダメージ。<br>例：剣2本なら<b>${2*S.weaponDmg}</b>ダメージ<br>長くつなぐほど 倍率アップ（4つ×1.2／7つ×1.8／10つ×2.6）`;
     case 'shield':return tipHead('🛡️','盾')+`1枚につき防御+${arPer()}（最大${S.maxArmor}）。<br>防御は敵の攻撃を先に受け止めます。<br>防御が満タンのときにあふれた分は、1/4が💰になります。`;
     case 'potion':return tipHead('🧪','回復薬')+`1個につきHP+${S.healPer}（最大HP${S.maxHp}まで）。<br>回復しきれなかった分は 半分が💰になります。`;
     case 'coin':return tipHead('💰','お金')+`1枚につき+${S.goldPer}。<br>${S.goldNeed}たまると🧔行商人が来て、強化を1つ選べます（今${S.gold}）。`;
@@ -3663,7 +3666,7 @@ const BAR_TIPS={
 Object.keys(BAR_TIPS).forEach(id=>attachLP($(id),BAR_TIPS[id]));
 attachLP($('itFloor'),()=>S?floorTip():'');
 /* 能力の行：タップでも長押しでも、いまの職業とその特徴・能力を出す */
-const statsTipHtml=()=>{const c=CLASSES[S.cls]||CLASSES.warrior;return tipHead(c.ic,c.n)+`<div style="color:#f0d9a8;margin-bottom:6px">${c.fx}</div>⚔️ 基礎攻撃力${S.baseDmg}＋剣1本あたり${S.weaponDmg}${S.cls==='mage'?`<br>📖 魔力 ${S.mag||6}`:''}<br>🧪 1個の回復量 ${S.healPer}<br>🛡️ 1枚の防御 ${arPer()}<br>💰 1枚の価値 ${S.goldPer}`;};
+const statsTipHtml=()=>{const c=CLASSES[S.cls]||CLASSES.warrior;return tipHead(c.ic,c.n)+`<div style="color:#f0d9a8;margin-bottom:6px">${c.fx}</div>⚔️ 剣1本あたりの攻撃 ${S.weaponDmg}${S.cls==='mage'?`<br>📖 魔力 ${S.mag||6}`:''}<br>🧪 1個の回復量 ${S.healPer}<br>🛡️ 1枚の防御 ${arPer()}<br>💰 1枚の価値 ${S.goldPer}`;};
 attachLP($('stats'),statsTipHtml,()=>{if(!inGame||modalOpen)return;tapTip($('stats'),statsTipHtml());});
 document.addEventListener('contextmenu',e=>{if(!(e.target&&e.target.closest&&e.target.closest('textarea')))e.preventDefault();});
 
