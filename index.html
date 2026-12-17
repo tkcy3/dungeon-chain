@@ -1133,8 +1133,8 @@ const SYS={
   dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−30%','−50%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']}};
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
   'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
-  'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも、スリで抜き取る'},'pick+vital':{n:'義賊',d:'狙撃で倒した敵からのスリが3倍'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも抜き取る'},
-  'rain+vital':{n:'黄金の弾',d:'たまっている💰が多いほど、狙撃が強くなる（最大+2倍）'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'}};
+  'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも、スリで抜き取る'},'pick+vital':{n:'義賊',d:'狙撃と貫通で倒した敵から、スリ3倍で抜き取る'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも抜き取る'},
+  'rain+vital':{n:'黄金の弾',d:'狙撃で倒すと、コインの雨が降る'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'}};
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,pickHit:.005,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:2,shadowK:2,gieK:3};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
@@ -1161,7 +1161,7 @@ function shadowShot(sh,exploded,msgs){const [e,r,c]=sh;if(S.board[r][c]!==e||exp
     for(let i=0;i<N;i++)for(const [r2,c2] of [[r,i],[i,c]]){if((r2===r&&c2===c)||exploded.has(r2*N+c2))continue;const t=S.board[r2][c2];if(!isEnemy(t)||t.hp<=0)continue;hit(t,r2,c2,sd,'#ff9a7a');sp.push([r2,c2]);}if(sp.length)burst(sp,'#ff8a6a',.7);}
   if(vk&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 撃ち返しで奪った 💰+${g}`);}
   msgs.push(`🗡️ 影の刃：撃ち返した`+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);anomKills(k);}}
-function vitalMul(){let m=SYS_P.vitalK[sv('vital')>=2?1:0]*km('vital');if(awk('rain','vital'))m+=SYS_P.bulletK*Math.min(1,S.gold/S.goldNeed);return Math.round(m*10)/10;}
+function vitalMul(){let m=SYS_P.vitalK[sv('vital')>=2?1:0]*km('vital');return Math.round(m*10)/10;}
 /* コインの雨（2026-12-16）：ダメージはその場で入れ、見た目は降るたびに見せる。2回目は0.45秒遅らせて「2回目！」と出す（同時だと1回にしか見えなかった） */
 /* 2026-12-16：同時だと1回にしか見えない（山浦さん「1回のアクションに見える」）。
    1回目と2回目を「波」として分けて見せる：盤面を上から下へ金色の幕が通り、真ん中に大きく「コインの雨！」「もう一度！」。
@@ -1184,13 +1184,13 @@ function drawPierce(now,cs){PIERCE=PIERCE.filter(w=>now-w.t0<420);for(const w of
   for(const [col,lw] of [['rgba(255,90,70,'+(.55*a)+')',wd],['rgba(255,240,220,'+(.9*a)+')',wd*.35]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cv.width,y);ctx.moveTo(x,0);ctx.lineTo(x,cv.height);ctx.stroke();}ctx.restore();}}
 function drawRainW(now,cs){RAINW=RAINW.filter(w=>now-w.t0<450);for(const w of RAINW){const e=(now-w.t0)/450,y=e*cv.height*1.15,h=cs*1.6;
   const g=ctx.createLinearGradient(0,y-h,0,y);g.addColorStop(0,'rgba(255,213,74,0)');g.addColorStop(1,w.nth>1?'rgba(255,248,200,.55)':'rgba(255,213,74,.45)');ctx.save();ctx.fillStyle=g;ctx.fillRect(0,y-h,cv.width,h);ctx.restore();}}
-function sysRain(n,remove,msgs,nth=1){const d0=rainD(n),now=performance.now(),hits=[],dm=[];let k=0,xp=0,g=0;
+function sysRain(n,remove,msgs,nth=1,lab=''){const d0=rainD(n),now=performance.now(),hits=[],dm=[];let k=0,xp=0,g=0;
   if(awk('dodge','rain'))S.fog=2;   /* 黄金の霧：雨の次のターンに霧が残る（下の enemyPhase） */
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||remove.has(r*N+c)||t.hp<=0)continue;const d=dmgTo(t,d0);hits.push([r,c]);dm.push([d,d/t.maxHp]);applyDmg(t,d);
     if(t.hp<=0){remove.add(r*N+c);k++;xp+=xpOf(t);if(sv('rain')>=3)g+=gNeedP(SYS_P.rainDrop*km('rain'));if(awk('pick','rain'))g+=pickAmt(t);}else t.hit=now;}
   if(!window.BOTFAST){if(nth>1){setTimeout(()=>rainFx(hits,dm,k,nth),RAIN_GAP);}else rainFx(hits,dm,k,nth);}
   S.kills+=k;if(xp)gainXp(xp);anomKills(k);if(g)addGold(g);
-  msgs.push(`🌧️ コインの雨${nth>1?'（2回目）':''} ${d0}`+(k?`、${k}体撃破`:'')+(g?`・💰+${g}`:''));}
+  msgs.push(`${lab||'🌧️ コインの雨'}${nth>1?'（2回目）':''} ${d0}`+(k?`、${k}体撃破`:'')+(g?`・💰+${g}`:''));}
 const sysOn=()=>!!S&&SYS_ON.has(S.cls),sv=k=>(S&&S.sys&&S.sys[k])||0,sysKeys=()=>Object.keys((S&&S.sys)||{});
 const awkKey=()=>{const k=sysKeys();return k.length===SYS_MAX&&k.every(x=>sv(x)>=SYS_LV)?k.slice().sort().join('+'):'';};
 const awk=(a,b)=>awkKey()===[a,b].sort().join('+');
@@ -1271,7 +1271,7 @@ function commitChain(){
     let roll=S.cls==='gambler'?gTake():1;
     const dmg=chainDmg(cells,roll);S.lastDmg=dmg;const lastE=S.cls==='hunter'?lastEnemyOf(cells):null;
     if(S.cls==='gambler')msgs.push(gMsg(roll));
-    let killed=0,xp=0,hitN=0,vKill=false;const now=performance.now(),kl=[],vp=vitalOf(cells),vm=vp?vitalMul():1;
+    let killed=0,xp=0,hitN=0,vKill=false;const pk=[];const now=performance.now(),kl=[],vp=vitalOf(cells),vm=vp?vitalMul():1;
     for(const p of cells){const t=tileAt(p);
       if(t.t==='sword'){remove.add(p[0]*N+p[1]);continue;}
       hitN++;if(p===lastE){const hd=dmgTo(t,Math.round(dmg*HUNT));hitNum(p[0],p[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p,t0:performance.now()});}
@@ -1281,8 +1281,10 @@ function commitChain(){
     if(vp){const t=tileAt(vp),hd=dmgTo(t,Math.round(dmg*vm));hitNum(vp[0],vp[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p:vp,t0:performance.now()});sysPop(vp[0],vp[1],`狙撃！×${vm}`,'#ff8a8a');msgs.push(`🎯 狙撃 ×${vm}`);
       applyDmg(t,hd);if(t.hp<=0){remove.add(vp[0]*N+vp[1]);killed++;xp+=xpOf(t);kl.push([t,vp]);vKill=true;}else t.hit=now;
       /* Lv3 貫通（2026-12-17）：まわり8マスでは新しく当たる敵が1〜2体しかなく、ありがたみが薄かった。弾が突き抜け、同じ横一列と縦一列の敵すべてに */
-      if(sv('vital')>=3){const sd=Math.round(dmg*SYS_P.splashK*km('vital')),sp=[],cr=[];for(let i=0;i<N;i++){cr.push([vp[0],i]);cr.push([i,vp[1]]);}PIERCE.push({p:vp,t0:performance.now()});for(const [r,c] of cr){if((r===vp[0]&&c===vp[1])||remove.has(r*N+c))continue;const e=S.board[r][c];if(!isEnemy(e)||e.hp<=0)continue;const d2=dmgTo(e,sd);hitNum(r,c,d2,'#ff9a7a',d2/e.maxHp);applyDmg(e,d2);sp.push([r,c]);if(e.hp<=0){remove.add(r*N+c);killed++;xp+=xpOf(e);}else e.hit=now;}if(sp.length)burst(sp,'#ff8a6a',.7);}}
-    if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(sameP(p,vp)&&awk('pick','vital')?SYS_P.gieK:1);if(sv('pick')>=4)for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0)g+=gNeedP(SYS_P.pickHit*km('pick'));}if(g){addGold(g);msgs.push(`🪙 スリ 💰+${g}`);if(kl.length)flyTo(kl.map(x=>x[1]),'bGd','💰');}}
+      if(sv('vital')>=3){const sd=Math.round(dmg*SYS_P.splashK*km('vital')),sp=[],cr=[];for(let i=0;i<N;i++){cr.push([vp[0],i]);cr.push([i,vp[1]]);}PIERCE.push({p:vp,t0:performance.now()});for(const [r,c] of cr){if((r===vp[0]&&c===vp[1])||remove.has(r*N+c))continue;const e=S.board[r][c];if(!isEnemy(e)||e.hp<=0)continue;const d2=dmgTo(e,sd);hitNum(r,c,d2,'#ff9a7a',d2/e.maxHp);applyDmg(e,d2);sp.push([r,c]);if(e.hp<=0){remove.add(r*N+c);killed++;xp+=xpOf(e);pk.push([e,[r,c]]);}else e.hit=now;}if(sp.length)burst(sp,'#ff8a6a',.7);}
+      /* 黄金の弾（覚醒、2026-12-17 作り直し）：狙撃で倒すと、コインの雨が1回降る（同じ数の💰でつないだときと同じ強さ）。前は「💰が多いほど狙撃の倍率+2」で、狙撃はもともと大物をほぼ倒せるので余りになっていた。余りのダメージをそのまま雨にすると毎回ほぼ全滅するので、雨1回分に */
+      if(vKill&&awk('rain','vital'))sysRain(cells.length,remove,msgs,1,'🌟 黄金の弾：コインの雨');}
+    if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(sameP(p,vp)&&awk('pick','vital')?SYS_P.gieK:1);/* 義賊（2026-12-17）：貫通で倒した敵からもスリ3倍（前は狙撃の1体だけで、1ターン1体分しか効かなかった） */if(awk('pick','vital'))for(const [t] of pk)g+=pickAmt(t)*SYS_P.gieK;if(sv('pick')>=4)for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0)g+=gNeedP(SYS_P.pickHit*km('pick'));}if(g){addGold(g);msgs.push(`🪙 スリ 💰+${g}`);if(kl.length)flyTo(kl.map(x=>x[1]),'bGd','💰');}}
     if(vKill&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 狙撃で奪った 💰+${g}`);}
     const ck=killed;if(sv('parry')>=1&&cells.length>=SYS_P.parryN){S.mikiri=sv('parry')>=3?2:1;msgs.push('🌀 受け流しの構え');}
     {const [bk,bx]=dragApply(cells,remove,msgs);killed+=bk;xp+=bx;}
@@ -2977,8 +2979,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.30.0';
+const VERSION='0.30.1';
 const CHANGELOG=[
+  {v:'0.30.1',d:'2026-12-17',items:['🌟 覚醒「黄金の弾」を作り直しました。狙撃で倒すと、コインの雨が降ります','🪙 覚醒「義賊」を作り直しました。狙撃だけでなく、貫通で倒した敵からもスリ3倍で抜き取ります']},
   {v:'0.30.0',d:'2026-12-17',items:['🌫️ 覚醒「黄金の霧」を作り直しました。雨が降った次のターンも霧が残り、新しく出てきた敵も含めて攻撃が半分になります']},
   {v:'0.29.9',d:'2026-12-17',items:['🗡️ 覚醒「影の刃」を作り直しました。身のこなしでかわしたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返します']},
   {v:'0.29.8',d:'2026-12-17',items:['📝 冒険の記録（メモ用コピー）に、遊んだバージョンを入れました。途中で更新されたときは「v0.29.3→0.29.8」のように出ます']},
