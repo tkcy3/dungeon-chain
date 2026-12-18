@@ -1137,7 +1137,8 @@ const SYS={
   drain:{ic:'🩸',n:'吸血の剣',lv:['剣で倒した敵1体ごとに、最大HPの2.5%回復','HPが半分以下だと、吸う量が2倍','HP満タンで吸った血が、最大HPを増やす','一度に4体以上倒すと、吸った血が壁になり、次の敵の攻撃を全部防ぐ（5ターンに1回）']},
   /* 盗賊（2026-12-16）。お金はどれも「次の店までの必要額の何%」で決める（店の値段に合わせて伸び、後半も効き目が変わらない） */
   /* 強奪（2026-12-18：スリから。ユーザー）：Lv4を「倒しきれなかった敵からも0.5%」から「倒した数だけ上から💰が落ちてくる」に。スリは敵を減らす力がなく、義賊・怪盗が弱かった */
-  pick:{ic:'🪙',n:'強奪',lv:['剣で倒した敵1体ごとに、次の店までの必要額の1%ぶん💰を奪う','奪う量が1.5%に','⭐強化個体・中ボス・ボスからは5%奪う','剣で倒した敵の数だけ、上から💰が落ちてくる']},
+  /* 2026-12-18 昼：説明は%ではなく、そのときの額で見せる（ユーザー「1%とか5%はしょっぱくてワクワクしない」。額は同じ）。{a}{b}{c} は sysLv で今の額に置き換える */
+  pick:{ic:'🪙',n:'強奪',lv:['剣で倒した敵1体ごとに💰を奪う（今なら1体💰+{a}）','奪う量が1.5倍に（今なら1体💰+{b}）','⭐強化個体・中ボス・ボスからは大きく奪う（今なら💰+{c}）','剣で倒した敵の数を上限に、上から💰が落ちてくる（1枚〜倒した数）']},
   rain:{ic:'🌧️',n:'コインの雨',lv:['💰を5つ以上つなぐと、同じ数の剣でつないだときの攻撃の0.15倍が、敵全体に降る','雨の威力が0.25倍に','雨で倒した敵1体ごとに、次の店までの必要額の1%ぶん💰が出る','8つ以上つなぐと、雨が2回降る']},
   vital:{ic:'🎯',n:'狙撃',lv:['攻撃を5つ以上つなぐと、つないだ中でHPがいちばん多い敵を狙撃する（チェーンの攻撃×2）','狙撃が×3に','狙撃の弾が突き抜け、同じ横一列と縦一列の敵すべてに、チェーンの攻撃×0.5','狙撃で倒すと、次の店までの必要額の10%ぶん💰を奪う']},
   dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−30%','−50%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']}};
@@ -1145,8 +1146,10 @@ const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる
   'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
   'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも奪う（💰は落ちてこない）'},'pick+vital':{n:'義賊',d:'狙撃と貫通で倒した敵から、3倍奪う'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも奪う'},
   'rain+vital':{n:'黄金の弾',d:'狙撃で倒すと、半分の強さのコインの雨（小雨）が降る'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'}};
+/* 系統の説明文：強奪は今の店までの額から、奪える💰を計算して入れる（2026-12-18） */
+function sysLv(k,i){const t=SYS[k].lv[i];if(k!=='pick'||!S||!S.goldNeed)return t.replace(/（今なら[^）]*）/,'');const m=km('pick');return t.replace('{a}',gNeedP(SYS_P.pickK[0]*m)).replace('{b}',gNeedP(SYS_P.pickK[1]*m)).replace('{c}',gNeedP(SYS_P.pickBig*m));}
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
-  pickK:[.01,.015],pickBig:.05,robPer:1,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3};
+  pickK:[.01,.015],pickBig:.05,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
 /* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
    盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
@@ -1225,15 +1228,15 @@ function sysShop(){const p=[
   return p;}
 function sysLevelOptions(){const own=sysKeys(),o=[];
   for(const k of own)if(sv(k)<SYS_LV){const nx=sv(k)+1,last=nx===SYS_LV&&own.length===SYS_MAX&&own.every(x=>x===k||sv(x)>=SYS_LV);
-    o.push({label:`${SYS[k].ic} ${SYS[k].n} Lv${nx}`+(last?'（覚醒！）':''),desc:SYS[k].lv[nx-1],g:SYS[k].ic+nx,apply:()=>{S.sys[k]=nx;sysAwakeCheck();}});}
-  if(own.length<SYS_MAX)for(const k of sysOf())if(!own.includes(k))o.push({label:`${SYS[k].ic} 系統「${SYS[k].n}」を覚える`,desc:SYS[k].lv[0],g:SYS[k].ic+'1',apply:()=>{S.sys=S.sys||{};S.sys[k]=1;}});
+    o.push({label:`${SYS[k].ic} ${SYS[k].n} Lv${nx}`+(last?'（覚醒！）':''),desc:sysLv(k,nx-1),g:SYS[k].ic+nx,apply:()=>{S.sys[k]=nx;sysAwakeCheck();}});}
+  if(own.length<SYS_MAX)for(const k of sysOf())if(!own.includes(k))o.push({label:`${SYS[k].ic} 系統「${SYS[k].n}」を覚える`,desc:sysLv(k,0),g:SYS[k].ic+'1',apply:()=>{S.sys=S.sys||{};S.sys[k]=1;}});
   if(!o.length&&own.length===SYS_MAX)for(const k of own){const c=(S.kiw&&S.kiw[k])||0;o.push({label:`${SYS[k].ic} ${SYS[k].n}の極み`,desc:`${SYS[k].n}の効果+${Math.round(KIW*100)}%（いま+${Math.round(c*KIW*100)}%）`,g:SYS[k].ic+'極',apply:()=>{S.kiw=S.kiw||{};S.kiw[k]=c+1;unlock('kiw');}});}
   /* レベルアップは「自分の成長」：系統と体力だけ（腕力・鉄の皮膚はなくした） */
   if(TUT)return shuffle(o).slice(0,2);
   const out=shuffle(o).slice(0,2);/* 体力強化（2026-12-16）：+16固定では後半ほど弱く、系統を育てきるまで取る理由がなかった。最大HP+10%と全回復の「ピンチの一手」に */
   {const a=Math.max(5,Math.round(S.maxHp*HPUP_K));out.push({label:'❤️ 体力強化',desc:`最大HP+${a}（${S.maxHp}→${S.maxHp+a}）、HPを全回復（今${S.hp}）`,g:'❤️',apply:()=>{S.maxHp+=a;S.hp=S.maxHp;}});}return shuffle(out);}
 function sysInfo(k){if(!k)return tipHead('・','空き')+`レベルアップで系統を覚えると、ここに入ります（${SYS_MAX}つまで）。<br>2つとも${SYS_LV}段階まで育てると覚醒します。`;
-  const s=SYS[k],lv=sv(k),kc=(S.kiw&&S.kiw[k])||0;return tipHead(s.ic,`${s.n} Lv${lv}`+(kc?` 極み+${Math.round(kc*KIW*100)}%`:''))+s.lv.map((t,i)=>`<div style="${i<lv?'':'opacity:.45'}">${i<lv?'●':'○'} ${t}</div>`).join('')+(S.awk?`<div style="color:#ffd54a;margin-top:4px">✨ 覚醒「${AWK[S.awk].n}」：${AWK[S.awk].d}</div>`:'');}
+  const s=SYS[k],lv=sv(k),kc=(S.kiw&&S.kiw[k])||0;return tipHead(s.ic,`${s.n} Lv${lv}`+(kc?` 極み+${Math.round(kc*KIW*100)}%`:''))+s.lv.map((_,i)=>`<div style="${i<lv?'':'opacity:.45'}">${i<lv?'●':'○'} ${sysLv(k,i)}</div>`).join('')+(S.awk?`<div style="color:#ffd54a;margin-top:4px">✨ 覚醒「${AWK[S.awk].n}」：${AWK[S.awk].d}</div>`:'');}
 let sysTipT=null,sysTipK=-1;
 /* 説明は、ほかの場所に触れても閉じる（2026-12-15：札をタップした説明が閉じないことがあった） */
 document.addEventListener('pointerdown',e=>{const t=$('tip');if(t&&!t.classList.contains('hidden')&&!(e.target.closest&&e.target.closest('.sysb'))){hideTip();sysTipK=-1;}},true);
@@ -1295,8 +1298,9 @@ function commitChain(){
       /* 黄金の弾（覚醒、2026-12-17 作り直し）：狙撃で倒すと、コインの雨が1回降る（同じ数の💰でつないだときと同じ強さ）。前は「💰が多いほど狙撃の倍率+2」で、狙撃はもともと大物をほぼ倒せるので余りになっていた。余りのダメージをそのまま雨にすると毎回ほぼ全滅するので、雨1回分に */
       if(vKill&&awk('rain','vital'))sysRain(cells.length,remove,msgs,1,'🌟 黄金の弾：小雨',SYS_P.bulletK);}   /* 2026-12-17：雨1回分だと剣のターンのたびに雨が降り、B250で防御217・敵の攻撃20と進めすぎた（ユーザー）→ 半分の強さの小雨に */
     if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(sameP(p,vp)&&awk('pick','vital')?SYS_P.gieK:1);/* 義賊（2026-12-17）：貫通で倒した敵からもスリ3倍（前は狙撃の1体だけで、1ターン1体分しか効かなかった） */if(awk('pick','vital'))for(const [t] of pk)g+=pickAmt(t)*SYS_P.gieK;if(g){addGold(g);msgs.push(`🪙 強奪 💰+${g}`);if(kl.length)flyTo(kl.map(x=>x[1]),'bGd','💰');}
-      /* 強奪Lv4（2026-12-18）：奪ったのと同じ敵（剣で倒した敵、義賊なら貫通も）の数だけ、補充のパネルが💰になる。雨で倒した敵は数えない（大盗賊で雨→💰→次の雨…の繰り返しにならないように） */
-      if(sv('pick')>=4){const ps=kl.map(x=>x[1]).concat(awk('pick','vital')?pk.map(x=>x[1]):[]),n=Math.floor(ps.length/SYS_P.robPer);if(n)robCols=ps.slice(0,n).map(p=>p[1]);}}
+      /* 強奪Lv4（2026-12-18）：奪ったのと同じ敵（剣で倒した敵、義賊なら貫通も）の数を上限に、補充のパネルが💰になる。雨で倒した敵は数えない（大盗賊で雨→💰→次の雨…の繰り返しにならないように）
+         2026-12-18 昼：倒した数ぶん必ず落ちると強すぎ、コインの雨とも噛み合いすぎ（ユーザー）→ 1枚〜倒した数のランダム。0枚はなし（怪盗の身のこなしの材料は必ず増える） */
+      if(sv('pick')>=4){const ps=kl.map(x=>x[1]).concat(awk('pick','vital')?pk.map(x=>x[1]):[]);if(ps.length){const n=1+rnd(ps.length);robCols=ps.slice().sort(()=>Math.random()-.5).slice(0,n).map(p=>p[1]);}}}
     if(vKill&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 狙撃で奪った 💰+${g}`);}
     const ck=killed;if(sv('parry')>=1&&cells.length>=SYS_P.parryN){S.mikiri=sv('parry')>=3?2:1;msgs.push('🌀 受け流しの構え');}
     {const [bk,bx]=dragApply(cells,remove,msgs);killed+=bk;xp+=bx;}
@@ -2993,8 +2997,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.31.0';
+const VERSION='0.31.1';
 const CHANGELOG=[
+  {v:'0.31.1',d:'2026-12-18',items:['🪙 強奪を少し調整しました','🪙 強奪の説明に、いま奪える💰の額を出すようにしました']},
   {v:'0.31.0',d:'2026-12-18',items:['🪙 盗賊の「スリ」を「強奪」に作り直しました']},
   {v:'0.30.3',d:'2026-12-17',items:['🌟 覚醒「黄金の弾」の雨を、半分の強さの小雨にしました']},
   {v:'0.30.2',d:'2026-12-17',items:['⚔️ 攻撃力の「基礎」をなくしました。攻撃は剣の本数×剣1本の強さだけで決まります']},
