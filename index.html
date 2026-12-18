@@ -1010,7 +1010,7 @@ function enemyPhase(msgs,skipZ){
     if(awk('dodge','vital')&&top)S._shd=[top[0],top[1],top[2]];}}
   if(S.bat){S.bat=0;if(sum>0){const k=CK2.batCut;sum=Math.round(sum*(1-k));total=Math.round(total*(1-k));pierce=Math.round(pierce*(1-k));msgs.push(`🦇 闇にまぎれて、攻撃を${k>=1?'かわした':'半分かわした'}`);}}
   S._bl=0;S._px=0;if(sum>0){const bl=Math.min(S.armor,total);S._bl=bl;S.armor-=bl;let d=total-bl+pierce;if(d>0&&S.dr)d=Math.max(0,d-S.dr);if(d>0&&S.tmpHp){const u=Math.min(S.tmpHp,d);S.tmpHp-=u;d-=u;}
-    if(d>0&&S.wallT>0&&sv('wall')>=2)d=awk('parry','wall')?0:Math.round(d/2);
+    if(d>0&&S.wallT>0&&sv('wall')>=2)d=Math.round(d/2);
     if(d>0&&sv('parry')>=4){const cap=Math.max(1,Math.round(S.maxHp*SYS_P.parryCap));if(d>cap){S._px=d-cap;d=cap;}}
     S.hp-=d;
     msgs.push(`敵の攻撃${sum}`+(bl?`（防御${bl}）`:'')+(pierce?`（すり抜け${pierce}）`:'')+(d?` → HP-${d}`:'')+(S._px?`（🌀受け流し${S._px}）`:''));
@@ -1019,15 +1019,21 @@ function enemyPhase(msgs,skipZ){
      if(d>0){const hr=d/Math.max(1,S.maxHp),hl=hr>=.25?2:hr>=.05?1:0;setTimeout(()=>{if(hl)shake();flash('bHp');sfx('hurt',hl);},hd+gd);}}}
   /* 鉄壁のはね返し：防御で受け止めたぶんを、攻撃してきた敵にそれぞれ返す */
   const boomN=exploded.size-(S._bk||0);
+  /* 重戦士（覚醒・2026-12-18 作り直し）：鉄壁のあいだ、受け流しでそらした攻撃（上限を超えた分も）を、はね返しに足す。足した分は受け流しの返しでは返さない（二重にしない） */
+  const hvy=S.wallT>0&&awk('parry','wall');S._hvy=0;
   if(S.wallT>0)S.wallT--;
-  if(S.refl){const rf=S.refl;S.refl=0;const bl=S._bl||0;if(bl>0&&total>0){const dead=new Set(),hit=new Set();let k=0,xp=0;
-    for(const [e,r,c,ad] of atks){const d=Math.round(ad*bl/total*rf);if(d<=0||S.board[r][c]!==e)continue;hit.add(r*N+c);hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}
-    if(sv('wall')>=4){const d=Math.round(bl*SYS_P.reflAll);if(d>0)for(const [e,r,c] of all()){const q=r*N+c;if(hit.has(q)||exploded.has(q)||dead.has(q))continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){dead.add(q);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}}
-    msgs.push(`🧱 はね返した`+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);if(awk('drain','wall'))sysDrain(k,msgs);}}}
+  if(S.refl){const rf=S.refl;S.refl=0;const bl=S._bl||0,pd=new Map();let pv=0;
+    if(hvy){for(const [e,r,c,mv] of (S._pdef||[]))if(mv>0){const q=r*N+c;pd.set(q,(pd.get(q)||0)+mv);pv+=mv;}
+      if(S._px){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]+(pd.get(y[1]*N+y[2])||0)>x[3]+x[4]+(pd.get(x[1]*N+x[2])||0)?y:x)),q=m[1]*N+m[2];pd.set(q,(pd.get(q)||0)+S._px);pv+=S._px;}}
+      if(pv>0)S._hvy=1;}
+    if((bl>0&&total>0)||pv>0){const dead=new Set(),hit=new Set();let k=0,xp=0;
+    for(const [e,r,c,ad] of atks){const d=(total>0?Math.round(ad*bl/total*rf):0)+Math.round((pd.get(r*N+c)||0)*rf);if(d<=0||S.board[r][c]!==e)continue;hit.add(r*N+c);hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}
+    if(sv('wall')>=4){const d=Math.round((bl+pv)*SYS_P.reflAll);if(d>0)for(const [e,r,c] of all()){const q=r*N+c;if(hit.has(q)||exploded.has(q)||dead.has(q))continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){dead.add(q);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}}
+    msgs.push(`🧱 はね返した`+(pv?`（🌀そらした${pv}も上乗せ）`:'')+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);if(awk('drain','wall'))sysDrain(k,msgs);}}}
   /* 受け流し：上限を超えた分の半分を、いちばん強い敵に返す（Lv2）。血の輪舞（覚醒）では1/4を吸う（2026-12-16：ヴァンパイアから改名）（2026-12-15：1/2から。B200でもHP227/460と余裕すぎた） */
-  if(S._pdef&&S._pdef.length&&sv('parry')>=2){let kk=0;for(const [e,r,c,mv] of S._pdef){if(S.board[r][c]!==e||exploded.has(r*N+c)||e.hp<=0)continue;const d=Math.round(mv*SYS_P.parryRet*km('parry'));if(d<=0)continue;hitNum(r,c,dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);S.kills++;gainXp(xpOf(e));kk++;}else e.hit=performance.now();}if(kk)msgs.push('🌀 そらした攻撃で倒した');}
+  if(S._pdef&&S._pdef.length&&sv('parry')>=2&&!S._hvy){let kk=0;for(const [e,r,c,mv] of S._pdef){if(S.board[r][c]!==e||exploded.has(r*N+c)||e.hp<=0)continue;const d=Math.round(mv*SYS_P.parryRet*km('parry'));if(d<=0)continue;hitNum(r,c,dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);S.kills++;gainXp(xpOf(e));kk++;}else e.hit=performance.now();}if(kk)msgs.push('🌀 そらした攻撃で倒した');}
   if(awk('drain','parry')&&S._pdef&&S._pdef.length){const h=Math.min(S.maxHp-S.hp,Math.round(S._pdef.reduce((a,x)=>a+x[3],0)*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(`🩸 そらした血を吸った HP+${h}`);}}
-  if(S._px){const px=S._px;if(sv('parry')>=2){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0],d=Math.round(px*SYS_P.parryRet*km('parry'));hitNum(m[1],m[2],dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(m[1]*N+m[2]);S.kills++;gainXp(xpOf(e));msgs.push('🌀 いなして倒した');}else e.hit=performance.now();}}
+  if(S._px){const px=S._px;if(sv('parry')>=2&&!S._hvy){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0],d=Math.round(px*SYS_P.parryRet*km('parry'));hitNum(m[1],m[2],dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(m[1]*N+m[2]);S.kills++;gainXp(xpOf(e));msgs.push('🌀 いなして倒した');}else e.hit=performance.now();}}
     if(awk('drain','parry')){const h=Math.min(S.maxHp-S.hp,Math.round(px*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(`🩸 受け流した血を吸った HP+${h}`);}}}
   if(S._shd){const sh=S._shd;S._shd=null;shadowShot(sh,exploded,msgs);}
   if(exploded.size){if(boomN){sfx('boom');S._boom=true;}removeAndFill(exploded);}
@@ -1143,7 +1149,7 @@ const SYS={
   vital:{ic:'🎯',n:'狙撃',lv:['攻撃を5つ以上つなぐと、つないだ中でHPがいちばん多い敵を狙撃する（チェーンの攻撃×2）','狙撃が×3に','狙撃の弾が突き抜け、同じ横一列と縦一列の敵すべてに、チェーンの攻撃×0.5','狙撃で倒すと、次の店までの必要額の10%ぶん💰を奪う']},
   dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−30%','−50%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']}};
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
-  'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、HPにダメージを受けない'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
+  'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、受け流しでそらした攻撃も、はね返しに上乗せする'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
   'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも奪う（💰は落ちてこない）'},'pick+vital':{n:'義賊',d:'狙撃と貫通で倒した敵から、3倍奪う'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも奪う'},
   'rain+vital':{n:'黄金の弾',d:'狙撃で倒すと、半分の強さのコインの雨（小雨）が降る'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'}};
 /* 系統の説明文：強奪は今の店までの額から、奪える💰を計算して入れる（2026-12-18） */
@@ -1872,7 +1878,7 @@ function updatePreview(){
   if(AIM){if(!AIM.c){pv.innerHTML=`<div>🎯 <b>狙う場所をタップ</b></div><div class="sub">もう一度🎯を押すとやめる</div>`;return;}
     const u=SKD.snipe();let h=0,k=0;aimCells(AIM.c).forEach(([r,c,m])=>{const t=S.board[r][c];if(isEnemy(t)){h++;if(wouldDie(t,dmgTo(t,u*m)))k++;}});
     pv.innerHTML=`<div>🎯 敵${h}体に命中（撃破${k}）</div><div class="sub"><b>同じ場所をもう一度タップで発射</b>／別の場所で狙い直し</div>`;return;}
-  if(!chain.length){const t=enemyTotal();pv.innerHTML=`<div>次のターンの敵の攻撃：<b>${S.anom==='fog'?'？':t}</b>（防御${S.armor}で受け止め${S.dr?`・🪨さらに-${S.dr}`:''}）${S.cls==='gambler'?`　🃏 <b>？</b>`:''}</div><span class="sub">${S.anom?`<span style="color:#c9a2ff">${ANOMS[S.anom].ic}${ANOMS[S.anom].n}：${ANOMS[S.anom].d}</span> ／ `:''}${S.wallT>0?`<span style="color:#9fd3ff;font-weight:700">🧱 鉄壁中：受け止めた分の${Math.round(SYS_P.wallK*km('wall')*10)/10}倍を返す（あと${S.wallT}ターン）</span> ／ `:''}${S.mikiri?'<span style="color:#c9b2ff;font-weight:700">🌀 受け流しの構え</span> ／ ':''}${S.feast?'<span style="color:#ff8a9a;font-weight:700">🩸 血の防壁：次の攻撃を防ぐ</span> ／ ':''}${S.bless>0?`<span style="color:#ffe08a">🌟祝福中：あと${S.bless}ターン チェーン+3扱い</span>`:'3つ以上なぞってつなごう ／ 長押しで説明'}</span>`;return;}
+  if(!chain.length){const t=enemyTotal();pv.innerHTML=`<div>次のターンの敵の攻撃：<b>${S.anom==='fog'?'？':t}</b>（防御${S.armor}で受け止め${S.dr?`・🪨さらに-${S.dr}`:''}）${S.cls==='gambler'?`　🃏 <b>？</b>`:''}</div><span class="sub">${S.anom?`<span style="color:#c9a2ff">${ANOMS[S.anom].ic}${ANOMS[S.anom].n}：${ANOMS[S.anom].d}</span> ／ `:''}${S.wallT>0?`<span style="color:#9fd3ff;font-weight:700">🧱 鉄壁中：受け止めた分の${Math.round(SYS_P.wallK*km('wall')*10)/10}倍を返す${awk('parry','wall')?'。🌀そらした攻撃も上乗せ':''}（あと${S.wallT}ターン）</span> ／ `:''}${S.mikiri?'<span style="color:#c9b2ff;font-weight:700">🌀 受け流しの構え</span> ／ ':''}${S.feast?'<span style="color:#ff8a9a;font-weight:700">🩸 血の防壁：次の攻撃を防ぐ</span> ／ ':''}${S.bless>0?`<span style="color:#ffe08a">🌟祝福中：あと${S.bless}ターン チェーン+3扱い</span>`:'3つ以上なぞってつなごう ／ 長押しで説明'}</span>`;return;}
   const tiles=chain.map(tileAt);const g=groupOf(tiles[0].t);const n=chain.length;
   let main='',kills=new Set();
   const bn=chainBonus(n);let mu=chainMult(n),mixPv=0;
@@ -2997,8 +3003,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.31.1';
+const VERSION='0.31.2';
 const CHANGELOG=[
+  {v:'0.31.2',d:'2026-12-18',items:['🛡️ 覚醒「重戦士」を作り直しました。鉄壁のあいだ、受け流しでそらした攻撃も、はね返しに上乗せして敵に返します']},
   {v:'0.31.1',d:'2026-12-18',items:['🪙 強奪を少し調整しました','🪙 強奪の説明に、いま奪える💰の額を出すようにしました']},
   {v:'0.31.0',d:'2026-12-18',items:['🪙 盗賊の「スリ」を「強奪」に作り直しました']},
   {v:'0.30.3',d:'2026-12-17',items:['🌟 覚醒「黄金の弾」の雨を、半分の強さの小雨にしました']},
