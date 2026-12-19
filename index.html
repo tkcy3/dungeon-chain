@@ -1149,7 +1149,7 @@ const SYS={
   vital:{ic:'🎯',n:'狙撃',lv:['攻撃を5つ以上つなぐと、つないだ中でHPがいちばん多い敵を狙撃する（チェーンの攻撃×2）','狙撃が×3に','狙撃の弾が突き抜け、同じ横一列と縦一列の敵すべてに、チェーンの攻撃×0.5','狙撃で倒すと、次の店までの必要額の10%ぶん💰を奪う']},
   dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−30%','−50%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']}};
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
-  'parry+wall':{n:'重戦士',d:'鉄壁のあいだ、受け流しでそらした攻撃も、はね返しに上乗せする'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
+  'parry+wall':{n:'重戦士',d:'🛡で鉄壁を出すと受け流しの構えも取る。鉄壁のあいだ、そらした攻撃もはね返しに上乗せする'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
   'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも奪う（💰は落ちてこない）'},'pick+vital':{n:'義賊',d:'狙撃と貫通で倒した敵から、3倍奪う'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも奪う'},
   'rain+vital':{n:'黄金の弾',d:'狙撃で倒すと、半分の強さのコインの雨（小雨）が降る'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'}};
 /* 系統の説明文：強奪は今の店までの額から、奪える💰を計算して入れる（2026-12-18） */
@@ -1329,7 +1329,7 @@ function commitChain(){
       /* 重戦士：つないだ🛡️のまわり（8方向）にいる敵だけを盾で殴る */
       if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});const hb=aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');if(hb&&hb.length)CLSFX.heavy(hb,cells.filter(p=>tileAt(p).t==='shield'));}
       const og=over>0?Math.floor(over/4):0;if(og)addGold(og);
-      msgs.push(`防御+${used}`+(og?`（あふれ→💰+${og}）`:''));flash('bAr');if(sv('wall')&&n>=SYS_P.wallN){S.wallT=Math.max(S.wallT||0,sv('wall')>=3?2:1);msgs.push('🧱 鉄壁！');}}
+      msgs.push(`防御+${used}`+(og?`（あふれ→💰+${og}）`:''));flash('bAr');if(sv('wall')&&n>=SYS_P.wallN){S.wallT=Math.max(S.wallT||0,sv('wall')>=3?2:1);msgs.push('🧱 鉄壁！');if(awk('parry','wall')){S.mikiri=Math.max(S.mikiri||0,sv('parry')>=3?2:1);msgs.push('🌀 受け流しの構え');}}}
     else if(g==='potion'&&S.cls==='vampire'&&CK2.bat===2){}
     else if(g==='potion'&&S.cls==='vampire'&&!CK2.bat){const b0=S.blood||0;S.blood=Math.min(BLOOD_MAX,b0+bloodGain(n));msgs.push(S.blood>b0?`🩸 血をためた（次に倒したとき吸血×${1+S.blood*bloodK()}）`:`🩸 血はもう満ちている（×${1+S.blood*BLOOD_K}）`);}
     else if(g==='potion'){const heal=Math.round(n*potPer()*mult),h=Math.min(heal,S.maxHp-S.hp),_hl=h>0&&S.run&&(S.run.heal=1),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));S.hp+=h;if(cl&&CK2.tmpCap&&heal>h){const t0=S.tmpHp||0;S.tmpHp=Math.min(Math.round(S.maxHp*CK2.tmpCap),t0+heal-h);if(S.tmpHp>t0)msgs.push(`✨ 祈りの加護 +${S.tmpHp-t0}`);}if(cl&&n>=HOLY_N){let k=0;const now=performance.now();S.board.forEach((row,r)=>row.forEach((t,c)=>{if(isEnemy(t)&&UNDEAD(kindOf(t))&&!t.boss){t.frz=Math.max(t.frz||0,1);k++;(S._holy||(S._holy=[])).push([r,c]);}}));if(S._holy){CLSFX.cleric(S._holy);S._holy=null;}if(k)msgs.push(`✨ 聖なる光！アンデッド${k}体がひるんだ`);}if(sell){if(cl){gainXp(sell);flash('bXp');}else{addGold(sell);flash('bGd');}}msgs.push(`HP+${h}`+(sell?`（余り→${cl?'✨経験値':'💰'}+${sell}）`:''));flash('bHp');}
@@ -3003,8 +3003,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.31.2';
+const VERSION='0.31.3';
 const CHANGELOG=[
+  {v:'0.31.3',d:'2026-12-19',items:['🛡️ 覚醒「重戦士」で、🛡をつないで鉄壁を出すと、受け流しの構えも取るようにしました']},
   {v:'0.31.2',d:'2026-12-18',items:['🛡️ 覚醒「重戦士」を作り直しました。鉄壁のあいだ、受け流しでそらした攻撃も、はね返しに上乗せして敵に返します']},
   {v:'0.31.1',d:'2026-12-18',items:['🪙 強奪を少し調整しました','🪙 強奪の説明に、いま奪える💰の額を出すようにしました']},
   {v:'0.31.0',d:'2026-12-18',items:['🪙 盗賊の「スリ」を「強奪」に作り直しました']},
