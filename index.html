@@ -3141,8 +3141,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.33.0';
+const VERSION='0.33.1';
 const CHANGELOG=[
+  {v:'0.33.1',d:'2026-12-20',items:['🧭 職業選びの並びを、戦士・盗賊・僧侶・魔術師・おまかせの1行にしました']},
   {v:'0.33.0',d:'2026-12-20',items:['🔮 魔術師が帰ってきました。最初から選べます','🔮 何をつないでも、つないだ数で魔法が出ます。技の系統：⚡雷鎖・☄️流星・🌑重力・⏳時止め（覚醒は6種）']},
   {v:'0.32.7',d:'2026-12-20',items:['✨ 覚醒「光の衣」を強くしました。加護があるあいだ、光が1.3倍になります']},
   {v:'0.32.6',d:'2026-12-20',items:['⛓️ 覚醒「聖域」を強くしました。封印した敵が受けるダメージが、さらに1.5倍になります（ボスにも届きやすく）']},
@@ -3711,7 +3712,8 @@ function applyClass(s,k){
   if(k==='alchemist'){s.weaponDmg=1;s.wpnUp=1;s.maxHp=38;s.hp=38;}
 }
 function pickClass(then,cancel,peek){
-  const ks=Object.keys(CLASSES).filter(k=>!CLASSES[k].retired&&(!SOLO||READY.has(k))),okK=ks.filter(playable);
+  /* 並びは 戦士→盗賊→僧侶→魔術師、おまかせは最後。全部で1行に収まるよう列の数をタイルの数に合わせる（2026-12-20 ユーザー「並びがブサイク」） */
+  const CORD=['warrior','thief','cleric','mage'],ks=Object.keys(CLASSES).filter(k=>!CLASSES[k].retired&&(!SOLO||READY.has(k))).sort((a,b)=>(CORD.indexOf(a)+1||99)-(CORD.indexOf(b)+1||99)),okK=ks.filter(playable);
   if(ks.filter(classOk).length<=1){then('warrior');return;}
   const rndSel=UNL.cls==='random',cur=partyCls(),me=p=>pickClass(then,cancel,p);
   const how=c=>c.hidden===2?'元凶を倒すと、現れるらしい':c.kill?`3回目の冒険から。B${c.floor}F以上で ${EK[c.kill[0]].name}を${c.kill[1]}体倒すと…`:'';
@@ -3720,7 +3722,7 @@ function pickClass(then,cancel,peek){
   const okC=x=>`<div><b><span class="ci2">${CLASSES[x].ic}</span>${CLASSES[x].n}</b><p>${CLASSES[x].fx}</p></div>`,rndC=`<div><b><span class="ci2">🎲</span>おまかせ</b><p>${okK.map(k=>CLASSES[k].ic).join(' ')} から1つ</p></div>`;
   const card=pk?lockC(peek):rndSel?rndC:okC(cur);
   openModal(`${pgHead('🧭 職業','戻る','pcCancel')}<div class="pcard pc2">${card}</div>
-    <div class="tgrid" style="--c:4"><button class="tile ${rndSel?'sel':''}" data-k="random"><span class="ti">🎲</span><small>おまかせ</small></button>${ks.map(k=>{const x=CLASSES[k],ok=playable(k),got=classOk(k);return `<button class="tile ${ok?'':'lock'} ${ok&&!rndSel&&k===cur?'sel':''}" data-k="${k}"><span class="ti">${got||!x.hidden?x.ic:'❔'}</span>${got&&!ok?'<small>準備中</small>':got||!x.hidden?`<small style="${x.n.length>4?'font-size:11px;letter-spacing:-.06em;overflow:visible':''}">${x.n}</small>`:''}</button>`;}).join('')}</div>
+    <div class="tgrid" style="--c:${ks.length+1<=5?ks.length+1:4}">${ks.map(k=>{const x=CLASSES[k],ok=playable(k),got=classOk(k);return `<button class="tile ${ok?'':'lock'} ${ok&&!rndSel&&k===cur?'sel':''}" data-k="${k}"><span class="ti">${got||!x.hidden?x.ic:'❔'}</span>${got&&!ok?'<small>準備中</small>':got||!x.hidden?`<small style="${x.n.length>4?'font-size:11px;letter-spacing:-.06em;overflow:visible':''}">${x.n}</small>`:''}</button>`;}).join('')}<button class="tile ${rndSel?'sel':''}" data-k="random"><span class="ti">🎲</span><small>おまかせ</small></button></div>
     <button class="gopri tofoot after" id="pcGo">▶ 出発<small>${rndSel?'🎲 おまかせ':`${c.ic} ${c.n}`}</small></button>`);
   /* 説明カードの高さを、出しうる説明のうち一番長いものに固定する（選ぶたびにボタンの位置がずれないように） */
   {const pc=$('mbox').querySelector('.pcard'),w=pc.offsetWidth;if(w){if(!pickClass.h||pickClass.w!==w||pickClass.n!==okK.length){const t=document.createElement('div');t.className='pcard pc2';t.style.cssText=`position:absolute;visibility:hidden;width:${w}px;min-height:0;left:0;top:0`;
