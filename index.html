@@ -987,6 +987,9 @@ function enemyPhase(msgs,skipZ){
   S._bk=0;if(S.sys){let bk=0,bx=0,sp=0,bn=0,bd=0;const now=performance.now(),burnt=[];for(const [e,r,c] of all()){if(!e.burn)continue;bn++;bd+=e.burn.d;const d=e.burn.d;hitNum(r,c,d,'#ff8a3a',d/e.maxHp);applyDmg(e,d);e.burn.t--;if(e.hp<=0){exploded.add(r*N+c);bk++;bx+=xpOf(e);burnt.push([r,c,d]);}else{e.hit=now;if(e.burn.t<=0)delete e.burn;}}
     if(sv('fire')>=3)for(const [r,c,d] of burnt){if(sp>=SYS_P.spread)break;const q=neighbors(r,c).find(q=>{const t=tileAt(q);return isEnemy(t)&&!t.burn&&!exploded.has(q[0]*N+q[1]);});if(q){tileAt(q).burn={d,t:SYS_P.burnT};sp++;}}
     S._bk=bk;if(bk){S.kills+=bk;gainXp(bx);anomKills(bk);if(awk('drain','fire'))sysDrain(bk,msgs);}if(bn)msgs.push(`🔥 燃えている敵${bn}体に${bd}`+(bk?`、${bk}体倒れた`:'')+(sp?`・${sp}体に燃え移った`:''));}
+  /* 封印の鎖（僧侶、2026-12-20）：封印した敵は敵のターンのはじめに鎖で締めつけられる。本人「加護＋封印で全然敵を倒せない」→ 封印に倒す力を足し、加護は上限を小さく・光を多く */
+  {let k=0,xp=0,n=0,dd=0;const now=performance.now();for(const [e,r,c] of all()){if(!(e.seal>0)||!e.sealD||exploded.has(r*N+c))continue;const d=e.sealD;n++;dd+=d;hitNum(r,c,d,'#c9b8ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);k++;xp+=xpOf(e);}else e.hit=now;}
+   if(n){S._bk=(S._bk||0)+k;if(k){S.kills+=k;gainXp(xp);anomKills(k);}msgs.push(`⛓️ 鎖 ${n}体に${dd}`+(k?`、${k}体倒れた`:''));}}
   if(S.wallT>0)S.refl=Math.max(S.refl||0,SYS_P.wallK*km('wall'));
   for(const [e,r,c] of all()){
     if(e.fresh||e.frz>0||e.zmb>0||exploded.has(r*N+c))continue;
@@ -1041,7 +1044,8 @@ function enemyPhase(msgs,skipZ){
     if(awk('drain','parry')){const h=Math.min(S.maxHp-S.hp,Math.round(px*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(`🩸 受け流した血を吸った HP+${h}`);}}}
   /* 加護（僧侶）：加護が受け止めた分が光になり、弱った敵から撃つ。聖域（覚醒）：攻撃してきた敵を封印 */
   if(S._aeg>0&&sv('aegis')){const u=S._aeg;S._aeg=0;
-    if(awk('aegis','seal')){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2])&&x[0].hp>0&&!(x[0].seal>0));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0];e.seal=SYS_P.sealT+1;if(sv('seal')>=4)e.armor=0;msgs.push('⛓️ 聖域：封印');}}
+    if(awk('aegis','seal')){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2])&&x[0].hp>0&&!(x[0].seal>0));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0];sealOn(e);e.seal=SYS_P.sealT+1;msgs.push('⛓️ 聖域：封印');}}
+    if(awk('aegis','bless')){const mx=sv('bless')>=3?2:1,g=Math.round(u*SYS_P.knightK*km('bless'));S.bls=S.bls||[];if(S.bls.length<mx)S.bls.push(g);else{const i=S.bls.indexOf(Math.min(...S.bls));if(S.bls[i]<g)S.bls[i]=g;}msgs.push(`🙌 聖騎士：祝福+${g}`);}
     holyLight(u*SYS_P.aegLight[sv('aegis')>=3?1:0]*km('aegis'),exploded,msgs,true,'🕊️ 加護の光');}
   if(S._shd){const sh=S._shd;S._shd=null;shadowShot(sh,exploded,msgs);}
   if(exploded.size){if(boomN){sfx('boom');S._boom=true;}removeAndFill(exploded);}
@@ -1071,7 +1075,7 @@ function enemyPhase(msgs,skipZ){
     const q=opts[rnd(opts.length)],o=tileAt(q);S.board[q[0]][q[1]]=e;S.board[pos[0]][pos[1]]=o;e.ry=q[0];o.ry=pos[0];
   }
   for(const [e] of live)if(e.frz>0){e.frz--;if(!e.frz)delete e.zap;}
-  for(const row of S.board)for(const t of row)if(t&&t.seal>0){t.seal--;if(!t.seal)delete t.seal;}
+  for(const row of S.board)for(const t of row)if(t&&t.seal>0){t.seal--;if(!t.seal){delete t.seal;delete t.sealD;}}
   for(const row of S.board)for(const t of row)if(t.fresh)delete t.fresh;
 }
 
@@ -1159,20 +1163,20 @@ const SYS={
   dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−30%','−50%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']},
   /* 僧侶（2026-12-19）。ボットで合わせた数字：加護の光は受け止めた分の半分（案の1倍だと加護の入る組がB121〜141）、封印は🧪3つから・3ターン（案の4つ・2ターンだと祝福＋封印B85・聖光＋封印B95）、聖域はいちばん強い敵1体（全員だと加護＋封印B119）。🧪だけで戦う。どれも「回復量」（HP満タンでも同じ）で効くので、苦手の⚔️に引っぱられない。敵の減らし方は「弱った敵から順にとどめ」 */
   holy:{ic:'✨',n:'聖光',lv:['🧪を3つ以上つなぐと、回復量の半分が光になり、HPがいちばん少ない敵を撃つ','光で倒したら、残りの光が次に弱い敵へ（使い切るまで）','回復量の全部が光に','💀🧟👻アンデッドには光が2倍']},
-  aegis:{ic:'🕊️',n:'加護',lv:['あふれた回復が加護になる（最大HPの30%まで）。加護が受け止めた攻撃の半分が光になり、弱った敵から撃つ','加護が最大HPの60%まで','受け止めた攻撃の全部が光に','加護が最大HPの100%まで']},
+  aegis:{ic:'🕊️',n:'加護',lv:['あふれた回復が加護になる（最大HPの10%まで）。加護が受け止めた攻撃の1.5倍が光になり、弱った敵から撃つ','加護が最大HPの20%まで','光が受け止めた攻撃の2.5倍に','加護が最大HPの30%まで']},
   bless:{ic:'🙌',n:'祝福',lv:['🧪を4つ以上つなぐと、次の⚔️でつないだ敵すべてに、回復量ぶんの攻撃を上乗せ','上乗せが1.5倍に','祝福を2回分ためられる','祝福の⚔️は、つないだ数+3として数える']},
-  seal:{ic:'⛓️',n:'封印',lv:['🧪を3つ以上つなぐと、線のとなりの敵を3ターン封印。特技が止まり、受けるダメージ1.25倍','封印した💀🧟👻アンデッドは攻撃してこない','受けるダメージ1.5倍','封印した敵の装甲が0に。盤面のアンデッドはすべて封印']}};
+  seal:{ic:'⛓️',n:'封印',lv:['🧪を3つ以上つなぐと、線のとなりの敵を3ターン封印。毎ターン鎖で回復量の15%のダメージ。特技が止まり、受けるダメージ1.25倍','封印した💀🧟👻アンデッドは攻撃してこない','受けるダメージ1.5倍','封印した敵の装甲が0に。盤面のアンデッドはすべて封印']}};
 const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる'},'fire+parry':{n:'竜騎士',d:'燃えている敵の攻撃は半分になる'},'drain+fire':{n:'魔竜',d:'炎で倒した敵からも血を吸う'},
   'parry+wall':{n:'重戦士',d:'🛡で鉄壁を出すと受け流しの構えも取る。鉄壁のあいだ、そらした攻撃もはね返しに上乗せする'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
   'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも奪う（💰は落ちてこない）'},'pick+vital':{n:'義賊',d:'狙撃と貫通で倒した敵から、3倍奪う'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも奪う'},
   'rain+vital':{n:'黄金の弾',d:'狙撃で倒すと、半分の強さのコインの雨（小雨）が降る'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'},
-  'aegis+holy':{n:'光の衣',d:'光で倒した1体ごとに、加護が最大HPの5%増える（上限をこえてよい）'},'bless+holy':{n:'聖剣',d:'祝福の⚔️で倒すと、そこから光が出る（祝福の半分）'},'holy+seal':{n:'断罪',d:'光は封印した敵から撃つ。光で倒すと、封印がとなりの敵へ移る'},
-  'aegis+bless':{n:'聖騎士',d:'加護があるあいだ、⚔️の攻撃に加護の10%が乗る（祝福なしでも）'},'aegis+seal':{n:'聖域',d:'加護が攻撃を受け止めると、攻撃してきた中でいちばん強い敵が封印される'},'bless+seal':{n:'戒めの剣',d:'祝福の⚔️でつないで生き残った敵が封印される'}};
+  'aegis+holy':{n:'光の衣',d:'光で倒した1体ごとに、加護が最大HPの6%増える（上限をこえてよい）'},'bless+holy':{n:'聖剣',d:'祝福の⚔️で倒すと、そこから光が出る（祝福の半分）'},'holy+seal':{n:'断罪',d:'光は封印した敵から撃ち、封印した敵には2倍。光で倒すと、封印がとなりの敵へ移る'},
+  'aegis+bless':{n:'聖騎士',d:'加護が攻撃を受け止めると、受け止めた分の2倍が祝福になる（次の⚔️に上乗せ）'},'aegis+seal':{n:'聖域',d:'加護が攻撃を受け止めると、攻撃してきた中でいちばん強い敵が封印される'},'bless+seal':{n:'戒めの剣',d:'祝福の⚔️でつないで生き残った敵が封印される'}};
 /* 系統の説明文：強奪は今の店までの額から、奪える💰を計算して入れる（2026-12-18） */
 function sysLv(k,i){const t=SYS[k].lv[i];if(k!=='pick'||!S||!S.goldNeed)return t.replace(/（今なら[^）]*）/,'');const m=km('pick');return t.replace('{a}',gNeedP(SYS_P.pickK[0]*m)).replace('{b}',gNeedP(SYS_P.pickK[1]*m)).replace('{c}',gNeedP(SYS_P.pickBig*m));}
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3,
-  holyN:3,holyK:[.5,1],undK:2,aegCap:[.3,.6,1],aegLight:[.5,1],blsN:4,blsK:[1,1.5],sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.05,swordK:.5,knightK:.1};
+  holyN:3,holyK:[.5,1],undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,swordK:.5,knightK:2,chainK:.15};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
 /* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
    盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
@@ -1199,16 +1203,18 @@ function shadowShot(sh,exploded,msgs){const [e,r,c]=sh;if(S.board[r][c]!==e||exp
   msgs.push(`🗡️ 影の刃：撃ち返した`+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);anomKills(k);}}
 /* ---- 僧侶の系統（2026-12-19） ---- */
 const UND=e=>!!e&&UNDEAD(kindOf(e)),sealed=e=>!!e&&e.seal>0;
+/* 封印をかける（鎖のダメージは、最後につないだ🧪の回復量の15%。1/4だと加護＋封印がボットでB131〜144と突き抜けた） */
+function sealOn(t){t.seal=Math.max(t.seal||0,SYS_P.sealT);t.sealD=Math.max(t.sealD||0,Math.round((S.lastHeal||0)*SYS_P.chainK*km('seal')));if(sv('seal')>=4)t.armor=0;}
 const aegCap=()=>Math.round(S.maxHp*SYS_P.aegCap[sv('aegis')>=4?2:sv('aegis')>=2?1:0]);
 const blsOn=()=>sysOn()&&!!S.bls&&S.bls.length>0;
 /* 光：いちばん弱った敵（HP+装甲が最少）を撃つ。flow なら倒したあと残りの光が次に弱い敵へ。断罪では封印した敵から */
 function holyLight(L0,remove,msgs,flow,lab){let L=Math.round(L0);if(L<=0)return 0;const now=performance.now(),ps=[],sv0=awk('holy','seal');let k=0,xp=0,g=0,moved=0;
   while(L>0&&g++<40){let b=null,bp=null,bv=1e9;
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||t.hp<=0||remove.has(r*N+c))continue;const v=t.hp+(t.armor||0)-(sv0&&sealed(t)?1e6:0);if(v<bv){bv=v;b=t;bp=[r,c];}}
-    if(!b)break;const need=b.hp+(b.armor||0),wasS=sealed(b),d=dmgTo(b,Math.round(L*(sv('holy')>=4&&UND(b)?SYS_P.undK:1)));
+    if(!b)break;const need=b.hp+(b.armor||0),wasS=sealed(b),d=dmgTo(b,Math.round(L*(sv('holy')>=4&&UND(b)?SYS_P.undK:1)*(sv0&&wasS?2:1)));
     hitNum(bp[0],bp[1],d,'#fff2a8',d/b.maxHp+.15);applyDmg(b,d);ps.push(bp);
     if(b.hp<=0){remove.add(bp[0]*N+bp[1]);k++;xp+=xpOf(b);
-      if(sv0&&wasS){const q=neighbors(bp[0],bp[1]).find(q=>{const t=tileAt(q);return isEnemy(t)&&t.hp>0&&!sealed(t)&&!remove.has(q[0]*N+q[1]);});if(q){const t=tileAt(q);t.seal=SYS_P.sealT;if(sv('seal')>=4)t.armor=0;moved++;}}
+      if(sv0&&wasS){const q=neighbors(bp[0],bp[1]).find(q=>{const t=tileAt(q);return isEnemy(t)&&t.hp>0&&!sealed(t)&&!remove.has(q[0]*N+q[1]);});if(q){sealOn(tileAt(q));moved++;}}
       if(!flow||d<=0)break;L=Math.floor(L*(1-need/d));}
     else{b.hit=now;break;}}
   if(ps.length&&!window.BOTFAST)CLSFX.cleric(ps);
@@ -1216,7 +1222,7 @@ function holyLight(L0,remove,msgs,flow,lab){let L=Math.round(L0);if(L<=0)return 
   msgs.push(`${lab||'✨ 聖光'} ${Math.round(L0)}`+(k?`、${k}体撃破`:'')+(moved?`・⛓️封印が${moved}体に移った`:''));return k;}
 /* 封印：🧪の線のとなり（8方向）の敵。Lv4は装甲0・盤面のアンデッドすべて */
 function sealLine(cells,remove,msgs){const inC=new Set(cells.map(p=>p[0]*N+p[1])),seen=new Set(),ps=[],lv4=sv('seal')>=4,now=performance.now();
-  const put=(t,r,c)=>{t.seal=Math.max(t.seal||0,SYS_P.sealT);if(lv4)t.armor=0;ps.push([r,c]);};
+  const put=(t,r,c)=>{sealOn(t);ps.push([r,c]);};
   for(const p of cells)for(const [r,c] of neighbors(p[0],p[1])){const q=r*N+c;if(inC.has(q)||seen.has(q)||remove.has(q))continue;seen.add(q);const t=S.board[r][c];if(isEnemy(t)&&t.hp>0)put(t,r,c);}
   if(lv4)for(let r=0;r<N;r++)for(let c=0;c<N;c++){const q=r*N+c,t=S.board[r][c];if(seen.has(q)||remove.has(q)||!isEnemy(t)||t.hp<=0||!UND(t))continue;seen.add(q);put(t,r,c);}
   if(ps.length){ps.forEach(p=>RINGS.push({p,t0:now,col:'#c9b8ff'}));msgs.push(`⛓️ 封印 ${ps.length}体`);}return ps.length;}
@@ -1308,7 +1314,7 @@ function chainDmg(cells,roll=1){const n=cells.length;let m=chainMult(n);
   
   /* 僧侶：祝福（次の⚔️に回復量を上乗せ、Lv4はつないだ数+3）・聖騎士（加護の10%） */
   const bl=blsOn();if(bl&&sv('bless')>=4)m=m/chainMult(n)*chainMult(n,3);
-  return Math.max(1,Math.round((S.baseDmg+cells.filter(p=>tileAt(p).t==='sword').length*S.weaponDmg)*m*roll)+(bl?S.bls[0]:0)+(awk('aegis','bless')&&S.tmpHp>0?Math.round(S.tmpHp*SYS_P.knightK*km('aegis')):0));}
+  return Math.max(1,Math.round((S.baseDmg+cells.filter(p=>tileAt(p).t==='sword').length*S.weaponDmg)*m*roll)+(bl?S.bls[0]:0));}
 const MIXK=.5;function mixMu(n){return MIXK;}/* 錬金術師：💰と🧪を混ぜてつなげる。混ぜると効果は半分（長さの倍率はそのまま） */
 /* ギャンブラー：倍率は離した瞬間に札をめくって決まる（伏せ札）。×1 40%・×2 30%・×0.5 20%・×3 8%・×0.1 2% */
 const ROLLW=[[1,40],[2,30],[.5,20],[3,8],[.1,2]],GAMB_ALL=true;
@@ -1352,7 +1358,7 @@ function commitChain(){
     if(vKill&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 狙撃で奪った 💰+${g}`);}
     /* 祝福（僧侶）：上乗せは chainDmg に入っている。敵に当てたら1回分使う。聖剣・戒めの剣（覚醒） */
     if(blsOn()&&hitN>0){const ba=S.bls.shift();msgs.push(`🙌 祝福の一撃 +${ba}`);
-      if(awk('bless','seal')){let n=0;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0&&!remove.has(p[0]*N+p[1])){t.seal=Math.max(t.seal||0,SYS_P.sealT);if(sv('seal')>=4)t.armor=0;n++;}}if(n)msgs.push(`⛓️ 戒めの剣：${n}体を封印`);}
+      if(awk('bless','seal')){let n=0;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0&&!remove.has(p[0]*N+p[1])){sealOn(t);n++;}}if(n)msgs.push(`⛓️ 戒めの剣：${n}体を封印`);}
       if(awk('bless','holy'))for(let i=0;i<kl.length;i++)holyLight(ba*SYS_P.swordK*km('holy'),remove,msgs,true,'✨ 聖剣の光');}
     const ck=killed;if(sv('parry')>=1&&cells.length>=SYS_P.parryN){S.mikiri=sv('parry')>=3?2:1;msgs.push('🌀 受け流しの構え');}
     {const [bk,bx]=dragApply(cells,remove,msgs);killed+=bk;xp+=bx;}
@@ -1378,7 +1384,7 @@ function commitChain(){
       msgs.push(`防御+${used}`+(og?`（あふれ→💰+${og}）`:''));flash('bAr');if(sv('wall')&&n>=SYS_P.wallN){S.wallT=Math.max(S.wallT||0,sv('wall')>=3?2:1);msgs.push('🧱 鉄壁！');if(awk('parry','wall')){S.mikiri=Math.max(S.mikiri||0,sv('parry')>=3?2:1);msgs.push('🌀 受け流しの構え');}}}
     else if(g==='potion'&&S.cls==='vampire'&&CK2.bat===2){}
     else if(g==='potion'&&S.cls==='vampire'&&!CK2.bat){const b0=S.blood||0;S.blood=Math.min(BLOOD_MAX,b0+bloodGain(n));msgs.push(S.blood>b0?`🩸 血をためた（次に倒したとき吸血×${1+S.blood*bloodK()}）`:`🩸 血はもう満ちている（×${1+S.blood*BLOOD_K}）`);}
-    else if(g==='potion'&&sysOn()&&S.cls==='cleric'){const heal=Math.round(n*potPer()*mult),h=Math.min(heal,S.maxHp-S.hp);S.hp+=h;if(h>0&&S.run)S.run.heal=1;let over=heal-h,ag=0;
+    else if(g==='potion'&&sysOn()&&S.cls==='cleric'){const heal=Math.round(n*potPer()*mult),h=Math.min(heal,S.maxHp-S.hp);S.hp+=h;S.lastHeal=heal;if(h>0&&S.run)S.run.heal=1;let over=heal-h,ag=0;
       if(sv('aegis')&&over>0){const t0=S.tmpHp||0,cap=aegCap();if(t0<cap){ag=Math.min(over,cap-t0);S.tmpHp=t0+ag;over-=ag;}}
       const og=Math.floor(over/4);if(og)addGold(og);msgs.push(`HP+${h}`+(ag?`・🕊️加護+${ag}`:'')+(og?`（あふれ→💰+${og}）`:''));flash('bHp');
       if(sv('seal')&&n>=SYS_P.sealN)sealLine(cells,remove,msgs);
@@ -1947,7 +1953,7 @@ function updatePreview(){
   else if(g==='potion'&&S.cls==='vampire'){const b=Math.min(BLOOD_MAX,(S.blood||0)+bloodGain(n));main=`🩸 血をためる → 次に倒したとき吸血×${+(1+b*bloodK()).toFixed(2)}`;}
   else if(g==='shield'){const a=Math.round(n*arPer()*mu),u=Math.min(a,S.maxArmor-S.armor);main=`🛡️ 防御 +${u}`+(a-u>=4?`（あふれ→💰+${Math.floor((a-u)/4)}）`:'')+(sv('wall')?(n>=SYS_P.wallN?`　<span style="color:#9fd3ff">🧱 鉄壁！</span>`:`　<small>🧱${SYS_P.wallN}つで鉄壁</small>`):'');}
   else if(g==='potion'&&sysOn()&&S.cls==='cleric'){const heal=Math.round(n*potPer()*mu),h=Math.min(heal,S.maxHp-S.hp),over=heal-h,ag=sv('aegis')?Math.max(0,Math.min(over,aegCap()-(S.tmpHp||0))):0;
-    main=`🧪 HP +${h}`+(ag?` 🕊️+${ag}`:'')+(sv('holy')?(n>=SYS_P.holyN?`　<span style="color:#fff2a8">✨ 光${Math.round(heal*SYS_P.holyK[sv('holy')>=3?1:0]*km('holy'))}</span>`:`　<small>✨${SYS_P.holyN}つで光</small>`):'')+(sv('bless')?(n>=SYS_P.blsN?`　<span style="color:#ffe08a">🙌 次の⚔️+${Math.round(heal*SYS_P.blsK[sv('bless')>=2?1:0]*km('bless'))}</span>`:`　<small>🙌${SYS_P.blsN}つで祝福</small>`):'')+(sv('seal')?(n>=SYS_P.sealN?`　<span style="color:#c9b8ff">⛓️ 封印</span>`:`　<small>⛓️${SYS_P.sealN}つで封印</small>`):'');}
+    main=`🧪 HP +${h}`+(ag?` 🕊️+${ag}`:'')+(sv('holy')?(n>=SYS_P.holyN?`　<span style="color:#fff2a8">✨ 光${Math.round(heal*SYS_P.holyK[sv('holy')>=3?1:0]*km('holy'))}</span>`:`　<small>✨${SYS_P.holyN}つで光</small>`):'')+(sv('bless')?(n>=SYS_P.blsN?`　<span style="color:#ffe08a">🙌 次の⚔️+${Math.round(heal*SYS_P.blsK[sv('bless')>=2?1:0]*km('bless'))}</span>`:`　<small>🙌${SYS_P.blsN}つで祝福</small>`):'')+(sv('seal')?(n>=SYS_P.sealN?`　<span style="color:#c9b8ff">⛓️ 封印・鎖${Math.round(heal*SYS_P.chainK*km('seal'))}</span>`:`　<small>⛓️${SYS_P.sealN}つで封印</small>`):'');}
   else if(g==='potion'){const heal=Math.round(n*potPer()*mu),h=Math.min(heal,S.maxHp-S.hp),cl=S.cls==='cleric',sell=Math.floor((heal-h)/(cl?3:4));main=`🧪 HP +${h}`+(sell?`（余り→${cl?'✨':'💰'}+${sell}）`:'');}
   else{const a=Math.round(n*S.goldPer*mu);main=`💰 お金 +${a}`+(S.cls==='thief'&&!sysOn()&&CK2.coinN&&n>=CK2.coinN?`　💰 コインの雨：敵全体に${Math.round(a*CK2.coinK)}`:'')+(sv('rain')&&n>=SYS_P.rainN?`　<span style="color:#ffd54a">🌧️ 雨：敵全体に${rainD(n)}${sv('rain')>=4&&n>=SYS_P.rainTwice?'×2':''}</span>`:'')+(sv('dodge')&&n>=SYS_P.dodgeN?`　<span style="color:#bfe8ff">💨 ${dodgeCut(n)>=1?'次の攻撃をかわす':'次の攻撃−'+Math.round(dodgeCut(n)*100)+'%'}</span>`:'');}
   return main;};
@@ -3059,8 +3065,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.32.0';
+const VERSION='0.32.1';
 const CHANGELOG=[
+  {v:'0.32.1',d:'2026-12-20',items:['⛓️ 封印した敵は、毎ターン鎖で締めつけられてダメージを受けるようになりました','🕊️ 加護は小さくなったかわりに、受け止めた攻撃からの光が強くなりました','📿 僧侶の覚醒のいくつかが強くなりました']},
   {v:'0.32.0',d:'2026-12-19',items:['📿 僧侶が帰ってきました。最初から選べます','📿 僧侶の技の系統：✨聖光・🕊️加護・🙌祝福・⛓️封印（覚醒は6つ）','📿 僧侶は 🧪の扱いが得意（🧪1個3・秘伝書+3）で、剣が苦手です']},
   {v:'0.31.4',d:'2026-12-19',items:['🌀 受け流しで攻撃をそらすと、そらした分だけ防御が回復するようにしました']},
   {v:'0.31.3',d:'2026-12-19',items:['🛡️ 覚醒「重戦士」で、🛡をつないで鉄壁を出すと、受け流しの構えも取るようにしました']},
