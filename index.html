@@ -840,7 +840,7 @@ function iconHtml(k){const D=EK[k];if(!D)return '';if(TINT[k])return `<img src="
 const SHAPES=['🐸','🐙','🦔','🪼','🦩','🐌','🦥','🐡','🦖','🧸','🪆','🥸'];
 
 const xpOf=e=>e.boss?6:e.mini?4:(bhOf(e)==='golem'?2:1)+(e.elite?1:0);
-const dmgTo=(e,d)=>{if(e.mark)d=Math.round(d*SYS_P.markK);if(e.seal>0)d=Math.round(d*SYS_P.sealK[sv('seal')>=3?1:0]*(awk('aegis','seal')?SYS_P.sancK:1));if(bhOf(e)==='ghost')d=Math.ceil(d/2);if(!e.boss&&guarded(e))d=Math.ceil(d/2);if(S&&S.crack)d=Math.round(d*1.5);return d;};
+const dmgTo=(e,d)=>{if(e.mark)d=Math.round(d*SYS_P.markK);if(e.seal>0)d=Math.round(d*SYS_P.sealK[sv('seal')>=3?1:0]*(awk('aegis','seal')?SYS_P.sancK:1));if(bhOf(e)==='ghost')d=Math.ceil(d/2);if(!e.boss&&guarded(e))d=Math.ceil(d/2);if(S&&S.crack)d=Math.round(d*1.5);if(S&&S.tstop===2&&sv('tstop'))d=Math.round(d*SYS_P.tsVul);return d;};
 function makeKind(k,T){
   const e={t:'skull',kind:k,hp:Math.round(3+(T/7+T*T/5000)*1.5)+(Math.random()<.4?1:0),atk:1+Math.floor(T/40)+(T>60&&Math.random()<.2?1:0),armor:0,fresh:true};
   const D=EK[k]||{};const B=D.b||k,SS=MK_S||S;
@@ -1206,8 +1206,8 @@ const SYS={
   /* 魔術師（2026-12-20）。何をつないでも、つないだ数で魔法が出る。威力は「同じ数の剣でつないだ攻撃」がもと（系統の威力×1.5が得意） */
   bolt:{ic:'⚡',n:'雷鎖',lv:['何でも4つ以上つなぐと、線の最後のマスから雷が近い敵1体へ跳ねる（同じ数の剣の攻撃の5%）','2体へ跳ねる','威力が8%に','雷で倒すたびに、もう1体へ跳ねる']},
   meteor:{ic:'☄️',n:'流星',lv:['つないだパネルの数が🔮魔力にたまり、36で流星が落ちる。敵がいちばん固まった3×3に、剣6本の攻撃の50%','魔力28で落ちる','3×3のまわりにも半分','流星が2つ落ちる']},
-  grav:{ic:'🌑',n:'重力',lv:['何でも7つ以上つなぐと、敵全員の今のHPを10%削る。HPが最大の20%以下になった敵はつぶれる（ボスは除く）','18%削る','削られた敵は、次の攻撃が25%下がる','5つ以上で発動']},
-  tstop:{ic:'⏳',n:'時止め',lv:['何でも9つ以上つなぐと、次の敵のターンが来ない（6ターンに1回）','8つ以上で発動','時が動き出すとき、止まっていたあいだに受けたダメージの半分がもう一度入る','4ターンに1回']},
+  grav:{ic:'🌑',n:'重力',lv:['何でも6つ以上つなぐと、敵全員の今のHPを12%削る。HPが最大の20%以下になった敵はつぶれる（ボスは除く）','20%削る','削られた敵は、次の攻撃が25%下がる','5つ以上で発動']},
+  tstop:{ic:'⏳',n:'時止め',lv:['何でも9つ以上つなぐと、次の敵のターンが来ない（6ターンに1回）。止まっている敵が受けるダメージは1.5倍で、時が動き出すとき、そのダメージの半分がもう一度入る','8つ以上で発動','もう一度入るダメージが同じだけに','4ターンに1回']},
   seal:{ic:'⛓️',n:'封印',lv:['🧪を3つ以上つなぐと、線のとなりの敵を3ターン封印。毎ターン鎖で回復量の15%のダメージ。特技が止まり、受けるダメージ1.25倍','封印した💀🧟👻アンデッドは攻撃してこない','受けるダメージ1.5倍','封印した敵の装甲が0に。盤面のアンデッドはすべて封印']}};
 const AWK={'bolt+meteor':{n:'星雷',d:'雷が1回跳ねるたびに🔮魔力+1'},'bolt+grav':{n:'雷霆',d:'重力のあとのターン、雷は削られた敵すべてに跳ねる'},'bolt+tstop':{n:'刻の雷',d:'時が止まった瞬間、盤面の敵全員に雷が落ちる'},
   'grav+meteor':{n:'黒い星',d:'流星の跡に重力の渦が残り、次の敵のターンのはじめに、その3×3の敵は今のHPの15%を失う'},'meteor+tstop':{n:'星の時計',d:'時が止まるたびに流星が1つ落ちる（魔力は減らない）'},'grav+tstop':{n:'時空の歪み',d:'時が止まると、敵全員の今のHPを20%削る'},
@@ -1219,7 +1219,7 @@ const AWK={'bolt+meteor':{n:'星雷',d:'雷が1回跳ねるたびに🔮魔力+1
   'aegis+bless':{n:'聖騎士',d:'加護が攻撃を受け止めると、受け止めた分の2倍が祝福になる（次の⚔️に上乗せ）'},'aegis+seal':{n:'聖域',d:'加護が攻撃を受け止めると、攻撃してきた中でいちばん強い敵が封印される。封印した敵が受けるダメージはさらに1.5倍'},'bless+seal':{n:'戒めの剣',d:'祝福の⚔️でつないで生き残った敵が封印される'}};
 /* 系統の説明文：強奪は今の店までの額から、奪える💰を計算して入れる（2026-12-18） */
 function sysLv(k,i){const t=SYS[k].lv[i];if(k!=='pick'||!S||!S.goldNeed)return t.replace(/（今なら[^）]*）/,'');const m=km('pick');return t.replace('{a}',gNeedP(SYS_P.pickK[0]*m)).replace('{b}',gNeedP(SYS_P.pickK[1]*m)).replace('{c}',gNeedP(SYS_P.pickBig*m));}
-const SYS_P={magK:1.5,crushK:.2,boltN:4,boltK:[.0333,.0533],boltJ:[1,2],meteorTh:[36,28],meteorK:.333,meteorSw:6,meteorSp:.5,gravN:[7,5],gravK:[.1,.18],gravAtk:.75,tsN:[9,8],tsCd:[6,4],tsEcho:.5,bhK:.15,warpK:.2,   /* 魔術師（2026-12-20 ボットで合わせた）：案の数字（雷×0.4/0.6・3/5体、流星×2・魔力24/18、重力15/25%）だとB92から中央B300（上限）で強すぎ。何をつないでも毎ターン出るので、ほかの職業の系統より1回を小さく。この数字で6組 B100〜141 */
+const SYS_P={magK:1.5,crushK:.2,boltN:4,boltK:[.0333,.0533],boltJ:[1,2],meteorTh:[36,28],meteorK:.333,meteorSw:6,meteorSp:.5,gravN:[6,5],gravK:[.12,.2],gravAtk:.75,tsN:[9,8],tsCd:[6,4],tsEcho:[.5,1],tsVul:1.5,bhK:.15,warpK:.2,   /* 魔術師（2026-12-20 ボットで合わせた）：案の数字（雷×0.4/0.6・3/5体、流星×2・魔力24/18、重力15/25%）だとB92から中央B300（上限）で強すぎ。何をつないでも毎ターン出るので、ほかの職業の系統より1回を小さく。この数字で6組 B100〜141 */
   fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3,
   holyN:3,holyK:[.5,1],undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,robeL:1.3,swordK:.5,knightK:2,chainK:.15};
@@ -1309,12 +1309,12 @@ function mageCast(cells,remove,msgs){const n=cells.length,now=performance.now();
     if(awk('bolt','tstop')){const l=live();if(l.length)bolt(last,0,Math.round(mageD(n)*SYS_P.boltK[sv('bolt')>=3?1:0]*km('bolt')),l,'⚡ 刻の雷');}
     if(awk('meteor','tstop'))meteor('☄️ 星の時計');
     if(awk('grav','tstop')){const f=SYS_P.warpK*km('tstop'),ps=[];let nk=0;for(const [t,r,c] of live()){ps.push([r,c]);if(pct(t,r,c,f,'#c9a2ff'))nk++;}if(ps.length){SYSFX.grav(ps);msgs.push(`🌀 時空の歪み：${ps.length}体のHPを${Math.round(f*100)}%削った`+(nk?`、${nk}体撃破`:''));}}}
-  if(S.tstop===1&&sv('tstop')>=3)for(const [t] of live())t.tsHp=t.hp;   // 止まっていたあいだに受けたダメージを、動き出すときに半分もう一度
+  if(S.tstop===1)for(const [t] of live())t.tsHp=t.hp;   // 止まっていたあいだに受けたダメージを、動き出すときに半分もう一度
   if(k){S.kills+=k;gainXp(xp);anomKills(k);}}
 /* 次の敵のターンのはじめ：時が動き出す（Lv3 のもう一度）・黒い星の渦 */
 function mageResume(msgs){if(!S.tstop&&!(S.bh&&S.bh.length))return;const rm=new Set(),now=performance.now();let k=0,xp=0;
   const apply=(t,r,c,d,col)=>{if(d<=0)return;hitNum(r,c,d,col,d/t.maxHp+.1);applyDmg(t,d);if(t.hp<=0){rm.add(r*N+c);k++;xp+=xpOf(t);}else t.hit=now;};
-  if(S.tstop===2){S.tstop=0;let n=0;const ps=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||t.tsHp===undefined)continue;const d=Math.round(Math.max(0,t.tsHp-t.hp)*SYS_P.tsEcho*km('tstop'));delete t.tsHp;if(d>0&&t.hp>0){apply(t,r,c,d,'#e8f0ff');n++;ps.push([r,c]);}}
+  if(S.tstop===2){S.tstop=0;let n=0;const ps=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||t.tsHp===undefined)continue;const d=Math.round(Math.max(0,t.tsHp-t.hp)*SYS_P.tsEcho[sv('tstop')>=3?1:0]*km('tstop'));delete t.tsHp;if(d>0&&t.hp>0){apply(t,r,c,d,'#e8f0ff');n++;ps.push([r,c]);}}
     SYSFX.tresume(ps);msgs.push('⏳ 時が動き出した'+(n?`：${n}体にもう一度`:''));}
   if(S.bh&&S.bh.length){const ps=[];for(const [r,c] of S.bh){const t=S.board[r][c];if(!isEnemy(t)||t.hp<=0||rm.has(r*N+c))continue;ps.push([r,c]);apply(t,r,c,Math.max(1,Math.round(t.hp*SYS_P.bhK*km('grav'))),'#c9a2ff');}S.bh=null;if(ps.length){SYSFX.grav(ps);msgs.push(`🌑 黒い星の渦：${ps.length}体のHPを${Math.round(SYS_P.bhK*100)}%奪った`);}}
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(isEnemy(t)&&t.tsHp!==undefined)delete t.tsHp;}
@@ -3446,8 +3446,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.34.2';
+const VERSION='0.34.3';
 const CHANGELOG=[
+  {v:'0.34.3',d:'2026-12-20',items:['⏳ 時止め：止まっている敵が受けるダメージが1.5倍になり、時が動き出すとき、その半分がもう一度入るようになりました（最初から。Lv3で同じだけ）','🌑 重力：6つ以上で出て、HPを12%（Lv2で20%）削るようになりました']},
   {v:'0.34.2',d:'2026-12-20',items:['🔮 魔術師が強すぎたので弱めました。⚡雷鎖：跳ねるのは1体（Lv2で2体）、威力は同じ数の剣の攻撃の5%（Lv3で8%）','☄️ 流星：魔力36で落ちる（Lv2で28）、威力は剣6本の攻撃の50%']},
   {v:'0.34.1',d:'2026-12-20',items:['✨ 覚醒技が強すぎたので弱めました。ゲージは2つの系統が働くたびに+1（1手で最大+2）になり、長くつないでも一気にはたまりません','✨ 黄金の弾・炎の城塞・影の刃・戒めの剣・雷霆・黒い星の威力を下げました']},
   {v:'0.34.0',d:'2026-12-20',items:['✨ 覚醒すると「覚醒技」が使えるようになりました。2つの系統はそのまま残り、それとは別の技が加わります（全24種）','✨ 2つの系統が働いた手で、つないだ数だけゲージがたまります。満タンになったら、次につないだ時に放ちます。枠をタップすると説明が見られます']},
