@@ -3077,8 +3077,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.32.4';
+const VERSION='0.32.5';
 const CHANGELOG=[
+  {v:'0.32.5',d:'2026-12-20',items:['👆 敵を長押しすると、燃えている・封印中・護（呪術師に守られている）などの状態と、次のターンの攻撃が見られるようにしました']},
   {v:'0.32.4',d:'2026-12-20',items:['📜 下に出る記録をタップすると、直近40回分をさかのぼって見られるようにしました','📜 長い記録は文字を小さくして、右端で切れにくくしました']},
   {v:'0.32.3',d:'2026-12-20',items:['🔥 戦士の技（竜の炎・鉄壁のはね返し・受け流し・吸血）の演出を作り直しました','🎯 盗賊の技（狙撃・身のこなし・強奪）の演出を作り直しました']},
   {v:'0.32.2',d:'2026-12-20',items:['✨ 僧侶の光が、天から降りる光の柱になって敵を照らすようになりました']},
@@ -3842,6 +3843,14 @@ function tileInfo(p){
       if(k==='dragon')st+=`🔥 ブレスまで あと${3-(t.ch||0)}ターン（${t.atk*3}ダメージ）<br>`;
       if(k==='bomb')st+=`💣 あと${t.cnt}ターンで爆発（${t.boom}ダメージ）<br>`;
       if(k==='abyss')st+=`🌀 波動まで あと${3-(t.ch||0)}ターン（${Math.round(t.atk*2.5)}ダメージ）<br>`;
+      /* 系統でついた状態（2026-12-20 ユーザー「モンスターの状態を長押しで見られるように」） */
+      const fogOn=S.fog===1&&awk('dodge','rain'),burnH=t.burn&&awk('fire','parry');
+      if(t.burn)st+=`🔥 燃えている：敵のターンに${t.burn.d}ダメージ（あと${t.burn.t}ターン）${burnH?'・攻撃が半分（竜騎士）':''}<br>`;
+      if(t.seal>0){const sk=SYS_P.sealK[sv('seal')>=3?1:0];st+=`⛓️ 封印中（あと${t.seal}ターン）：敵のターンのはじめに鎖で${t.sealD||0}ダメージ・特技が止まる・受けるダメージ×${sk}${!t.boss&&UND(t)&&sv('seal')>=2?'・攻撃しない':''}${sv('seal')>=4?'・装甲0':''}<br>`;}
+      if(!t.boss&&guarded(t))st+='<span style="color:#b9a0ff">護</span> となりの呪術師に守られている：受けるダメージが半分（呪術師を倒すか封印すると消える）<br>';
+      if(t.mark)st+=`🎯 印：受けるダメージ×${SYS_P.markK}<br>`;
+      if(fogOn)st+='🌫️ 黄金の霧：次のターンの攻撃が半分<br>';
+      if(k!=='bomb'){const a=enemyAtk(t);let n=a.d+a.p;if(t.fresh||t.frz>0||t.zmb>0)n=0;else{if(burnH)n=Math.round(a.d/2)+Math.round(a.p/2);if(fogOn&&n>0)n=Math.round(n/2);}st+=`👉 次のターンの攻撃 <b style="color:#ffd54a">${n}</b><br>`;}
       return tipHead(d.icon,(t.elite?'⭐強い':'')+d.name+(t.boss?'（ボス）':''))+
       `HP <b style="color:#ff6b6b">${t.hp}</b>/${t.maxHp}　攻撃 <b style="color:#ffd54a">${k==='bomb'?'-':atkNow(t)}</b>${k!=='bomb'&&atkNow(t)<t.atk?`<small style="color:#a99">（弱って ${t.atk}→${atkNow(t)}）</small>`:''}　装甲 <b style="color:#7fc4ff">${t.armor}</b><br>${d.desc}<br>${st}`+
       (t.elite?'⭐ 強化個体：HP・攻撃・装甲が高いが、経験値も多い<br>':'')+`倒すには合計<b>${t.hp+t.armor}</b>ダメージ${k==='ghost'?'（剣は半分しか効かない）':''}。経験値+${xpOf(t)}`;}
