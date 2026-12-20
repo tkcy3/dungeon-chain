@@ -1243,8 +1243,8 @@ function shadowShot(sh,exploded,msgs){const [e,r,c]=sh;if(S.board[r][c]!==e||exp
   const base=S.lastDmg||(S.baseDmg+S.weaponDmg),vm=vitalMul(),now=performance.now();let k=0,xp=0;
   const hit=(t,r2,c2,d,col)=>{const hd=dmgTo(t,d);hitNum(r2,c2,hd,col,hd/t.maxHp+.2);applyDmg(t,hd);if(t.hp<=0){exploded.add(r2*N+c2);k++;xp+=xpOf(t);return true;}t.hit=now;return false;};
   RETS.push({p:[r,c],t0:now});sysPop(r,c,`撃ち返し！×${vm}`,'#ff8a8a');const vk=hit(e,r,c,Math.round(base*vm),'#ff5a5a');SYSFX.snipe(r,c,vk);
-  if(sv('vital')>=3){const sd=Math.round(base*SYS_P.splashK*km('vital')),sp=[];PIERCE.push({p:[r,c],t0:now});
-    for(let i=0;i<N;i++)for(const [r2,c2] of [[r,i],[i,c]]){if((r2===r&&c2===c)||exploded.has(r2*N+c2))continue;const t=S.board[r2][c2];if(!isEnemy(t)||t.hp<=0)continue;hit(t,r2,c2,sd,'#ff9a7a');sp.push([r2,c2]);}if(sp.length)burst(sp,'#ff8a6a',.7);}
+  if(sv('vital')>=3){const sd=Math.round(base*SYS_P.splashK*km('vital')),sp=[];PIERCE.push({p:[r,c],t0:now+SNIPE_HIT});
+    for(let i=0;i<N;i++)for(const [r2,c2] of [[r,i],[i,c]]){if((r2===r&&c2===c)||exploded.has(r2*N+c2))continue;const t=S.board[r2][c2];if(!isEnemy(t)||t.hp<=0)continue;hit(t,r2,c2,sd,'#ff9a7a');sp.push([r2,c2]);}if(sp.length)setTimeout(()=>burst(sp,'#ff8a6a',.7),SNIPE_HIT);}
   if(vk&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 撃ち返しで奪った 💰+${g}`);}
   msgs.push(`🗡️ 影の刃：撃ち返した`+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);anomKills(k);}}
 /* ---- 僧侶の系統（2026-12-19） ---- */
@@ -1599,7 +1599,8 @@ function vitalMul(){let m=SYS_P.vitalK[sv('vital')>=2?1:0]*km('vital');return Ma
 /* 2026-12-16：同時だと1回にしか見えない（ユーザー「1回のアクションに見える」）。
    1回目と2回目を「波」として分けて見せる：盤面を上から下へ金色の幕が通り、真ん中に大きく「コインの雨！」「もう一度！」。
    2回目は0.8秒あけ、色を白っぽい金にして、盤面を揺らす。敵のHPの数字も、2回目が当たるまでは1回目のあとの値で見せる */
-let RAINW=[],PIERCE=[];const RAIN_GAP=380;   // 2026-12-16 22:25：HPを2段階で減らすのはやめ、2回の演出を素早く続ける（ユーザー）
+let RAINW=[],PIERCE=[];const SNIPE_HIT=250;   /* 狙撃の弾が着弾するまで（SYSFX.snipe：180ms待って、440msの15%で着弾） */
+const RAIN_GAP=380;   // 2026-12-16 22:25：HPを2段階で減らすのはやめ、2回の演出を素早く続ける（ユーザー）
 const RAINHOLD=()=>S&&S.board.some(row=>row.some(t=>t&&t.rainHoldT>performance.now()));
 const dispHp=t=>t.hp+((t.rainHold&&performance.now()<t.rainHoldT)?t.rainHold:0);
 function rainFx(hits,dm,k,nth){const now=performance.now(),cs=cv.width/N,col=nth>1?'#fff3b0':'#ffd54a';
@@ -1613,7 +1614,7 @@ function drawFog(now,cs){if(!(S&&S.goldFog>0))return;const W=N*cs;ctx.save();
   for(let i=0;i<5;i++){const t=now/5200+i*1.37,x=W*(.5+.42*Math.sin(t*1.1+i)),y=W*(.5+.38*Math.cos(t*.8+i*2.1)),rr=W*(.32+.06*Math.sin(t*1.7+i));
     const g=ctx.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,'rgba(255,236,170,.16)');g.addColorStop(1,'rgba(255,236,170,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,W);}
   ctx.restore();}
-function drawPierce(now,cs){PIERCE=PIERCE.filter(w=>now-w.t0<420);for(const w of PIERCE){const e=(now-w.t0)/420,a=1-e,x=w.p[1]*cs+cs/2,y=w.p[0]*cs+cs/2,wd=cs*(.22-.14*e);ctx.save();ctx.globalCompositeOperation='lighter';
+function drawPierce(now,cs){PIERCE=PIERCE.filter(w=>now-w.t0<420);for(const w of PIERCE){if(now<w.t0)continue;   /* 2026-12-20：弾が着弾してから縦横に走る（ユーザー） */const e=(now-w.t0)/420,a=1-e,x=w.p[1]*cs+cs/2,y=w.p[0]*cs+cs/2,wd=cs*(.22-.14*e);ctx.save();ctx.globalCompositeOperation='lighter';
   for(const [col,lw] of [['rgba(255,90,70,'+(.55*a)+')',wd],['rgba(255,240,220,'+(.9*a)+')',wd*.35]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cv.width,y);ctx.moveTo(x,0);ctx.lineTo(x,cv.height);ctx.stroke();}ctx.restore();}}
 function drawRainW(now,cs){RAINW=RAINW.filter(w=>now-w.t0<450);for(const w of RAINW){const e=(now-w.t0)/450,y=e*cv.height*1.15,h=cs*1.6;
   const g=ctx.createLinearGradient(0,y-h,0,y);g.addColorStop(0,'rgba(255,213,74,0)');g.addColorStop(1,w.nth>1?'rgba(255,248,200,.55)':'rgba(255,213,74,.45)');ctx.save();ctx.fillStyle=g;ctx.fillRect(0,y-h,cv.width,h);ctx.restore();}}
@@ -1717,7 +1718,7 @@ function commitChain(){
     if(vp){const t=tileAt(vp),hd=dmgTo(t,Math.round(dmg*vm));hitNum(vp[0],vp[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p:vp,t0:performance.now()});sysPop(vp[0],vp[1],`狙撃！×${vm}`,'#ff8a8a');msgs.push(`🎯 狙撃 ×${vm}`);
       applyDmg(t,hd);SYSFX.snipe(vp[0],vp[1],t.hp<=0);if(t.hp<=0){remove.add(vp[0]*N+vp[1]);killed++;xp+=xpOf(t);kl.push([t,vp]);vKill=true;}else t.hit=now;
       /* Lv3 貫通（2026-12-17）：まわり8マスでは新しく当たる敵が1〜2体しかなく、ありがたみが薄かった。弾が突き抜け、同じ横一列と縦一列の敵すべてに */
-      if(sv('vital')>=3){const sd=Math.round(dmg*SYS_P.splashK*km('vital')),sp=[],cr=[];for(let i=0;i<N;i++){cr.push([vp[0],i]);cr.push([i,vp[1]]);}PIERCE.push({p:vp,t0:performance.now()});for(const [r,c] of cr){if((r===vp[0]&&c===vp[1])||remove.has(r*N+c))continue;const e=S.board[r][c];if(!isEnemy(e)||e.hp<=0)continue;const d2=dmgTo(e,sd);hitNum(r,c,d2,'#ff9a7a',d2/e.maxHp);applyDmg(e,d2);sp.push([r,c]);if(e.hp<=0){remove.add(r*N+c);killed++;xp+=xpOf(e);pk.push([e,[r,c]]);}else e.hit=now;}if(sp.length)burst(sp,'#ff8a6a',.7);}
+      if(sv('vital')>=3){const sd=Math.round(dmg*SYS_P.splashK*km('vital')),sp=[],cr=[];for(let i=0;i<N;i++){cr.push([vp[0],i]);cr.push([i,vp[1]]);}PIERCE.push({p:vp,t0:performance.now()+SNIPE_HIT});for(const [r,c] of cr){if((r===vp[0]&&c===vp[1])||remove.has(r*N+c))continue;const e=S.board[r][c];if(!isEnemy(e)||e.hp<=0)continue;const d2=dmgTo(e,sd);setTimeout(()=>hitNum(r,c,d2,'#ff9a7a',d2/e.maxHp),SNIPE_HIT);applyDmg(e,d2);sp.push([r,c]);if(e.hp<=0){remove.add(r*N+c);killed++;xp+=xpOf(e);pk.push([e,[r,c]]);}else e.hit=now;}if(sp.length)setTimeout(()=>burst(sp,'#ff8a6a',.7),SNIPE_HIT);}
       /* 黄金の弾（覚醒、2026-12-17 作り直し）：狙撃で倒すと、コインの雨が1回降る（同じ数の💰でつないだときと同じ強さ）。前は「💰が多いほど狙撃の倍率+2」で、狙撃はもともと大物をほぼ倒せるので余りになっていた。余りのダメージをそのまま雨にすると毎回ほぼ全滅するので、雨1回分に */
       if(vKill&&awk('rain','vital'))sysRain(cells.length,remove,msgs,1,'🌟 黄金の弾：小雨',SYS_P.bulletK);}   /* 2026-12-17：雨1回分だと剣のターンのたびに雨が降り、B250で防御217・敵の攻撃20と進めすぎた（ユーザー）→ 半分の強さの小雨に */
     if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(sameP(p,vp)&&awk('pick','vital')?SYS_P.gieK:1);/* 義賊（2026-12-17）：貫通で倒した敵からもスリ3倍（前は狙撃の1体だけで、1ターン1体分しか効かなかった） */if(awk('pick','vital'))for(const [t] of pk)g+=pickAmt(t)*SYS_P.gieK;if(g){addGold(g);msgs.push(`🪙 強奪 💰+${g}`);if(kl.length){SYSFX.pick(kl.map(x=>x[1]));flyTo(kl.map(x=>x[1]),'bGd','💰');}}
@@ -3447,8 +3448,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.34.4';
+const VERSION='0.34.5';
 const CHANGELOG=[
+  {v:'0.34.5',d:'2026-12-20',items:['🎯 狙撃Lv3の縦横に突き抜ける演出とダメージの数字が、弾が当たってから出るようになりました']},
   {v:'0.34.4',d:'2026-12-20',items:['✨ 覚醒したとき、覚醒技の枠が出てくる前に一瞬見えてしまうのを直しました']},
   {v:'0.34.3',d:'2026-12-20',items:['⏳ 時止め：止まっている敵が受けるダメージが1.5倍になり、時が動き出すとき、その半分がもう一度入るようになりました（最初から。Lv3で同じだけ）','🌑 重力：6つ以上で出て、HPを12%（Lv2で20%）削るようになりました']},
   {v:'0.34.2',d:'2026-12-20',items:['🔮 魔術師が強すぎたので弱めました。⚡雷鎖：跳ねるのは1体（Lv2で2体）、威力は同じ数の剣の攻撃の5%（Lv3で8%）','☄️ 流星：魔力36で落ちる（Lv2で28）、威力は剣6本の攻撃の50%']},
