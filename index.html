@@ -818,7 +818,7 @@ function iconHtml(k){const D=EK[k];if(!D)return '';if(TINT[k])return `<img src="
 const SHAPES=['🐸','🐙','🦔','🪼','🦩','🐌','🦥','🐡','🦖','🧸','🪆','🥸'];
 
 const xpOf=e=>e.boss?6:e.mini?4:(bhOf(e)==='golem'?2:1)+(e.elite?1:0);
-const dmgTo=(e,d)=>{if(e.mark)d=Math.round(d*SYS_P.markK);if(e.seal>0)d=Math.round(d*SYS_P.sealK[sv('seal')>=3?1:0]);if(bhOf(e)==='ghost')d=Math.ceil(d/2);if(!e.boss&&guarded(e))d=Math.ceil(d/2);if(S&&S.crack)d=Math.round(d*1.5);return d;};
+const dmgTo=(e,d)=>{if(e.mark)d=Math.round(d*SYS_P.markK);if(e.seal>0)d=Math.round(d*SYS_P.sealK[sv('seal')>=3?1:0]*(awk('aegis','seal')?SYS_P.sancK:1));if(bhOf(e)==='ghost')d=Math.ceil(d/2);if(!e.boss&&guarded(e))d=Math.ceil(d/2);if(S&&S.crack)d=Math.round(d*1.5);return d;};
 function makeKind(k,T){
   const e={t:'skull',kind:k,hp:Math.round(3+(T/7+T*T/5000)*1.5)+(Math.random()<.4?1:0),atk:1+Math.floor(T/40)+(T>60&&Math.random()<.2?1:0),armor:0,fresh:true};
   const D=EK[k]||{};const B=D.b||k,SS=MK_S||S;
@@ -1045,7 +1045,7 @@ function enemyPhase(msgs,skipZ){
   if(awk('drain','parry')&&S._pdef&&S._pdef.length){const h=Math.min(S.maxHp-S.hp,Math.round(S._pdef.reduce((a,x)=>a+x[3],0)*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(`🩸 そらした血を吸った HP+${h}`);}}
   if(S._px){const px=S._px;if(sv('parry')>=2&&!S._hvy){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0],d=Math.round(px*SYS_P.parryRet*km('parry'));hitNum(m[1],m[2],dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(m[1]*N+m[2]);S.kills++;gainXp(xpOf(e));msgs.push('🌀 いなして倒した');}else e.hit=performance.now();}}
     if(awk('drain','parry')){const h=Math.min(S.maxHp-S.hp,Math.round(px*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(`🩸 受け流した血を吸った HP+${h}`);}}}
-  /* 加護（僧侶）：加護が受け止めた分が光になり、弱った敵から撃つ。聖域（覚醒）：攻撃してきた敵を封印 */
+  /* 加護（僧侶）：加護が受け止めた分が光になり、弱った敵から撃つ。聖域（覚醒）：攻撃してきた敵を封印。さらに封印した敵が受けるダメージ×1.5（dmgTo の sancK、2026-12-20：加護＋封印はボスを削る手段がなくB100のボスに2/8しか勝てなかった→ボットで9/12） */
   if(S._aeg>0&&sv('aegis')){const u=S._aeg;S._aeg=0;
     if(awk('aegis','seal')){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2])&&x[0].hp>0&&!(x[0].seal>0));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0];sealOn(e);e.seal=SYS_P.sealT+1;msgs.push('⛓️ 聖域：封印');}}
     if(awk('aegis','bless')){const mx=sv('bless')>=3?2:1,g=Math.round(u*SYS_P.knightK*km('bless'));S.bls=S.bls||[];if(S.bls.length<mx)S.bls.push(g);else{const i=S.bls.indexOf(Math.min(...S.bls));if(S.bls[i]<g)S.bls[i]=g;}msgs.push(`🙌 聖騎士：祝福+${g}`);}
@@ -1183,12 +1183,12 @@ const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる
   'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも奪う（💰は落ちてこない）'},'pick+vital':{n:'義賊',d:'狙撃と貫通で倒した敵から、3倍奪う'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも奪う'},
   'rain+vital':{n:'黄金の弾',d:'狙撃で倒すと、半分の強さのコインの雨（小雨）が降る'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'},
   'aegis+holy':{n:'光の衣',d:'光で倒した1体ごとに、加護が最大HPの6%増える（上限をこえてよい）'},'bless+holy':{n:'聖剣',d:'祝福の⚔️で倒すと、そこから光が出る（祝福の半分）'},'holy+seal':{n:'断罪',d:'光は封印した敵から撃ち、封印した敵には2倍。光で倒すと、封印がとなりの敵へ移る'},
-  'aegis+bless':{n:'聖騎士',d:'加護が攻撃を受け止めると、受け止めた分の2倍が祝福になる（次の⚔️に上乗せ）'},'aegis+seal':{n:'聖域',d:'加護が攻撃を受け止めると、攻撃してきた中でいちばん強い敵が封印される'},'bless+seal':{n:'戒めの剣',d:'祝福の⚔️でつないで生き残った敵が封印される'}};
+  'aegis+bless':{n:'聖騎士',d:'加護が攻撃を受け止めると、受け止めた分の2倍が祝福になる（次の⚔️に上乗せ）'},'aegis+seal':{n:'聖域',d:'加護が攻撃を受け止めると、攻撃してきた中でいちばん強い敵が封印される。封印した敵が受けるダメージはさらに1.5倍'},'bless+seal':{n:'戒めの剣',d:'祝福の⚔️でつないで生き残った敵が封印される'}};
 /* 系統の説明文：強奪は今の店までの額から、奪える💰を計算して入れる（2026-12-18） */
 function sysLv(k,i){const t=SYS[k].lv[i];if(k!=='pick'||!S||!S.goldNeed)return t.replace(/（今なら[^）]*）/,'');const m=km('pick');return t.replace('{a}',gNeedP(SYS_P.pickK[0]*m)).replace('{b}',gNeedP(SYS_P.pickK[1]*m)).replace('{c}',gNeedP(SYS_P.pickBig*m));}
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3,
-  holyN:3,holyK:[.5,1],undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,swordK:.5,knightK:2,chainK:.15};
+  holyN:3,holyK:[.5,1],undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,swordK:.5,knightK:2,chainK:.15};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
 /* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
    盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
@@ -3077,8 +3077,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.32.5';
+const VERSION='0.32.6';
 const CHANGELOG=[
+  {v:'0.32.6',d:'2026-12-20',items:['⛓️ 覚醒「聖域」を強くしました。封印した敵が受けるダメージが、さらに1.5倍になります（ボスにも届きやすく）']},
   {v:'0.32.5',d:'2026-12-20',items:['👆 敵を長押しすると、燃えている・封印中・護（呪術師に守られている）などの状態と、次のターンの攻撃が見られるようにしました']},
   {v:'0.32.4',d:'2026-12-20',items:['📜 下に出る記録をタップすると、直近40回分をさかのぼって見られるようにしました','📜 長い記録は文字を小さくして、右端で切れにくくしました']},
   {v:'0.32.3',d:'2026-12-20',items:['🔥 戦士の技（竜の炎・鉄壁のはね返し・受け流し・吸血）の演出を作り直しました','🎯 盗賊の技（狙撃・身のこなし・強奪）の演出を作り直しました']},
@@ -3846,7 +3847,7 @@ function tileInfo(p){
       /* 系統でついた状態（2026-12-20 ユーザー「モンスターの状態を長押しで見られるように」） */
       const fogOn=S.fog===1&&awk('dodge','rain'),burnH=t.burn&&awk('fire','parry');
       if(t.burn)st+=`🔥 燃えている：敵のターンに${t.burn.d}ダメージ（あと${t.burn.t}ターン）${burnH?'・攻撃が半分（竜騎士）':''}<br>`;
-      if(t.seal>0){const sk=SYS_P.sealK[sv('seal')>=3?1:0];st+=`⛓️ 封印中（あと${t.seal}ターン）：敵のターンのはじめに鎖で${t.sealD||0}ダメージ・特技が止まる・受けるダメージ×${sk}${!t.boss&&UND(t)&&sv('seal')>=2?'・攻撃しない':''}${sv('seal')>=4?'・装甲0':''}<br>`;}
+      if(t.seal>0){const sk=Math.round(SYS_P.sealK[sv('seal')>=3?1:0]*(awk('aegis','seal')?SYS_P.sancK:1)*100)/100;st+=`⛓️ 封印中（あと${t.seal}ターン）：敵のターンのはじめに鎖で${t.sealD||0}ダメージ・特技が止まる・受けるダメージ×${sk}${!t.boss&&UND(t)&&sv('seal')>=2?'・攻撃しない':''}${sv('seal')>=4?'・装甲0':''}<br>`;}
       if(!t.boss&&guarded(t))st+='<span style="color:#b9a0ff">護</span> となりの呪術師に守られている：受けるダメージが半分（呪術師を倒すか封印すると消える）<br>';
       if(t.mark)st+=`🎯 印：受けるダメージ×${SYS_P.markK}<br>`;
       if(fogOn)st+='🌫️ 黄金の霧：次のターンの攻撃が半分<br>';
