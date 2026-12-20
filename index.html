@@ -984,9 +984,10 @@ function enemyPhase(msgs,skipZ){
      前は「雨に打たれた敵は攻撃半分」だったが、雨と身のこなしは同じ💰の手で働くので、効くのは身のこなしが働いているターンだけ。しかも育っていれば雨で敵はほぼ倒れていて、恩恵がなかった（ユーザー） */
   const fog=S.fog===1&&awk('dodge','rain');if(S.fog>0)S.fog--;let fogN=0;
   /* 竜の炎：燃えている敵が焼ける。倒れた敵から火が移る（1ターンにSYS_P.spread体まで） */
-  S._bk=0;if(S.sys){let bk=0,bx=0,sp=0,bn=0,bd=0;const now=performance.now(),burnt=[];for(const [e,r,c] of all()){if(!e.burn)continue;bn++;bd+=e.burn.d;const d=e.burn.d;hitNum(r,c,d,'#ff8a3a',d/e.maxHp);applyDmg(e,d);e.burn.t--;if(e.hp<=0){exploded.add(r*N+c);bk++;bx+=xpOf(e);burnt.push([r,c,d]);}else{e.hit=now;if(e.burn.t<=0)delete e.burn;}}
-    if(sv('fire')>=3)for(const [r,c,d] of burnt){if(sp>=SYS_P.spread)break;const q=neighbors(r,c).find(q=>{const t=tileAt(q);return isEnemy(t)&&!t.burn&&!exploded.has(q[0]*N+q[1]);});if(q){tileAt(q).burn={d,t:SYS_P.burnT};sp++;}}
-    S._bk=bk;if(bk){S.kills+=bk;gainXp(bx);anomKills(bk);if(awk('drain','fire'))sysDrain(bk,msgs);}if(bn)msgs.push(`🔥 燃えている敵${bn}体に${bd}`+(bk?`、${bk}体倒れた`:'')+(sp?`・${sp}体に燃え移った`:''));}
+  S._bk=0;if(S.sys){let bk=0,bx=0,sp=0,bn=0,bd=0;const now=performance.now(),burnt=[],bp=[],spr=[];for(const [e,r,c] of all()){if(!e.burn)continue;bn++;bp.push([r,c]);bd+=e.burn.d;const d=e.burn.d;hitNum(r,c,d,'#ff8a3a',d/e.maxHp);applyDmg(e,d);e.burn.t--;if(e.hp<=0){exploded.add(r*N+c);bk++;bx+=xpOf(e);burnt.push([r,c,d]);}else{e.hit=now;if(e.burn.t<=0)delete e.burn;}}
+    if(sv('fire')>=3)for(const [r,c,d] of burnt){if(sp>=SYS_P.spread)break;const q=neighbors(r,c).find(q=>{const t=tileAt(q);return isEnemy(t)&&!t.burn&&!exploded.has(q[0]*N+q[1]);});if(q){tileAt(q).burn={d,t:SYS_P.burnT};sp++;spr.push([[r,c],q]);}}
+    if(bp.length)SYSFX.burn(bp,spr);
+    S._bk=bk;if(bk){S.kills+=bk;gainXp(bx);anomKills(bk);if(awk('drain','fire'))sysDrain(bk,msgs,burnt);}if(bn)msgs.push(`🔥 燃えている敵${bn}体に${bd}`+(bk?`、${bk}体倒れた`:'')+(sp?`・${sp}体に燃え移った`:''));}
   /* 封印の鎖（僧侶、2026-12-20）：封印した敵は敵のターンのはじめに鎖で締めつけられる。本人「加護＋封印で全然敵を倒せない」→ 封印に倒す力を足し、加護は上限を小さく・光を多く */
   {let k=0,xp=0,n=0,dd=0;const now=performance.now();for(const [e,r,c] of all()){if(!(e.seal>0)||!e.sealD||exploded.has(r*N+c))continue;const d=e.sealD;n++;dd+=d;hitNum(r,c,d,'#c9b8ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);k++;xp+=xpOf(e);}else e.hit=now;}
    if(n){S._bk=(S._bk||0)+k;if(k){S.kills+=k;gainXp(xp);anomKills(k);}msgs.push(`⛓️ 鎖 ${n}体に${dd}`+(k?`、${k}体倒れた`:''));}}
@@ -1005,13 +1006,13 @@ function enemyPhase(msgs,skipZ){
   /* 受け流し（2026-12-15 作り直し）：構えたら、次のターン いちばん強い敵（Lv3で上位2体）の攻撃を0にする。Lv2で半分を返す
      2026-12-19：そらした分だけ防御が回復する（上限まで）。守りを受け止める前に回復するので、鉄壁中は受け止めた分が増え、はね返しも増える。
      返しを5倍にする案は吸血＋受け流しがボットで約B130になり強すぎた。この形でボットの平均到達階：鉄壁＋受け流し 約B96→B107、炎＋受け流し B103→B112、吸血＋受け流し B96→B106 */
-  S._pdef=[];if(S.mikiri){let n=S.mikiri;S.mikiri=0;while(n-->0){const c=atks.filter(x=>x[3]+x[4]>0);if(!c.length)break;const m=c.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x));const mv=m[3]+m[4];total-=m[3];pierce-=m[4];m[3]=0;m[4]=0;S._pdef.push([m[0],m[1],m[2],mv]);const ag=Math.min(mv,Math.max(0,S.maxArmor-S.armor));S.armor+=ag;sysPop(m[1],m[2],`受け流し！-${mv}`,'#c9b2ff');msgs.push(`🌀 受け流し：${(EK[kindOf(m[0])]||{}).icon||''}の攻撃${mv}をそらした`+(ag?`（🛡️防御+${ag}）`:''));if(ag)flash('bAr');}}
+  S._pdef=[];if(S.mikiri){let n=S.mikiri;S.mikiri=0;while(n-->0){const c=atks.filter(x=>x[3]+x[4]>0);if(!c.length)break;const m=c.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x));const mv=m[3]+m[4];total-=m[3];pierce-=m[4];m[3]=0;m[4]=0;S._pdef.push([m[0],m[1],m[2],mv]);const ag=Math.min(mv,Math.max(0,S.maxArmor-S.armor));S.armor+=ag;sysPop(m[1],m[2],`受け流し！-${mv}`,'#c9b2ff');SYSFX.parry(m[1],m[2],sv('parry')>=2&&!(S.wallT>0&&awk('parry','wall')));msgs.push(`🌀 受け流し：${(EK[kindOf(m[0])]||{}).icon||''}の攻撃${mv}をそらした`+(ag?`（🛡️防御+${ag}）`:''));if(ag)flash('bAr');}}
   if(S.feast){S.feast=0;if(total+pierce>0){const pv=total+pierce;total=0;pierce=0;atks.forEach(x=>{x[3]=0;x[4]=0;});feastFx(pv);msgs.push(`🩸 血の防壁：${pv}の攻撃を防いだ`);}}
   if(fogN)msgs.push(`🌫️ 黄金の霧：${fogN}体の攻撃が半分`);
   let sum=total+pierce;
   /* 身のこなし（盗賊）：次の敵のターンの攻撃を割合で減らす（Lv4・7つ以上で全部かわす） */
   if(S.dodge){const c=S.dodge;S.dodge=0;if(sum>0){const cut=c>=1?sum:Math.round(sum*c),kt=Math.round(cut*total/sum);total-=kt;pierce=Math.max(0,pierce-(cut-kt));sum=total+pierce;
-    const top=atks.length?atks.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)):null;if(top)sysPop(top[1],top[2],c>=1?'かわした！':`かわした -${cut}`,'#bfe8ff');msgs.push(c>=1?`💨 身のこなし：${cut}の攻撃を全部かわした`:`💨 身のこなし：${cut}かわした`);
+    const top=atks.length?atks.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)):null;if(top){sysPop(top[1],top[2],c>=1?'かわした！':`かわした -${cut}`,'#bfe8ff');SYSFX.dodge(top[1],top[2],c>=1);}msgs.push(c>=1?`💨 身のこなし：${cut}の攻撃を全部かわした`:`💨 身のこなし：${cut}かわした`);
     if(sv('dodge')>=3&&cut>0){const g=Math.round(cut*km('dodge'));addGold(g);msgs.push(`💨 かわした分 💰+${g}`);}
     if(awk('dodge','pick')){let g=0;for(const x of atks)if(x[3]+x[4]>0)g+=gNeedP(SYS_P.pickK[sv('pick')>=2?1:0]*km('pick'));if(g){addGold(g);msgs.push(`🪙 すれ違いざまに 💰+${g}`);}}
     if(awk('dodge','vital')&&top)S._shd=[top[0],top[1],top[2]];}}
@@ -1033,10 +1034,10 @@ function enemyPhase(msgs,skipZ){
     if(hvy){for(const [e,r,c,mv] of (S._pdef||[]))if(mv>0){const q=r*N+c;pd.set(q,(pd.get(q)||0)+mv);pv+=mv;}
       if(S._px){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]+(pd.get(y[1]*N+y[2])||0)>x[3]+x[4]+(pd.get(x[1]*N+x[2])||0)?y:x)),q=m[1]*N+m[2];pd.set(q,(pd.get(q)||0)+S._px);pv+=S._px;}}
       if(pv>0)S._hvy=1;}
-    if((bl>0&&total>0)||pv>0){const dead=new Set(),hit=new Set();let k=0,xp=0;
-    for(const [e,r,c,ad] of atks){const d=(total>0?Math.round(ad*bl/total*rf):0)+Math.round((pd.get(r*N+c)||0)*rf);if(d<=0||S.board[r][c]!==e)continue;hit.add(r*N+c);hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}
+    if((bl>0&&total>0)||pv>0){const dead=new Set(),hit=new Set(),rp=[];let k=0,xp=0;
+    for(const [e,r,c,ad] of atks){const d=(total>0?Math.round(ad*bl/total*rf):0)+Math.round((pd.get(r*N+c)||0)*rf);if(d<=0||S.board[r][c]!==e)continue;hit.add(r*N+c);rp.push([r,c]);hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}
     if(sv('wall')>=4){const d=Math.round((bl+pv)*SYS_P.reflAll);if(d>0)for(const [e,r,c] of all()){const q=r*N+c;if(hit.has(q)||exploded.has(q)||dead.has(q))continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){dead.add(q);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}}
-    msgs.push(`🧱 はね返した`+(pv?`（🌀そらした${pv}も上乗せ）`:'')+(k?`、${k}体撃破`:''));if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);if(awk('drain','wall'))sysDrain(k,msgs);}}}
+    msgs.push(`🧱 はね返した`+(pv?`（🌀そらした${pv}も上乗せ）`:'')+(k?`、${k}体撃破`:''));SYSFX.reflect(rp,sv('wall')>=4);if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);if(awk('drain','wall'))sysDrain(k,msgs,[...dead].map(q=>[(q/N)|0,q%N]));}}}
   /* 受け流し：上限を超えた分の半分を、いちばん強い敵に返す（Lv2）。血の輪舞（覚醒）では1/4を吸う（2026-12-16：ヴァンパイアから改名）（2026-12-15：1/2から。B200でもHP227/460と余裕すぎた） */
   if(S._pdef&&S._pdef.length&&sv('parry')>=2&&!S._hvy){let kk=0;for(const [e,r,c,mv] of S._pdef){if(S.board[r][c]!==e||exploded.has(r*N+c)||e.hp<=0)continue;const d=Math.round(mv*SYS_P.parryRet*km('parry'));if(d<=0)continue;hitNum(r,c,dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);S.kills++;gainXp(xpOf(e));kk++;}else e.hit=performance.now();}if(kk)msgs.push('🌀 そらした攻撃で倒した');}
   if(awk('drain','parry')&&S._pdef&&S._pdef.length){const h=Math.min(S.maxHp-S.hp,Math.round(S._pdef.reduce((a,x)=>a+x[3],0)*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(`🩸 そらした血を吸った HP+${h}`);}}
@@ -1196,7 +1197,7 @@ const sameP=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];
 function shadowShot(sh,exploded,msgs){const [e,r,c]=sh;if(S.board[r][c]!==e||exploded.has(r*N+c)||e.hp<=0)return;
   const base=S.lastDmg||(S.baseDmg+S.weaponDmg),vm=vitalMul(),now=performance.now();let k=0,xp=0;
   const hit=(t,r2,c2,d,col)=>{const hd=dmgTo(t,d);hitNum(r2,c2,hd,col,hd/t.maxHp+.2);applyDmg(t,hd);if(t.hp<=0){exploded.add(r2*N+c2);k++;xp+=xpOf(t);return true;}t.hit=now;return false;};
-  RETS.push({p:[r,c],t0:now});sysPop(r,c,`撃ち返し！×${vm}`,'#ff8a8a');const vk=hit(e,r,c,Math.round(base*vm),'#ff5a5a');
+  RETS.push({p:[r,c],t0:now});sysPop(r,c,`撃ち返し！×${vm}`,'#ff8a8a');const vk=hit(e,r,c,Math.round(base*vm),'#ff5a5a');SYSFX.snipe(r,c,vk);
   if(sv('vital')>=3){const sd=Math.round(base*SYS_P.splashK*km('vital')),sp=[];PIERCE.push({p:[r,c],t0:now});
     for(let i=0;i<N;i++)for(const [r2,c2] of [[r,i],[i,c]]){if((r2===r&&c2===c)||exploded.has(r2*N+c2))continue;const t=S.board[r2][c2];if(!isEnemy(t)||t.hp<=0)continue;hit(t,r2,c2,sd,'#ff9a7a');sp.push([r2,c2]);}if(sp.length)burst(sp,'#ff8a6a',.7);}
   if(vk&&sv('vital')>=4){const g=gNeedP(SYS_P.vitalGold*km('vital'));addGold(g);msgs.push(`🎯 撃ち返しで奪った 💰+${g}`);}
@@ -1261,11 +1262,11 @@ const awkKey=()=>{const k=sysKeys();return k.length===SYS_MAX&&k.every(x=>sv(x)>
 const awk=(a,b)=>awkKey()===[a,b].sort().join('+');
 const KIW=.1,km=k=>1+KIW*((S&&S.kiw&&S.kiw[k])||0);   // 極み：覚醒後に重ねる、系統の効果+10%
 const fireN=()=>sv('fire')>=4?4:5,sysFire=cells=>sv('fire')>0&&cells.length>=fireN()&&groupOf(tileAt(cells[0]).t)==='atk';
-function sysDrain(k,msgs){if(!sv('drain')||k<=0)return;let per=Math.max(1,Math.round(S.maxHp*SYS_P.drainK*km('drain')));if(sv('drain')>=2&&S.hp<=S.maxHp/2)per*=2;
+function sysDrain(k,msgs,ps){if(!sv('drain')||k<=0)return;let per=Math.max(1,Math.round(S.maxHp*SYS_P.drainK*km('drain')));if(sv('drain')>=2&&S.hp<=S.maxHp/2)per*=2;
   const tot=k*per,h=Math.min(tot,S.maxHp-S.hp);S.hp+=h;let grow=0;
   if(sv('drain')>=3){S.bloodOver=(S.bloodOver||0)+(tot-h);while(S.bloodOver>=SYS_P.drainOv){S.bloodOver-=SYS_P.drainOv;S.maxHp++;S.hp++;grow++;}}
   if(sv('drain')>=4&&k>=SYS_P.feastN&&!(S.feastCd>0)){S.feast=1;S.feastCd=SYS_P.feastCd;msgs.push('🩸 血の防壁！次の攻撃を防ぐ');}
-  if(h||grow){msgs.push(`🩸吸血 HP+${h}`+(grow?`・最大HP+${grow}`:''));flash('bHp');}}
+  if(h||grow){msgs.push(`🩸吸血 HP+${h}`+(grow?`・最大HP+${grow}`:''));flash('bHp');if(ps)SYSFX.drain(ps);}}
 function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;if(!TUT){unlock('awk1');ACH.st['awk_'+k]=1;if(Object.keys(AWK).filter(x=>x.split('+').every(y=>sysOf().includes(y))).every(x=>ACH.st['awk_'+x]))unlock('awk6');achSave();}const a=AWK[k];showBanner('✨ 覚醒 ✨',a.n,a.d,'#ffd54a');sfx('level');vib([60,40,140]);if(S.run)S.run.awk=a.n;log(`✨ 覚醒「${a.n}」：${a.d}`);}
 /* 行商人（2026-12-14）：炉を背負って迷宮をさまよう、正体不明の商人。品はパネルごとに1つ */
 /* 盗賊の手袋（2026-12-15）：+1では店の値上がりに追いつかず、前半にお金へ投資する作戦が報われなかった（9回取って武器1回でB100）。+2に */
@@ -1304,10 +1305,10 @@ function dragBurn(cells){if(!dragOn(cells)||DRAG_BURN<=0)return [];const d=dragD
 /* 焼いた結果を盤に反映。倒した数と経験値を返す */
 /* 竜の炎Lv2〜：線の上で生き残った敵も燃え続ける（2026-12-15：殴った強い敵が燃えず、筋が通らなかった） */
 function lineBurn(cells){if(!sysFire(cells)||sv('fire')<2)return 0;const d=dragD(cells);let n=0;for(const p of cells){const t=tileAt(p);if(isEnemy(t)&&t.hp>0){t.burn={d:Math.max(1,Math.round(dmgTo(t,d)*SYS_P.burnK)),t:SYS_P.burnT};n++;}}return n;}
-function dragApply(cells,remove,msgs){lineBurn(cells);const br=dragBurn(cells);if(!br.length)return [0,0];const now=performance.now();let bk=0,bx=0;
-  for(const b of br){hitNum(b.p[0],b.p[1],b.dd,'#ff8a3a',b.dd/b.e.maxHp);applyDmg(b.e,b.dd);RINGS.push({p:b.p,t0:now,col:'#ff7a2a'});if(b.e.hp<=0){remove.add(b.p[0]*N+b.p[1]);bk++;bx+=xpOf(b.e);}else b.e.hit=now;}
-  burst(br.map(b=>b.p),'#ff7a2a',1);msgs.push(`🔥 ${sysFire(cells)?'竜の炎':'燃える線'} ${br.length}体${bk?`（${bk}体撃破）`:''}`);
-  if(sysFire(cells)){if(bk>=5)unlock('burn5');if(sv('fire')>=2)for(const b of br)if(b.e.hp>0)b.e.burn={d:Math.max(1,Math.round(b.dd*SYS_P.burnK)),t:SYS_P.burnT};if(bk&&awk('drain','fire'))sysDrain(bk,msgs);}
+function dragApply(cells,remove,msgs){lineBurn(cells);const br=dragBurn(cells),sf=sysFire(cells);if(sf)SYSFX.fire(cells,br.map(b=>b.p));if(!br.length)return [0,0];const now=performance.now();let bk=0,bx=0;
+  for(const b of br){hitNum(b.p[0],b.p[1],b.dd,'#ff8a3a',b.dd/b.e.maxHp);applyDmg(b.e,b.dd);if(!sf)RINGS.push({p:b.p,t0:now,col:'#ff7a2a'});if(b.e.hp<=0){remove.add(b.p[0]*N+b.p[1]);bk++;bx+=xpOf(b.e);}else b.e.hit=now;}
+  if(!sf)burst(br.map(b=>b.p),'#ff7a2a',1);msgs.push(`🔥 ${sysFire(cells)?'竜の炎':'燃える線'} ${br.length}体${bk?`（${bk}体撃破）`:''}`);
+  if(sysFire(cells)){if(bk>=5)unlock('burn5');if(sv('fire')>=2)for(const b of br)if(b.e.hp>0)b.e.burn={d:Math.max(1,Math.round(b.dd*SYS_P.burnK)),t:SYS_P.burnT};if(bk&&awk('drain','fire'))sysDrain(bk,msgs,br.filter(b=>b.e.hp<=0).map(b=>b.p));}
   return [bk,bx];}
 function chainDmg(cells,roll=1){const n=cells.length;let m=chainMult(n);
   if(S.cls==='knight'&&S.maxArmor>0&&S.armor>=S.maxArmor)m*=1.5;
@@ -1346,12 +1347,12 @@ function commitChain(){
       applyDmg(t,dmgTo(t,p===lastE?Math.round(dmg*HUNT):dmg));if(p===lastE)msgs.push(`🏹 狙い撃ち ${Math.round(dmg*HUNT)}`);
       if(t.hp<=0){remove.add(p[0]*N+p[1]);killed++;xp+=xpOf(t);kl.push([t,p]);}else t.hit=now;}
     if(vp){const t=tileAt(vp),hd=dmgTo(t,Math.round(dmg*vm));hitNum(vp[0],vp[1],hd,'#ff5a5a',hd/t.maxHp+.2);RETS.push({p:vp,t0:performance.now()});sysPop(vp[0],vp[1],`狙撃！×${vm}`,'#ff8a8a');msgs.push(`🎯 狙撃 ×${vm}`);
-      applyDmg(t,hd);if(t.hp<=0){remove.add(vp[0]*N+vp[1]);killed++;xp+=xpOf(t);kl.push([t,vp]);vKill=true;}else t.hit=now;
+      applyDmg(t,hd);SYSFX.snipe(vp[0],vp[1],t.hp<=0);if(t.hp<=0){remove.add(vp[0]*N+vp[1]);killed++;xp+=xpOf(t);kl.push([t,vp]);vKill=true;}else t.hit=now;
       /* Lv3 貫通（2026-12-17）：まわり8マスでは新しく当たる敵が1〜2体しかなく、ありがたみが薄かった。弾が突き抜け、同じ横一列と縦一列の敵すべてに */
       if(sv('vital')>=3){const sd=Math.round(dmg*SYS_P.splashK*km('vital')),sp=[],cr=[];for(let i=0;i<N;i++){cr.push([vp[0],i]);cr.push([i,vp[1]]);}PIERCE.push({p:vp,t0:performance.now()});for(const [r,c] of cr){if((r===vp[0]&&c===vp[1])||remove.has(r*N+c))continue;const e=S.board[r][c];if(!isEnemy(e)||e.hp<=0)continue;const d2=dmgTo(e,sd);hitNum(r,c,d2,'#ff9a7a',d2/e.maxHp);applyDmg(e,d2);sp.push([r,c]);if(e.hp<=0){remove.add(r*N+c);killed++;xp+=xpOf(e);pk.push([e,[r,c]]);}else e.hit=now;}if(sp.length)burst(sp,'#ff8a6a',.7);}
       /* 黄金の弾（覚醒、2026-12-17 作り直し）：狙撃で倒すと、コインの雨が1回降る（同じ数の💰でつないだときと同じ強さ）。前は「💰が多いほど狙撃の倍率+2」で、狙撃はもともと大物をほぼ倒せるので余りになっていた。余りのダメージをそのまま雨にすると毎回ほぼ全滅するので、雨1回分に */
       if(vKill&&awk('rain','vital'))sysRain(cells.length,remove,msgs,1,'🌟 黄金の弾：小雨',SYS_P.bulletK);}   /* 2026-12-17：雨1回分だと剣のターンのたびに雨が降り、B250で防御217・敵の攻撃20と進めすぎた（ユーザー）→ 半分の強さの小雨に */
-    if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(sameP(p,vp)&&awk('pick','vital')?SYS_P.gieK:1);/* 義賊（2026-12-17）：貫通で倒した敵からもスリ3倍（前は狙撃の1体だけで、1ターン1体分しか効かなかった） */if(awk('pick','vital'))for(const [t] of pk)g+=pickAmt(t)*SYS_P.gieK;if(g){addGold(g);msgs.push(`🪙 強奪 💰+${g}`);if(kl.length)flyTo(kl.map(x=>x[1]),'bGd','💰');}
+    if(sv('pick')){let g=0;for(const [t,p] of kl)g+=pickAmt(t)*(sameP(p,vp)&&awk('pick','vital')?SYS_P.gieK:1);/* 義賊（2026-12-17）：貫通で倒した敵からもスリ3倍（前は狙撃の1体だけで、1ターン1体分しか効かなかった） */if(awk('pick','vital'))for(const [t] of pk)g+=pickAmt(t)*SYS_P.gieK;if(g){addGold(g);msgs.push(`🪙 強奪 💰+${g}`);if(kl.length){SYSFX.pick(kl.map(x=>x[1]));flyTo(kl.map(x=>x[1]),'bGd','💰');}}
       /* 強奪Lv4（2026-12-18）：奪ったのと同じ敵（剣で倒した敵、義賊なら貫通も）の数を上限に、補充のパネルが💰になる。雨で倒した敵は数えない（大盗賊で雨→💰→次の雨…の繰り返しにならないように）
          2026-12-18 昼：倒した数ぶん必ず落ちると強すぎ、コインの雨とも噛み合いすぎ（ユーザー）→ 1枚〜倒した数のランダム。0枚はなし（怪盗の身のこなしの材料は必ず増える） */
       if(sv('pick')>=4){const ps=kl.map(x=>x[1]).concat(awk('pick','vital')?pk.map(x=>x[1]):[]);if(ps.length){const n=1+rnd(ps.length);robCols=ps.slice().sort(()=>Math.random()-.5).slice(0,n).map(p=>p[1]);}}}
@@ -1366,7 +1367,7 @@ function commitChain(){
     S.kills+=killed;if(xp)gainXp(xp);anomKills(killed);
     if(S.cls==='thief'&&!sysOn()&&killed&&SURI){const g=killed*SURI*S.goldPer;addGold(g);msgs.push(`🗝️ 懐から💰+${g}`);flyTo(cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}),'bGd','💰');}
     /* 戦士は特別な能力がないので、専用の演出も出さない（2026-12-13） */
-    msgs.push(hitN?`敵に${dmg}ダメージ${killed?`、${killed}体撃破`:''}`:`剣${swords}本を消費`);vampDrain(killed,msgs,cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}));sysDrain(ck,msgs);
+    msgs.push(hitN?`敵に${dmg}ダメージ${killed?`、${killed}体撃破`:''}`:`剣${swords}本を消費`);vampDrain(killed,msgs,cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=0;}));sysDrain(ck,msgs,kl.map(x=>x[1]));
   }else{
     cells.forEach(p=>remove.add(p[0]*N+p[1]));
     {const [bk,bx]=dragApply(cells,remove,msgs);if(bk){S.kills+=bk;anomKills(bk);}if(bx)gainXp(bx);}
@@ -1381,7 +1382,7 @@ function commitChain(){
       /* 重戦士：つないだ🛡️のまわり（8方向）にいる敵だけを盾で殴る */
       if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});const hb=aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');if(hb&&hb.length)CLSFX.heavy(hb,cells.filter(p=>tileAt(p).t==='shield'));}
       const og=over>0?Math.floor(over/4):0;if(og)addGold(og);
-      msgs.push(`防御+${used}`+(og?`（あふれ→💰+${og}）`:''));flash('bAr');if(sv('wall')&&n>=SYS_P.wallN){S.wallT=Math.max(S.wallT||0,sv('wall')>=3?2:1);msgs.push('🧱 鉄壁！');if(awk('parry','wall')){S.mikiri=Math.max(S.mikiri||0,sv('parry')>=3?2:1);msgs.push('🌀 受け流しの構え');}}}
+      msgs.push(`防御+${used}`+(og?`（あふれ→💰+${og}）`:''));flash('bAr');if(sv('wall')&&n>=SYS_P.wallN){S.wallT=Math.max(S.wallT||0,sv('wall')>=3?2:1);msgs.push('🧱 鉄壁！');SYSFX.wall();if(awk('parry','wall')){S.mikiri=Math.max(S.mikiri||0,sv('parry')>=3?2:1);msgs.push('🌀 受け流しの構え');}}}
     else if(g==='potion'&&S.cls==='vampire'&&CK2.bat===2){}
     else if(g==='potion'&&S.cls==='vampire'&&!CK2.bat){const b0=S.blood||0;S.blood=Math.min(BLOOD_MAX,b0+bloodGain(n));msgs.push(S.blood>b0?`🩸 血をためた（次に倒したとき吸血×${1+S.blood*bloodK()}）`:`🩸 血はもう満ちている（×${1+S.blood*BLOOD_K}）`);}
     else if(g==='potion'&&sysOn()&&S.cls==='cleric'){const heal=Math.round(n*potPer()*mult),h=Math.min(heal,S.maxHp-S.hp);S.hp+=h;S.lastHeal=heal;if(h>0&&S.run)S.run.heal=1;let over=heal-h,ag=0;
@@ -3065,8 +3066,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.32.2';
+const VERSION='0.32.3';
 const CHANGELOG=[
+  {v:'0.32.3',d:'2026-12-20',items:['🔥 戦士の技（竜の炎・鉄壁のはね返し・受け流し・吸血）の演出を作り直しました','🎯 盗賊の技（狙撃・身のこなし・強奪）の演出を作り直しました']},
   {v:'0.32.2',d:'2026-12-20',items:['✨ 僧侶の光が、天から降りる光の柱になって敵を照らすようになりました']},
   {v:'0.32.1',d:'2026-12-20',items:['⛓️ 封印した敵は、毎ターン鎖で締めつけられてダメージを受けるようになりました','🕊️ 加護は小さくなったかわりに、受け止めた攻撃からの光が強くなりました','📿 僧侶の覚醒のいくつかが強くなりました']},
   {v:'0.32.0',d:'2026-12-19',items:['📿 僧侶が帰ってきました。最初から選べます','📿 僧侶の技の系統：✨聖光・🕊️加護・🙌祝福・⛓️封印（覚醒は6つ）','📿 僧侶は 🧪の扱いが得意（🧪1個3・秘伝書+3）で、剣が苦手です']},
@@ -3498,6 +3500,76 @@ const CLSFX={
   /* 錬金術師：混ぜると泡がポコポコ立ちのぼり、最後に金色にきらめく */
   alchemist(ps){ps.slice(0,10).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);for(let j=0;j<3;j++){const ox=Math.sin(i*3+j*1.7),col=j%2?'#7be0a0':'#c49bff';cfx(800,(e,cs)=>{const py=y+cs*.25-e*cs*1.1,s=cs*(.05+.06*Math.sin(e*Math.PI));ctx.globalAlpha=1-e;ctx.strokeStyle=col;ctx.lineWidth=cs*.025;ctx.beginPath();ctx.arc(x+ox*cs*.25+Math.sin(e*8+j)*cs*.06,py,s,0,7);ctx.stroke();ctx.globalAlpha=(1-e)*.25;ctx.fillStyle=col;ctx.fill();},i*50+j*90);}
       cfx(300,(e,cs)=>{ctx.globalAlpha=1-e;ctx.fillStyle='#ffe58a';ctx.translate(x,y);ctx.rotate(e);const s=cs*.3*(1-e*.5);ctx.beginPath();for(let k=0;k<8;k++){const rr=k%2?s*.2:s;ctx.lineTo(Math.cos(k*Math.PI/4)*rr,Math.sin(k*Math.PI/4)*rr);}ctx.fill();},650+i*35);});sfx('bubble');},
+};
+/* 戦士・盗賊の技の演出（2026-12-20 作り直し：本人「今後もしょっぱい演出にならないように」「重くならないように」）。見た目だけで、数字は変えない。
+   前は 鉄壁・はね返し・受け流し・身のこなし・吸血は盤面に何も出ず（文字と数字だけ）、竜の炎・狙撃・強奪も輪と粒だけだった。
+   重さ対策：僧侶の光の柱と同じく lighter（加算）で重ね、光る円は単色の円を3枚重ねる（グラデーションは作らない）。1回の演出は8マスまで、粒は1マス4〜6個 */
+const fxGlow=(x,y,R,col,a)=>{ctx.fillStyle=col;for(const [k,al] of [[1,.22],[.62,.38],[.3,.65]]){ctx.globalAlpha=a*al;ctx.beginPath();ctx.arc(x,y,R*k,0,7);ctx.fill();}};
+const fxSparks=(x,y,n,col,sp,up)=>{if(window.BOTFAST||!inGame)return;const cs=cv.width/N;for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2,v=cs*sp*(.5+Math.random()*.7);PARTS.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-cs*(up||0),life:0,max:.35+Math.random()*.25,c:col,s:cs*(.025+Math.random()*.025)});}};
+/* 炎の舌：下がふくらみ、上がとがったしずく形 */
+const fxFlame=(x,y,h,w,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y-h);ctx.quadraticCurveTo(x+w,y-h*.35,x+w*.55,y);ctx.quadraticCurveTo(x,y+w*.45,x-w*.55,y);ctx.quadraticCurveTo(x-w,y-h*.35,x,y-h);ctx.fill();};
+/* マスが燃え上がる（e:0〜1）。円3枚＋炎の舌4つ */
+const fxBlaze=(x,y,e,cs,big)=>{const a=e<.15?e/.15:1-(e-.15)/.85,s=big?1:.78,lift=e*cs*.25;ctx.globalCompositeOperation='lighter';
+  fxGlow(x,y,cs*.72*s*(1+.3*e),'#ff5a10',a*.95);
+  for(let j=0;j<3;j++){const h=cs*(.78+.25*Math.sin(e*10+j*2.1))*s*(1-e*.3)*(j===1?1.15:1);ctx.globalAlpha=a*.9;fxFlame(x+(j-1)*cs*.2*s,y+cs*.36*s-lift,h,cs*.22*s,j===1?'#ffc84a':'#ff6a1a');}
+  ctx.globalAlpha=a;fxFlame(x,y+cs*.3*s-lift,cs*.46*s,cs*.12*s,'#fff0c0');};
+const SYSFX={
+  /* 竜の炎：線に沿って炎が走り、続いてまわりの敵が順に燃え上がる（5体以上で画面が光る） */
+  fire(line,burnt){if(window.BOTFAST)return;const L=line.slice(0,8),B=burnt.slice(0,8),d0=L.length*35+40;
+    L.forEach(([r,c],i)=>{const [x,y]=cxy(r,c);cfx(420,(e,cs)=>fxBlaze(x,y,e,cs,0),i*35);});
+    B.forEach(([r,c],i)=>{const [x,y]=cxy(r,c);cfx(560,(e,cs)=>fxBlaze(x,y,e,cs,1),d0+i*30);setTimeout(()=>fxSparks(x,y-cv.width/N*.2,5,i%2?'#ffd06a':'#ff8a3a',1.5,1.2),d0+i*30+60);});
+    if(burnt.length>=5)setTimeout(()=>{if(inGame)FLASH=performance.now();},d0);},
+  /* 燃えている敵が焼ける（敵のターン）。燃え移るときは火の玉が飛ぶ */
+  burn(ps,spread){if(window.BOTFAST)return;ps.slice(0,8).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);cfx(380,(e,cs)=>fxBlaze(x,y,e*.9,cs,0),i*25);});
+    spread.forEach(([a,b])=>{const [x0,y0]=cxy(a[0],a[1]),[x1,y1]=cxy(b[0],b[1]);cfx(480,(e,cs)=>{const k=Math.min(1,e/.55);
+      if(e<.55){ctx.globalCompositeOperation='lighter';fxGlow(x0+(x1-x0)*k,y0+(y1-y0)*k-Math.sin(k*Math.PI)*cs*.6,cs*.38,'#ff7a22',1);}else fxBlaze(x1,y1,(e-.55)/.45,cs,0);},220);});},
+  /* 鉄壁：盤面の下から青いレンガの壁がせり上がり、光が横に走る */
+  wall(){if(window.BOTFAST)return;cfx(760,(e,cs)=>{const W=cv.width,H=cv.height,k=e<.25?1-(1-e/.25)**3:1,a=e<.6?1:1-(e-.6)/.4,h=cs*1.7*k,y0=H-h,bh=cs*.33,bw=cs*.8;
+    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a*.3;ctx.fillStyle='#2f6dff';ctx.fillRect(0,y0,W,h);
+    ctx.globalAlpha=a*.75;ctx.strokeStyle='#8fc8ff';ctx.lineWidth=cs*.03;ctx.beginPath();
+    for(let row=0,y=H;y>y0+1;row++,y-=bh){ctx.moveTo(0,y);ctx.lineTo(W,y);for(let x=(row%2)*bw/2;x<W;x+=bw){ctx.moveTo(x,y);ctx.lineTo(x,Math.max(y0,y-bh));}}ctx.stroke();
+    ctx.globalAlpha=a;ctx.fillStyle='#e6f3ff';ctx.fillRect(0,y0-cs*.04,W,cs*.08);ctx.globalAlpha=a*.35;ctx.fillStyle='#6fb6ff';ctx.fillRect(0,y0-cs*.18,W,cs*.36);
+    if(e>.2&&e<.75){const sx=(e-.2)/.55*(W+cs*2)-cs;ctx.globalAlpha=.55*a;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(sx,y0);ctx.lineTo(sx+cs*.5,y0);ctx.lineTo(sx-cs*.2,H);ctx.lineTo(sx-cs*.7,H);ctx.fill();}});},
+  /* はね返し：盤面の下（受け止めた盾）から、青い光の槍が攻撃してきた敵へ飛ぶ。Lv4は盤面全体に衝撃波 */
+  reflect(ps,all){if(window.BOTFAST)return;const W=cv.width,H=cv.height,t0=all?380:300;
+    ps.slice(0,8).forEach(([r,c],i)=>{const [x,y]=cxy(r,c),sx=W*(.25+.5*c/(N-1)),dl=t0+i*55;
+      cfx(380,(e,cs)=>{ctx.globalCompositeOperation='lighter';ctx.lineCap='round';const k=Math.min(1,e/.35),tl=Math.max(0,k-.45),a=e<.35?1:1-(e-.35)/.65;
+        ctx.globalAlpha=a*.6;ctx.strokeStyle='#4f8dff';ctx.lineWidth=cs*.24;ctx.beginPath();ctx.moveTo(sx+(x-sx)*tl,H+(y-H)*tl);ctx.lineTo(sx+(x-sx)*k,H+(y-H)*k);ctx.stroke();
+        ctx.globalAlpha=a;ctx.strokeStyle='#e6f3ff';ctx.lineWidth=cs*.08;ctx.stroke();
+        if(e<.35)fxGlow(sx+(x-sx)*k,H+(y-H)*k,cs*.32,'#9fd0ff',1);else fxGlow(x,y,cs*(.55+.35*(e-.35)),'#6fb6ff',a);},dl);
+      setTimeout(()=>fxSparks(x,y,5,i%2?'#cfe6ff':'#8fc8ff',1.8,.4),dl+130);});
+    if(all)cfx(560,(e,cs)=>{ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-e)*.85;ctx.strokeStyle='#8fc8ff';ctx.lineWidth=cs*.16*(1-e*.6);ctx.beginPath();ctx.arc(W/2,H+cs*.3,e*W*1.2,Math.PI,2*Math.PI);ctx.stroke();},250);},
+  /* 受け流し：攻撃してきた敵の前で、紫の三日月の太刀筋が攻撃をはじく。返すとき（Lv2〜）は、もう一太刀 */
+  parry(r,c,ret){if(window.BOTFAST)return;const [x,y]=cxy(r,c);
+    cfx(520,(e,cs)=>{const k=Math.min(1,e/.3),a=e<.3?1:1-(e-.3)/.7,R=cs*.74,cy=y+cs*.1,a0=-2.4,a1=a0+2.9*k;ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+      ctx.globalAlpha=a*.6;ctx.strokeStyle='#8b5bff';ctx.lineWidth=cs*.3;ctx.beginPath();ctx.arc(x,cy,R,a0,a1);ctx.stroke();
+      ctx.globalAlpha=a;ctx.strokeStyle='#f0e6ff';ctx.lineWidth=cs*.1;ctx.beginPath();ctx.arc(x,cy,R,Math.max(a0,a1-1.4),a1);ctx.stroke();
+      if(e>.22&&e<.6)fxGlow(x,y,cs*.8,'#a77bff',(.6-e)/.38);
+      fxGlow(x+Math.cos(a1)*R,cy+Math.sin(a1)*R,cs*.42,'#c9a2ff',a);},100);
+    setTimeout(()=>fxSparks(x,y,6,'#e6d4ff',1.8,.6),200);
+    if(ret)cfx(360,(e,cs)=>{const k=Math.min(1,e/.3),a=e<.3?1:1-(e-.3)/.7;ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.globalAlpha=a;ctx.strokeStyle='#e6d8ff';ctx.lineWidth=cs*.1;ctx.beginPath();ctx.moveTo(x+cs*.45,y-cs*.45);ctx.lineTo(x+cs*.45-cs*.9*k,y-cs*.45+cs*.9*k);ctx.stroke();fxGlow(x,y,cs*.5,'#8b5bff',a*.8);},420);},
+  /* 身のこなし：攻撃してきた敵の横を、風の筋が駆け抜ける。全部かわしたときは輪も広がる */
+  dodge(r,c,all){if(window.BOTFAST)return;const [x,y]=cxy(r,c);cfx(500,(e,cs)=>{ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+    if(e<.5)fxGlow(x,y,cs*.6,'#7fd8ff',(.5-e)*1.6);
+    for(let j=0;j<4;j++){const t=Math.min(1,Math.max(0,(e-[.06,0,.1,.16][j])/.55));if(t<=0)continue;const yy=y+[-.36,-.08,.2,.42][j]*cs,x0=x-cs*1.5+cs*3*t,len=cs*[1.1,1.6,1.3,.9][j];
+      ctx.globalAlpha=(1-t);ctx.strokeStyle=j===1?'#ffffff':'#9fe8ff';ctx.lineWidth=cs*(j===1?.1:.06);ctx.beginPath();ctx.moveTo(x0-len,yy+cs*.12);ctx.quadraticCurveTo(x0-len*.4,yy-cs*.08,x0,yy);ctx.stroke();}
+    if(all&&e<.6){ctx.globalAlpha=(.6-e)*1.5;ctx.strokeStyle='#bfe8ff';ctx.lineWidth=cs*.05;ctx.beginPath();ctx.arc(x,y,cs*(.3+.9*e),0,7);ctx.stroke();}},100);},
+  /* 狙撃：照準が締まったところへ、盤面の外から弾が一直線に走り、当たった所が光って火花 */
+  snipe(r,c,kill){if(window.BOTFAST)return;const [x,y]=cxy(r,c),W=cv.width,H=cv.height,sx=x<W/2?W:0,sy=H;
+    cfx(440,(e,cs)=>{ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+      if(e<.45){const k=Math.min(1,e/.15),a=e<.15?1:1-(e-.15)/.3;ctx.globalAlpha=a*.6;ctx.strokeStyle='#ff5a4a';ctx.lineWidth=cs*.16;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+(x-sx)*k,sy+(y-sy)*k);ctx.stroke();ctx.globalAlpha=a;ctx.strokeStyle='#fff4e8';ctx.lineWidth=cs*.05;ctx.stroke();}
+      if(e>=.15){const q=(e-.15)/.85,a=1-q;fxGlow(x,y,cs*(.6+.4*q),kill?'#ff5a4a':'#ffa070',a);if(q<.35){const f=1-q/.35,L=cs*(.5+.5*q);ctx.globalAlpha=f;ctx.strokeStyle='#fff6ee';ctx.lineWidth=cs*.06;ctx.beginPath();ctx.moveTo(x-L,y);ctx.lineTo(x+L,y);ctx.moveTo(x,y-L);ctx.lineTo(x,y+L);ctx.stroke();}ctx.globalAlpha=a;ctx.strokeStyle='#ffffff';ctx.lineWidth=cs*.05*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.2+.6*q),0,7);ctx.stroke();}},180);
+    setTimeout(()=>fxSparks(x,y,7,'#ffe0c8',2.2,.3),250);},
+  /* 強奪：倒した敵のところで金色の星がきらめいて、小さな金の粒が散る（💰がバーへ飛ぶのは flyTo） */
+  pick(ps){if(window.BOTFAST)return;ps.slice(0,8).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);
+    cfx(420,(e,cs)=>{ctx.globalCompositeOperation='lighter';const a=1-e,s=cs*(.3+.4*Math.sin(Math.min(1,e*2)*Math.PI/2))*(1-e*.4);fxGlow(x,y,cs*.5,'#ffb820',a*.8);
+      ctx.globalAlpha=a;ctx.fillStyle='#fff6c8';ctx.translate(x,y);ctx.rotate(e*1.4);ctx.beginPath();for(let j=0;j<8;j++){const rr=j%2?s*.16:s;ctx.lineTo(Math.cos(j*Math.PI/4)*rr,Math.sin(j*Math.PI/4)*rr);}ctx.fill();},i*45);
+    setTimeout(()=>fxSparks(x,y,4,'#ffd54a',1.4,1),i*45+60);});},
+  /* 吸血の剣：倒した敵から赤い光と血のしずくが立ちのぼり、しずくがHPのバーへ吸い込まれる */
+  drain(ps){if(window.BOTFAST||!ps.length)return;ps.slice(0,6).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);
+    cfx(480,(e,cs)=>{ctx.globalCompositeOperation='lighter';const a=e<.2?e/.2:1-(e-.2)/.8;fxGlow(x,y-e*cs*.3,cs*(.55+.2*e),'#d2172d',a);
+      ctx.globalAlpha=a*.9;ctx.fillStyle='#ff5a6a';for(let j=0;j<3;j++){const ph=(e+j/3)%1;ctx.beginPath();ctx.arc(x+(j-1)*cs*.18,y+cs*.25-ph*cs*.7,cs*.045*(1-ph*.5),0,7);ctx.fill();}},i*40);});
+    flyTo(ps,'bHp','<i class="blood"></i>',{n:2,max:4,gap:90,sw:.35,lift:.6,dur:560,sz:12,d0:180});}
 };
 /* ヴァンパイア：🧪は飲めず「血」としてためる（最大BLOOD_MAX段）。次に倒したとき吸血が（段数+1）倍。
    満タンであふれた血はBLOOD_OVにつき最大HP+1 */
