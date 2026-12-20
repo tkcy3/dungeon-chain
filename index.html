@@ -1635,7 +1635,7 @@ function sysDrain(k,msgs,ps){if(!sv('drain')||k<=0)return;let per=Math.max(1,Mat
   if(sv('drain')>=3){S.bloodOver=(S.bloodOver||0)+(tot-h);while(S.bloodOver>=SYS_P.drainOv){S.bloodOver-=SYS_P.drainOv;S.maxHp++;S.hp++;grow++;}}
   if(sv('drain')>=4&&k>=SYS_P.feastN&&!(S.feastCd>0)){S.feast=1;S.feastCd=SYS_P.feastCd;msgs.push('🩸 血の防壁！次の攻撃を防ぐ');}
   if(h||grow){msgs.push(`🩸吸血 HP+${h}`+(grow?`・最大HP+${grow}`:''));flash('bHp');if(ps)SYSFX.drain(ps);}}
-function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;if(!TUT){unlock('awk1');ACH.st['awk_'+k]=1;if(Object.keys(AWK).filter(x=>x.split('+').every(y=>sysOf().includes(y))).every(x=>ACH.st['awk_'+x]))unlock('awk6');achSave();}const a=AWK[k];if(AWKS[k]&&!TUT){S.awg=0;awakenFx(k);setTimeout(()=>{if(S&&S.awk===k){S._awkEnter=1;updateAll();}},1100);}else{showBanner('✨ 覚醒 ✨',a.n,a.d,'#ffd54a');sfx('level');vib([60,40,140]);}if(S.run)S.run.awk=a.n;log(`✨ 覚醒「${a.n}」：${a.d}`);}
+function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;if(!TUT){unlock('awk1');ACH.st['awk_'+k]=1;if(Object.keys(AWK).filter(x=>x.split('+').every(y=>sysOf().includes(y))).every(x=>ACH.st['awk_'+x]))unlock('awk6');achSave();}const a=AWK[k];if(AWKS[k]&&!TUT){S.awg=0;S._awkPend=Date.now();awakenFx(k);setTimeout(()=>{if(S&&S.awk===k){S._awkPend=0;S._awkEnt=Date.now();updateAll();}},1100);}else{showBanner('✨ 覚醒 ✨',a.n,a.d,'#ffd54a');sfx('level');vib([60,40,140]);}if(S.run)S.run.awk=a.n;log(`✨ 覚醒「${a.n}」：${a.d}`);}
 /* 行商人（2026-12-14）：炉を背負って迷宮をさまよう、正体不明の商人。品はパネルごとに1つ */
 /* 盗賊の手袋（2026-12-15）：+1では店の値上がりに追いつかず、前半にお金へ投資する作戦が報われなかった（9回取って武器1回でB100）。+2に */
 const GLOVE_UP=2;
@@ -2293,8 +2293,9 @@ function updateAll(){
         else if(k==='dodge'&&lv>=4&&S.dodgeCd>0)b.insertAdjacentHTML('beforeend',`<small style="position:absolute;top:2px;right:6px;color:#bfe8ff;font-size:11px">かわすまで${S.dodgeCd}</small>`);}
       else b.innerHTML='<span class="ic">・</span><span>空き</span>';
       attachLP(b,()=>sysInfo(k),()=>{clearTimeout(sysTipT);if(sysTipK===i&&!$('tip').classList.contains('hidden')){hideTip();sysTipK=-1;return;}const r=b.getBoundingClientRect();showTip(sysInfo(k),r.left+r.width/2,r.top);sysTipK=i;sysTipT=setTimeout(()=>{hideTip();sysTipK=-1;},5000);});sk.appendChild(b);}
-    if(S.awk&&AWKS[S.awk]){const A=AWK[S.awk],[x,y]=S.awk.split('+'),nd=awkNeed(),g=Math.min(nd,S.awg||0),a=document.createElement('div');const ent=S._awkEnter;if(ent){S._awkEnter=0;}a.className='awkb'+(ent?' enter':g>=nd?' full':'');
-      a.innerHTML=`<span class="ai">${SYS[x].ic}${SYS[y].ic}</span><div class="am"><div class="an">✨ ${A.n}<small>${g>=nd?'次につなぐと放つ！':`${g}/${nd}`}</small></div><div class="ad">${A.d}</div><div class="ag"><i style="width:${Math.round(g/nd*100)}%"></i></div></div>`;a.onclick=()=>tapTip(a,tipHead('✨',A.n)+`<div>${A.d}</div><div style="margin-top:6px;opacity:.8">ゲージ ${g}/${nd}：${SYS[x].ic}${SYS[x].n}・${SYS[y].ic}${SYS[y].n}が働くたびに+1（1手で最大+2）。満タンのあと、次につないだ時に放つ</div>`);sk.insertBefore(a,sk.firstChild);if(ent){const h=a.offsetHeight+parseFloat(getComputedStyle(sk).rowGap||8);sk.style.setProperty('--awkH',h+'px');sk.querySelectorAll('.sysb').forEach(b=>b.classList.add('drop'));}}
+    if(S.awk&&AWKS[S.awk]&&S._awkPend&&Date.now()-S._awkPend<1500){/* 覚醒の演出中は枠を出さない（2026-12-20：登場の前に一瞬見えていた） */}
+    else if(S.awk&&AWKS[S.awk]){const A=AWK[S.awk],[x,y]=S.awk.split('+'),nd=awkNeed(),g=Math.min(nd,S.awg||0),a=document.createElement('div');const el=S._awkEnt?Date.now()-S._awkEnt:1e9,ent=el<2300;if(!ent)S._awkEnt=0;a.className='awkb'+(ent?' enter':g>=nd?' full':'');if(ent)a.style.animationDelay=(.9-el/1000)+'s';
+      a.innerHTML=`<span class="ai">${SYS[x].ic}${SYS[y].ic}</span><div class="am"><div class="an">✨ ${A.n}<small>${g>=nd?'次につなぐと放つ！':`${g}/${nd}`}</small></div><div class="ad">${A.d}</div><div class="ag"><i style="width:${Math.round(g/nd*100)}%"></i></div></div>`;a.onclick=()=>tapTip(a,tipHead('✨',A.n)+`<div>${A.d}</div><div style="margin-top:6px;opacity:.8">ゲージ ${g}/${nd}：${SYS[x].ic}${SYS[x].n}・${SYS[y].ic}${SYS[y].n}が働くたびに+1（1手で最大+2）。満タンのあと、次につないだ時に放つ</div>`);sk.insertBefore(a,sk.firstChild);if(ent){const h=a.offsetHeight+parseFloat(getComputedStyle(sk).rowGap||8);sk.style.setProperty('--awkH',h+'px');sk.querySelectorAll('.sysb').forEach(b=>{b.classList.add('drop');b.style.animationDelay=(-el/1000)+'s';});}}
     else if(S.awk){const a=document.createElement('div');a.className='awkln';a.textContent=`✨ 覚醒「${AWK[S.awk].n}」 ${AWK[S.awk].d}`;sk.appendChild(a);}
     updatePreview();return;}
   for(let i=0;i<4;i++){const s=S.skills[i];const b=document.createElement('button');b.className='sk'+(s?'':' empty');
@@ -3446,8 +3447,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.34.3';
+const VERSION='0.34.4';
 const CHANGELOG=[
+  {v:'0.34.4',d:'2026-12-20',items:['✨ 覚醒したとき、覚醒技の枠が出てくる前に一瞬見えてしまうのを直しました']},
   {v:'0.34.3',d:'2026-12-20',items:['⏳ 時止め：止まっている敵が受けるダメージが1.5倍になり、時が動き出すとき、その半分がもう一度入るようになりました（最初から。Lv3で同じだけ）','🌑 重力：6つ以上で出て、HPを12%（Lv2で20%）削るようになりました']},
   {v:'0.34.2',d:'2026-12-20',items:['🔮 魔術師が強すぎたので弱めました。⚡雷鎖：跳ねるのは1体（Lv2で2体）、威力は同じ数の剣の攻撃の5%（Lv3で8%）','☄️ 流星：魔力36で落ちる（Lv2で28）、威力は剣6本の攻撃の50%']},
   {v:'0.34.1',d:'2026-12-20',items:['✨ 覚醒技が強すぎたので弱めました。ゲージは2つの系統が働くたびに+1（1手で最大+2）になり、長くつないでも一気にはたまりません','✨ 黄金の弾・炎の城塞・影の刃・戒めの剣・雷霆・黒い星の威力を下げました']},
