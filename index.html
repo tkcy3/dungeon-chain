@@ -114,7 +114,9 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 #board{display:block;touch-action:none;border-radius:12px;background:#1a141c;box-shadow:0 0 0 2px #2c2330}
 #wrap.shake{animation:sh .35s}
 @keyframes sh{0%,100%{transform:none}20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(3px,0)}}
-#log{width:100%;font-size:11.5px;color:#e9a;text-align:center;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log{position:relative;box-sizing:border-box;width:100%;padding:0 18px;font-size:11.5px;color:#e9a;text-align:center;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#log.has::after{content:'📜';position:absolute;right:2px;top:0;font-size:11px;opacity:.6}
+.logl{text-align:left;font-size:14px;line-height:1.55}.logl .le{padding:8px 2px;border-bottom:1px solid #2f2733}.logl .lh{font-size:12px;color:#9c8aa3;margin-bottom:2px}.logl .le:first-child .lh{color:#e9a}
 #skills{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 #skills.sys{grid-template-columns:1fr 1fr}.sk.sysb{font-size:14px;font-weight:700;min-height:54px}.sk.sysb .ic{font-size:22px}.sk.sysb .pips{color:#ffd54a;font-size:12px;letter-spacing:2px}.bar.wallon{border-color:#9fd3ff;box-shadow:0 0 0 1px #9fd3ff,0 0 12px rgba(120,190,255,.75);animation:wallP 1.2s ease-in-out infinite}@keyframes wallP{50%{box-shadow:0 0 0 2px #cfe8ff,0 0 20px rgba(120,190,255,.95)}}
 .awkln{grid-column:1/3;text-align:center;color:#ffd54a;font-size:13px;font-weight:700}.sk.sysb.on{border-color:#ffd54a;box-shadow:0 0 10px rgba(255,213,74,.55)}
@@ -1120,7 +1122,16 @@ function removeAndFill(set,coinCols){
 
 /* ---------- turn ---------- */
 let logTimer=null;
-function log(msg){$('log').textContent=msg;clearTimeout(logTimer);logTimer=setTimeout(()=>{$('log').textContent='';},4000);}
+/* 下の1行のログ（2026-12-20 ユーザー「振り返れるように」「たまに右端に見切れる」）：
+   長いときは文字を小さくして1行に収め（11.5px→9.5pxまで）、それでも入らなければ…で切る。タップすると直近40回分の全文を新しい順に見られる（冒険ごとに消す。保存はしない） */
+const LOGH=[],LOGH_MAX=40;
+function fitLog(){const e=$('log');e.style.fontSize='';let f=11.5;while(e.scrollWidth>e.clientWidth&&f>9.5){f-=.5;e.style.fontSize=f+'px';}}
+function log(msg){const e=$('log');e.textContent=msg;fitLog();if(msg&&!TUT){LOGH.unshift({f:floorOf(),t:(S&&S.turn)||0,m:msg});if(LOGH.length>LOGH_MAX)LOGH.length=LOGH_MAX;}e.classList.toggle('has',LOGH.length>0);
+  clearTimeout(logTimer);logTimer=setTimeout(()=>{e.textContent='';e.style.fontSize='';},4000);}
+function showLogHist(){if(!LOGH.length||!inGame)return;
+  openModal(pgHead('📜 これまでの記録','✕ 閉じる','logClose')+`<div class="logl">${LOGH.map(x=>`<div class="le"><div class="lh">B${x.f}F・${x.t}ターン目</div>${x.m.split('／').map(l=>esc(l.trim())).filter(Boolean).join('<br>')}</div>`).join('')}</div>`);
+  $('logClose').onclick=closeModal;}
+$('log').addEventListener('click',showLogHist);
 function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
 const GUTS=true,REFL=1;   // 鉄壁：防御で受けたぶんを敵に返す倍率
 /* ゾンビが🛡️で傷をふさぐ量：1枚あたり最大HPの4%（前は1。2026-12-13、剣と体力＋武装で平均B99→B126） */
@@ -1799,7 +1810,7 @@ function titleAnim(){if(tAnimOn)return;tAnimOn=true;const bd=$('tBoard'),sv=$('t
         setTimeout(()=>{P.forEach(([r,c])=>{set(r,c,tRand());cells[r*N+c].classList.remove('gone');});setTimeout(cycle,700);},380);},650);},230);}
   setTimeout(cycle,900);}
 function showTitle(){setTimeout(titleAnim,50);checkUnlocks();clearTimeout(pendTimer);hideTip();endTutorial();inGame=false;closeModal();refreshTitle();$('title').classList.remove('hidden');titleBgm();}
-function startGame(){inGame=true;if(!TUT){const h=new Date().getHours();if(h<4)setTimeout(()=>unlock('s_night'),1500);}if(!TUT&&S&&S.turn===0)setTimeout(()=>{if(inGame&&!TUT&&S.turn===0)showBanner('B1F・第1章',zoneAt(1).name,'目指すは地下100F。元凶は、その奥に。');},1300);ensureAudio();AU.mode='game';bgmStop();if(AU.on.bgm)bgmStart();$('title').classList.add('hidden');chain=[];$('log').textContent='';layout();updateAll();showNextPending();}
+function startGame(){inGame=true;if(!S||!S.turn){LOGH.length=0;$('log').classList.remove('has');}if(!TUT){const h=new Date().getHours();if(h<4)setTimeout(()=>unlock('s_night'),1500);}if(!TUT&&S&&S.turn===0)setTimeout(()=>{if(inGame&&!TUT&&S.turn===0)showBanner('B1F・第1章',zoneAt(1).name,'目指すは地下100F。元凶は、その奥に。');},1300);ensureAudio();AU.mode='game';bgmStop();if(AU.on.bgm)bgmStart();$('title').classList.add('hidden');chain=[];$('log').textContent='';layout();updateAll();showNextPending();}
 function gameOver(){
   if(GIVEUP&&S.turn===0)unlock('s_coward');if(!GIVEUP&&floorOf()===100)unlock('s_almost');achState();
   recordRun();const nc=unlockBase();S._newCls=nc;achRunEnd();achSave();const isNew=recordBest();deleteSave();inGame=false;bgmStop();sfx('over');
@@ -3066,8 +3077,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.32.3';
+const VERSION='0.32.4';
 const CHANGELOG=[
+  {v:'0.32.4',d:'2026-12-20',items:['📜 下に出る記録をタップすると、直近40回分をさかのぼって見られるようにしました','📜 長い記録は文字を小さくして、右端で切れにくくしました']},
   {v:'0.32.3',d:'2026-12-20',items:['🔥 戦士の技（竜の炎・鉄壁のはね返し・受け流し・吸血）の演出を作り直しました','🎯 盗賊の技（狙撃・身のこなし・強奪）の演出を作り直しました']},
   {v:'0.32.2',d:'2026-12-20',items:['✨ 僧侶の光が、天から降りる光の柱になって敵を照らすようになりました']},
   {v:'0.32.1',d:'2026-12-20',items:['⛓️ 封印した敵は、毎ターン鎖で締めつけられてダメージを受けるようになりました','🕊️ 加護は小さくなったかわりに、受け止めた攻撃からの光が強くなりました','📿 僧侶の覚醒のいくつかが強くなりました']},
