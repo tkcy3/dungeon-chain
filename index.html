@@ -3065,8 +3065,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.32.1';
+const VERSION='0.32.2';
 const CHANGELOG=[
+  {v:'0.32.2',d:'2026-12-20',items:['✨ 僧侶の光が、天から降りる光の柱になって敵を照らすようになりました']},
   {v:'0.32.1',d:'2026-12-20',items:['⛓️ 封印した敵は、毎ターン鎖で締めつけられてダメージを受けるようになりました','🕊️ 加護は小さくなったかわりに、受け止めた攻撃からの光が強くなりました','📿 僧侶の覚醒のいくつかが強くなりました']},
   {v:'0.32.0',d:'2026-12-19',items:['📿 僧侶が帰ってきました。最初から選べます','📿 僧侶の技の系統：✨聖光・🕊️加護・🙌祝福・⛓️封印（覚醒は6つ）','📿 僧侶は 🧪の扱いが得意（🧪1個3・秘伝書+3）で、剣が苦手です']},
   {v:'0.31.4',d:'2026-12-19',items:['🌀 受け流しで攻撃をそらすと、そらした分だけ防御が回復するようにしました']},
@@ -3463,8 +3464,29 @@ const CLSFX={
       ctx.fillStyle='#e6d4ff';ctx.font=`${cs*.2}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';for(let j=0;j<12;j++){ctx.save();ctx.rotate(j*Math.PI/6);ctx.translate(0,-R*.89);ctx.rotate(Math.PI);ctx.fillText(RU[j],0,0);ctx.restore();}
       ctx.globalAlpha=a*.22;ctx.fillStyle='#9b6bff';ctx.beginPath();ctx.arc(0,0,R*.78,0,7);ctx.fill();});sfx('mcircle');},
   /* 僧侶：祈りが届いたアンデッドに、天から光の柱が降りる */
-  cleric(ps){ps.forEach(([r,c],i)=>{const [x,y]=cxy(r,c);cfx(950,(e,cs)=>{const a=e<.2?e/.2:1-(e-.2)/.8,g=ctx.createLinearGradient(0,0,0,y+cs*.4);g.addColorStop(0,'rgba(255,248,210,0)');g.addColorStop(.7,'rgba(255,244,190,.55)');g.addColorStop(1,'rgba(255,255,240,.85)');
-      ctx.globalAlpha=a;ctx.fillStyle=g;const w=cs*(.55-.2*e);ctx.fillRect(x-w/2,0,w,y+cs*.4);ctx.fillStyle='#fffbe0';for(let j=0;j<6;j++){const ph=(e*1.6+j/6)%1;ctx.globalAlpha=a*(1-ph);ctx.beginPath();ctx.arc(x+Math.sin(j*2.1)*cs*.22,y-cs*.6+ph*cs*.9,cs*.03,0,7);ctx.fill();}},i*110);});if(ps.length)sfx('holy');},
+  /* 僧侶の光（2026-12-20 作り直し：本人「光の柱の見た目がしょっぱい」）。
+     天から細い光が走り降り（0〜0.16）→ 当たった瞬間に柱が太く白く光り、敵が白く光って衝撃の輪と火花（0.16〜0.4）→ 柱が細くなりながら消え、光の粒が昇る。
+     続けて次の敵へ移るときは、前の敵から光の筋が走る。重ね描きは lighter（加算）。重さ対策（本人「重くならないように」）：柱は同時に6本まで、火花は1体10個（4体以上なら5個）、グラデーションは1体1枚（光る円は単色の円を重ねる） */
+  cleric(ps){const cs0=cv.width/N,nk=ps.length<=3?10:5;ps=ps.slice(0,6);
+    ps.forEach(([r,c],i)=>{const [x,y]=cxy(r,c),dl=i*140,prev=i?cxy(ps[i-1][0],ps[i-1][1]):null;
+      setTimeout(()=>{if(!inGame)return;for(let k=0;k<nk;k++){const an=-Math.PI/2+(Math.random()-.5)*2.2,sp=cs0*(2.2+Math.random()*2.8);PARTS.push({x,y:y-cs0*.1,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,life:0,max:.45+Math.random()*.35,c:k%3?'#fff3b0':'#ffffff',s:cs0*(.025+Math.random()*.03)});}},dl+170);
+      cfx(1050,(e,cs)=>{ctx.globalCompositeOperation='lighter';const bot=y+cs*.45;
+        if(prev&&e<.22){const q=e/.22,[px,py]=prev;ctx.globalAlpha=1-q;ctx.strokeStyle='#fff6c8';ctx.lineWidth=cs*.09*(1-q*.6);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+(x-px)*Math.min(1,q*1.6),py+(y-py)*Math.min(1,q*1.6));ctx.stroke();}
+        if(e<.16){const q=e/.16,hy=bot*q;   /* 降りてくる細い光と、その先の輝き */
+          const g=ctx.createLinearGradient(0,0,0,hy);g.addColorStop(0,'rgba(255,240,180,0)');g.addColorStop(1,'rgba(255,255,235,.95)');ctx.globalAlpha=1;ctx.fillStyle=g;const w=cs*.12;ctx.fillRect(x-w/2,0,w,hy);
+          for(const [rr,al,col] of [[.32,.25,'#ffe08a'],[.18,.6,'#fff6d0'],[.08,1,'#ffffff']]){ctx.globalAlpha=al;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,hy,cs*rr,0,7);ctx.fill();}return;}
+        const q=(e-.16)/.84,a=q<.15?1:Math.max(0,1-(q-.15)/.85),w=cs*(q<.12?.25+q/.12*.65:.9-.6*(q-.12)/.88);
+        /* 柱：外側の金色の光と、白い芯 */
+        const g=ctx.createLinearGradient(x-w,0,x+w,0);g.addColorStop(0,'rgba(255,214,90,0)');g.addColorStop(.5,'rgba(255,226,120,.55)');g.addColorStop(1,'rgba(255,214,90,0)');
+        ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(x-w,0,w*2,bot);ctx.fillStyle='rgba(255,255,245,.9)';ctx.globalAlpha=a*(q<.3?1:.7);const cw=w*.28;ctx.fillRect(x-cw/2,0,cw,bot);
+        /* 当たった敵が白く光る */
+        if(q<.45){const f=1-q/.45;for(const [rr,al,col] of [[.62,.22,'#ffd970'],[.42,.45,'#fff0b8'],[.24,.9,'#ffffff']]){ctx.globalAlpha=al*f;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,cs*rr,0,7);ctx.fill();}}
+        /* 衝撃の輪（2重） */
+        if(q<.5){for(const [d0,lw] of [[0,.08],[.08,.04]]){const t=Math.max(0,(q-d0)/.42);if(t<=0||t>=1)continue;ctx.globalAlpha=(1-t)*.9;ctx.strokeStyle='#fff1b0';ctx.lineWidth=cs*lw*(1-t);ctx.beginPath();ctx.ellipse(x,y+cs*.18,cs*(.3+1.1*t),cs*(.12+.42*t),0,0,7);ctx.stroke();}}
+        /* 昇っていく光の粒 */
+        ctx.fillStyle='#fffbe0';for(let j=0;j<6;j++){const ph=(q*1.3+j/6)%1,ox=Math.sin(j*2.3+q*3)*cs*.32;ctx.globalAlpha=a*(1-ph)*.95;ctx.beginPath();ctx.arc(x+ox,bot-ph*cs*1.6,cs*(.025+.02*((j%3)/2)),0,7);ctx.fill();}
+      },dl);});
+    if(ps.length){sfx('holy');if(ps.length>=3)setTimeout(()=>{if(inGame)shake();},200);}},
   /* 重戦士：つないだ🛡️から、となりの敵へ盾をゴンと叩きつける */
   heavy(hits,shields){hits.slice(0,8).forEach(([r,c],i)=>{let src=shields[0],bd=99;for(const p of shields){const d=Math.max(Math.abs(p[0]-r),Math.abs(p[1]-c));if(d<bd){bd=d;src=p;}}const [x0,y0]=cxy(src[0],src[1]),[x,y]=cxy(r,c);
       cfx(300,(e,cs)=>{const k=e<.15?(e/.15)**2:1,px=x0+(x-x0)*k*.75,py=y0+(y-y0)*k*.75,a=e<.15?1:1-(e-.15)/.85;ctx.globalAlpha=a;ctx.font=`${cs*(.5+.15*Math.min(1,e/.15))}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛡️',px,py);
