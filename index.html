@@ -1642,11 +1642,19 @@ function sysAwakeCheck(){const k=awkKey();if(!k||S.awk===k)return;S.awk=k;if(!TU
 const GLOVE_UP=2;
 const HPUP_K=.1;
 const shUp=()=>Math.max(2,Math.round(arUp(5,AR_PCT[0])*cn('shield')));
-function sysShop(){const p=[
-    {label:'⚔️ 武器を鍛える',desc:`剣1本あたりの攻撃力+${cn('wpn')}（現在${S.weaponDmg}）`,g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
-    {label:'🛡️ 盾を鍛える',desc:`最大防御+${shUp()}・🛡️1枚で戻る防御 ${arPer()}→${arPer(1)}`,g:'🛡️',apply:()=>{const u=shUp();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;}},
-    {label:'🧪 調合の秘伝書',desc:`🧪1個の回復量+${cn('pot')}（現在${S.healPer}）`,g:'🧪',apply:()=>{S.healPer+=cn('pot');}},
-    {label:'💰 盗賊の手袋',desc:`💰1枚の価値+${cn('glove')}（現在${S.goldPer}）`,g:'💰',apply:()=>{S.goldPer+=cn('glove');}}];
+/* お店（2026-12-21）：何回目かを品名に出す（ユーザー「何個目か分かりづらい」。「（…）」は記録の数え方 upCount で外れる）。
+   盾の説明は、買ったあとの最大防御で計算する（前は今の最大防御で「1→2」と出しながら、実際は1のままのことがあった） */
+/* 盗賊の手袋（2026-12-21）：+2固定だと、お店の値段（1.12倍ずつ上がる）に置いていかれて、中盤からは元が取れなかった（ユーザー「コインを選ぶ動機が薄すぎない？」）。
+   今のお店の値段の1.5%ぶん上げる（最低+2）。💰は補充の約2割なので、ふつうに遊んで1ターン2枚分ほど。約40ターンでお店1回分の元が取れる */
+const GLOVE_K=.015,gloveUp=()=>Math.max(cn('glove'),Math.round(S.goldNeed*GLOVE_K));
+const buyN=k=>(S&&S.run&&S.run.up&&S.run.up[k])||0;
+/* 盾を鍛えるたび、🛡️1枚で戻る防御は必ず+1以上（2026-12-21） */
+const arPerAfter=u=>Math.max(arPer()+1,Math.round((S.maxArmor+u)*((S.cls==='heavy'?CK.heavyTile:AR_TILE)+((S.arUp||0)+1)*AR_UP)));
+function sysShop(){const u=shUp(),p=[
+    {label:`⚔️ 武器を鍛える（${buyN('武器を鍛える')+1}回目）`,desc:`剣1本あたりの攻撃力 ${S.weaponDmg}→${S.weaponDmg+cn('wpn')}`,g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
+    {label:`🛡️ 盾を鍛える（${buyN('盾を鍛える')+1}回目）`,desc:`最大防御 ${S.maxArmor}→${S.maxArmor+u}・🛡️1枚で戻る防御 ${arPer()}→${arPerAfter(u)}`,g:'🛡️',apply:()=>{const b=arPer();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;S.armorPer=Math.max(S.armorPer,b+1);}},
+    {label:`🧪 調合の秘伝書（${buyN('調合の秘伝書')+1}回目）`,desc:`🧪1個の回復量 ${S.healPer}→${S.healPer+cn('pot')}`,g:'🧪',apply:()=>{S.healPer+=cn('pot');}},
+    {label:`💰 盗賊の手袋（${buyN('盗賊の手袋')+1}回目）`,desc:`💰1枚の価値 ${S.goldPer}→${S.goldPer+gloveUp()}（お店の値段が上がるほど大きく上がる）`,g:'💰',apply:()=>{S.goldPer+=gloveUp();}}];
   return p;}
 function sysLevelOptions(){const own=sysKeys(),o=[];
   for(const k of own)if(sv(k)<SYS_LV){const nx=sv(k)+1,last=nx===SYS_LV&&own.length===SYS_MAX&&own.every(x=>x===k||sv(x)>=SYS_LV);
@@ -1790,7 +1798,7 @@ function commitChain(){
     /* 蘇りは画面中央に大きく出し、残り回数も見せる */
     showBanner('🧟 力尽きた……','よみがえった！',S.revive?`あと${S.revive}回 蘇れる`:'もう蘇れない','#9be37a');sfx('revive');vib([80,60,160]);flash('bHp');}
   /* 戦士の食いしばり(2026-12-13)：説明には書かない隠れた力。倒れるはずの一撃をHP1で耐える。10階ごとに1回(章ごとだと+1階で効かず、10階ごとで+14階) */
-  if(S.hp<=0&&S.cls==='warrior'&&GUTS&&S.gutsCh!==Math.ceil(floorOf()/10)){S.gutsCh=Math.ceil(floorOf()/10);S.hp=1;if(S.run)S.run.guts=(S.run.guts||0)+1;log(msgs.concat('💪 踏みとどまった').join(' ／ '));gutsFx();}
+  /* 2026-12-21：全職業に（ユーザー「戦士だけがそうなのは不公平」） */if(S.hp<=0&&GUTS&&S.gutsCh!==Math.ceil(floorOf()/10)){S.gutsCh=Math.ceil(floorOf()/10);S.hp=1;if(S.run)S.run.guts=(S.run.guts||0)+1;log(msgs.concat('💪 踏みとどまった').join(' ／ '));gutsFx();}
   if(S.hp<=0){S.hp=0;updateAll();dying=true;setTimeout(()=>{dying=false;if(inGame)gameOver();},Math.max(popLeft()+150,HURT_AT-performance.now()+450));return;}
   ensureMove();saveGame();updateAll();showNextPending();tutAfterCommit();
   };
@@ -2285,7 +2293,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip${S.cls==='warrior'&&GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip${GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
@@ -3450,8 +3458,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.34.6';
+const VERSION='0.35.0';
 const CHANGELOG=[
+  {v:'0.35.0',d:'2026-12-21',items:['💪 倒れるはずの一撃を、10階ごとに1回だけHP1で踏みとどまれるのが、戦士だけでなく全職業になりました','🛡️ 盾を鍛えるたび、🛡️1枚で戻る防御が必ず1以上増えるようになりました（前は最初の1〜2回は増えないことがありました）','💰 盗賊の手袋は、お店の値段が上がるほど大きく上がるようになりました（今の値段の1.5%、最低+2）','🏪 お店の品に「何回目か」と「今→買った後」の数字を出すようにしました']},
   {v:'0.34.6',d:'2026-12-21',items:['🪙 強奪Lv2：剣で倒すたび、最大HPの3%回復するようになりました（奪った分で手当て）']},
   {v:'0.34.5',d:'2026-12-20',items:['🎯 狙撃Lv3の縦横に突き抜ける演出とダメージの数字が、弾が当たってから出るようになりました']},
   {v:'0.34.4',d:'2026-12-20',items:['✨ 覚醒したとき、覚醒技の枠が出てくる前に一瞬見えてしまうのを直しました']},
