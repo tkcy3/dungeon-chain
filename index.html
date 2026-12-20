@@ -1182,13 +1182,13 @@ const AWK={'fire+wall':{n:'炎の城塞',d:'はね返した敵が燃え上がる
   'parry+wall':{n:'重戦士',d:'🛡で鉄壁を出すと受け流しの構えも取る。鉄壁のあいだ、そらした攻撃もはね返しに上乗せする'},'drain+wall':{n:'鉄血の砦',d:'はね返しで倒した敵からも血を吸う'},'drain+parry':{n:'血の輪舞',d:'受け流した攻撃の1/4を吸って回復'},
   'pick+rain':{n:'大盗賊',d:'雨で倒した敵からも奪う（💰は落ちてこない）'},'pick+vital':{n:'義賊',d:'狙撃と貫通で倒した敵から、3倍奪う'},'dodge+pick':{n:'怪盗',d:'身のこなしが働いたターン、攻撃してきた敵からも奪う'},
   'rain+vital':{n:'黄金の弾',d:'狙撃で倒すと、半分の強さのコインの雨（小雨）が降る'},'dodge+rain':{n:'黄金の霧',d:'雨が降った次のターンも霧が残り、敵の攻撃が半分（新しく出てきた敵も）'},'dodge+vital':{n:'影の刃',d:'身のこなしが働いたとき、攻撃してきたいちばん強い敵を狙撃で撃ち返す'},
-  'aegis+holy':{n:'光の衣',d:'光で倒した1体ごとに、加護が最大HPの6%増える（上限をこえてよい）'},'bless+holy':{n:'聖剣',d:'祝福の⚔️で倒すと、そこから光が出る（祝福の半分）'},'holy+seal':{n:'断罪',d:'光は封印した敵から撃ち、封印した敵には2倍。光で倒すと、封印がとなりの敵へ移る'},
+  'aegis+holy':{n:'光の衣',d:'加護があるあいだ、光が1.3倍になる。光で倒した1体ごとに、加護が最大HPの6%増える（上限をこえてよい）'},'bless+holy':{n:'聖剣',d:'祝福の⚔️で倒すと、そこから光が出る（祝福の半分）'},'holy+seal':{n:'断罪',d:'光は封印した敵から撃ち、封印した敵には2倍。光で倒すと、封印がとなりの敵へ移る'},
   'aegis+bless':{n:'聖騎士',d:'加護が攻撃を受け止めると、受け止めた分の2倍が祝福になる（次の⚔️に上乗せ）'},'aegis+seal':{n:'聖域',d:'加護が攻撃を受け止めると、攻撃してきた中でいちばん強い敵が封印される。封印した敵が受けるダメージはさらに1.5倍'},'bless+seal':{n:'戒めの剣',d:'祝福の⚔️でつないで生き残った敵が封印される'}};
 /* 系統の説明文：強奪は今の店までの額から、奪える💰を計算して入れる（2026-12-18） */
 function sysLv(k,i){const t=SYS[k].lv[i];if(k!=='pick'||!S||!S.goldNeed)return t.replace(/（今なら[^）]*）/,'');const m=km('pick');return t.replace('{a}',gNeedP(SYS_P.pickK[0]*m)).replace('{b}',gNeedP(SYS_P.pickK[1]*m)).replace('{c}',gNeedP(SYS_P.pickBig*m));}
 const SYS_P={fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3,
-  holyN:3,holyK:[.5,1],undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,swordK:.5,knightK:2,chainK:.15};
+  holyN:3,holyK:[.5,1],undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,robeL:1.3,swordK:.5,knightK:2,chainK:.15};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
 /* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
    盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
@@ -1220,7 +1220,8 @@ function sealOn(t){t.seal=Math.max(t.seal||0,SYS_P.sealT);t.sealD=Math.max(t.sea
 const aegCap=()=>Math.round(S.maxHp*SYS_P.aegCap[sv('aegis')>=4?2:sv('aegis')>=2?1:0]);
 const blsOn=()=>sysOn()&&!!S.bls&&S.bls.length>0;
 /* 光：いちばん弱った敵（HP+装甲が最少）を撃つ。flow なら倒したあと残りの光が次に弱い敵へ。断罪では封印した敵から */
-function holyLight(L0,remove,msgs,flow,lab){let L=Math.round(L0);if(L<=0)return 0;const now=performance.now(),ps=[],sv0=awk('holy','seal');let k=0,xp=0,g=0,moved=0;
+/* 光の衣（覚醒）：加護があるあいだ光×1.3（2026-12-20：加護が増えるだけでは覚醒の実感がなくB112「これは弱い」。ボットB92から中央B114→×1.3でB130、×1.5はB157で強すぎ） */
+function holyLight(L0,remove,msgs,flow,lab){let L=Math.round(L0*(awk('aegis','holy')&&S.tmpHp>0?SYS_P.robeL:1));if(L<=0)return 0;const now=performance.now(),ps=[],sv0=awk('holy','seal');let k=0,xp=0,g=0,moved=0;
   while(L>0&&g++<40){let b=null,bp=null,bv=1e9;
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(!isEnemy(t)||t.hp<=0||remove.has(r*N+c))continue;const v=t.hp+(t.armor||0)-(sv0&&sealed(t)?1e6:0);if(v<bv){bv=v;b=t;bp=[r,c];}}
     if(!b)break;const need=b.hp+(b.armor||0),wasS=sealed(b),d=dmgTo(b,Math.round(L*(sv('holy')>=4&&UND(b)?SYS_P.undK:1)*(sv0&&wasS?2:1)));
@@ -3077,8 +3078,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.32.6';
+const VERSION='0.32.7';
 const CHANGELOG=[
+  {v:'0.32.7',d:'2026-12-20',items:['✨ 覚醒「光の衣」を強くしました。加護があるあいだ、光が1.3倍になります']},
   {v:'0.32.6',d:'2026-12-20',items:['⛓️ 覚醒「聖域」を強くしました。封印した敵が受けるダメージが、さらに1.5倍になります（ボスにも届きやすく）']},
   {v:'0.32.5',d:'2026-12-20',items:['👆 敵を長押しすると、燃えている・封印中・護（呪術師に守られている）などの状態と、次のターンの攻撃が見られるようにしました']},
   {v:'0.32.4',d:'2026-12-20',items:['📜 下に出る記録をタップすると、直近40回分をさかのぼって見られるようにしました','📜 長い記録は文字を小さくして、右端で切れにくくしました']},
