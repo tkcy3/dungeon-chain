@@ -1200,14 +1200,14 @@ const SYS={
   vital:{ic:'🎯',n:'狙撃',lv:['攻撃を5つ以上つなぐと、つないだ中でHPがいちばん多い敵を狙撃する（チェーンの攻撃×2）','狙撃が×3に','狙撃の弾が突き抜け、同じ横一列と縦一列の敵すべてに、チェーンの攻撃×0.5','狙撃で倒すと、次の店までの必要額の10%ぶん💰を奪う']},
   dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−30%','−50%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']},
   /* 僧侶（2026-12-19）。ボットで合わせた数字：加護の光は受け止めた分の半分（案の1倍だと加護の入る組がB121〜141）、封印は🧪3つから・3ターン（案の4つ・2ターンだと祝福＋封印B85・聖光＋封印B95）、聖域はいちばん強い敵1体（全員だと加護＋封印B119）。🧪だけで戦う。どれも「回復量」（HP満タンでも同じ）で効くので、苦手の⚔️に引っぱられない。敵の減らし方は「弱った敵から順にとどめ」 */
-  holy:{ic:'✨',n:'聖光',lv:['🧪を3つ以上つなぐと、回復量の半分が光になり、HPがいちばん少ない敵を撃つ','光で倒したら、残りの光が次に弱い敵へ（使い切るまで）','回復量の全部が光に','💀🧟👻アンデッドには光が2倍']},
+  holy:{ic:'✨',n:'聖光',lv:['🧪を3つ以上つなぐと、回復量の4分の3が光になり、HPがいちばん少ない敵を撃つ','光で倒したら、残りの光が次に弱い敵へ（使い切るまで）','回復量の1.25倍が光に','💀🧟👻アンデッドには光が2倍']},
   aegis:{ic:'🕊️',n:'加護',lv:['あふれた回復が加護になる（最大HPの10%まで）。加護が受け止めた攻撃の1.5倍が光になり、弱った敵から撃つ','加護が最大HPの20%まで','光が受け止めた攻撃の2.5倍に','加護が最大HPの30%まで']},
   bless:{ic:'🙌',n:'祝福',lv:['🧪を4つ以上つなぐと、次の⚔️でつないだ敵すべてに、回復量ぶんの攻撃を上乗せ','上乗せが1.5倍に','祝福を2回分ためられる','祝福の⚔️は、つないだ数+3として数える']},
   /* 魔術師（2026-12-20）。何をつないでも、つないだ数で魔法が出る。威力は「同じ数の剣でつないだ攻撃」がもと（系統の威力×1.5が得意） */
-  bolt:{ic:'⚡',n:'雷鎖',lv:['何でも4つ以上つなぐと、線の最後のマスから雷が近い敵1体へ跳ねる（同じ数の剣の攻撃の5%）','2体へ跳ねる','威力が8%に','雷で倒すたびに、もう1体へ跳ねる']},
-  meteor:{ic:'☄️',n:'流星',lv:['つないだパネルの数が🔮魔力にたまり、36で流星が落ちる。敵がいちばん固まった3×3に、剣6本の攻撃の50%','魔力28で落ちる','3×3のまわりにも半分','流星が2つ落ちる']},
+  bolt:{ic:'⚡',n:'雷鎖',lv:['何でも4つ以上つなぐと、線の最後のマスから雷が近い敵1体へ跳ねる（同じ数の剣の攻撃の4%）','2体へ跳ねる','威力が6%に','雷で倒すたびに、もう1体へ跳ねる']},
+  meteor:{ic:'☄️',n:'流星',lv:['つないだパネルの数が🔮魔力にたまり、36で流星が落ちる。敵がいちばん固まった3×3に、剣6本の攻撃の40%','魔力28で落ちる','3×3のまわりにも半分','流星が2つ落ちる']},
   grav:{ic:'🌑',n:'重力',lv:['何でも6つ以上つなぐと、敵全員の今のHPを12%削る。HPが最大の20%以下になった敵はつぶれる（ボスは除く）','20%削る','削られた敵は、次の攻撃が25%下がる','5つ以上で発動']},
-  tstop:{ic:'⏳',n:'時止め',lv:['何でも9つ以上つなぐと、次の敵のターンが来ない（6ターンに1回）。止まっている敵が受けるダメージは1.5倍で、時が動き出すとき、そのダメージの半分がもう一度入る','8つ以上で発動','もう一度入るダメージが同じだけに','4ターンに1回']},
+  tstop:{ic:'⏳',n:'時止め',lv:['何でも9つ以上つなぐと、次の敵のターンが来ない（8ターンに1回）。止まっている敵が受けるダメージは1.2倍で、時が動き出すとき、そのダメージの35%がもう一度入る','8つ以上で発動','もう一度入るダメージが70%に','6ターンに1回']},
   seal:{ic:'⛓️',n:'封印',lv:['🧪を3つ以上つなぐと、線のとなりの敵を3ターン封印。毎ターン鎖で回復量の15%のダメージ。特技が止まり、受けるダメージ1.25倍','封印した💀🧟👻アンデッドは攻撃してこない','受けるダメージ1.5倍','封印した敵の装甲が0に。盤面のアンデッドはすべて封印']}};
 const AWK={'bolt+meteor':{n:'星雷',d:'雷が1回跳ねるたびに🔮魔力+1'},'bolt+grav':{n:'雷霆',d:'重力のあとのターン、雷は削られた敵すべてに跳ねる'},'bolt+tstop':{n:'刻の雷',d:'時が止まった瞬間、盤面の敵全員に雷が落ちる'},
   'grav+meteor':{n:'黒い星',d:'流星の跡に重力の渦が残り、次の敵のターンのはじめに、その3×3の敵は今のHPの15%を失う'},'meteor+tstop':{n:'星の時計',d:'時が止まるたびに流星が1つ落ちる（魔力は減らない）'},'grav+tstop':{n:'時空の歪み',d:'時が止まると、敵全員の今のHPを20%削る'},
@@ -1219,14 +1219,16 @@ const AWK={'bolt+meteor':{n:'星雷',d:'雷が1回跳ねるたびに🔮魔力+1
   'aegis+bless':{n:'聖騎士',d:'加護が攻撃を受け止めると、受け止めた分の2倍が祝福になる（次の⚔️に上乗せ）'},'aegis+seal':{n:'聖域',d:'加護が攻撃を受け止めると、攻撃してきた中でいちばん強い敵が封印される。封印した敵が受けるダメージはさらに1.5倍'},'bless+seal':{n:'戒めの剣',d:'祝福の⚔️でつないで生き残った敵が封印される'}};
 /* 系統の説明文：強奪は今の店までの額から、奪える💰を計算して入れる（2026-12-18） */
 function sysLv(k,i){const t=SYS[k].lv[i];if(k!=='pick'||!S||!S.goldNeed)return t.replace(/（今なら[^）]*）/,'');const m=km('pick');return t.replace('{a}',gNeedP(SYS_P.pickK[0]*m)).replace('{b}',gNeedP(SYS_P.pickK[1]*m)).replace('{c}',gNeedP(SYS_P.pickBig*m));}
-const SYS_P={pickHeal:.03,magK:1.5,crushK:.2,boltN:4,boltK:[.0333,.0533],boltJ:[1,2],meteorTh:[36,28],meteorK:.333,meteorSw:6,meteorSp:.5,gravN:[6,5],gravK:[.12,.2],gravAtk:.75,tsN:[9,8],tsCd:[6,4],tsEcho:[.5,1],tsVul:1.5,bhK:.15,warpK:.2,   /* 魔術師（2026-12-20 ボットで合わせた）：案の数字（雷×0.4/0.6・3/5体、流星×2・魔力24/18、重力15/25%）だとB92から中央B300（上限）で強すぎ。何をつないでも毎ターン出るので、ほかの職業の系統より1回を小さく。この数字で6組 B100〜141 */
+const SYS_P={pickHeal:.03,magK:1.1,crushK:.2,boltN:4,boltK:[.0364,.0545],boltJ:[1,2],meteorTh:[36,28],meteorK:.364,meteorSw:6,meteorSp:.5,gravN:[6,5],gravK:[.12,.2],gravAtk:.75,tsN:[9,8],tsCd:[8,6],tsEcho:[.35,.7],tsVul:1.2,bhK:.15,warpK:.2,   /* 魔術師（2026-12-20 ボットで合わせた）：案の数字（雷×0.4/0.6・3/5体、流星×2・魔力24/18、重力15/25%）だとB92から中央B300（上限）で強すぎ。何をつないでも毎ターン出るので、ほかの職業の系統より1回を小さく。この数字で6組 B100〜141 */
   fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3,
-  holyN:3,holyK:[.5,1],undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,robeL:1.3,swordK:.5,knightK:2,chainK:.15};
+  holyN:3,holyK:[.75,1.25],undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,robeL:1.3,swordK:.5,knightK:2,chainK:.15};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
 /* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
    盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
-const CLS_NUM={warrior:{lvHp:10,wpn:2,shield:1,pot:2,glove:2},thief:{lvHp:8,wpn:2,shield:.75,pot:2,glove:2},cleric:{lvHp:8,wpn:1,shield:1,pot:3,glove:2},mage:{lvHp:6,wpn:2,shield:.75,pot:2,glove:2}};   /* 僧侶（2026-12-19）：🧪が得意（1個3・秘伝書+3）、⚔️が苦手（武器+1） */
+/* 2026-12-21：体（HP・Lvアップ・防御の上限・盾）は全職業そろえる。はじめはみんな素人で同じ人間（ユーザー）。差は「得意」1つだけ、苦手はなし
+   戦士＝⚔️武器+3／盗賊＝💰1枚3／僧侶＝🧪1個4・秘伝書+4／魔術師＝何をつないでも魔法（SYS_P.magK 1.1）。ボット2・24回ずつで合わせた */
+const CLS_NUM={warrior:{lvHp:8,wpn:3,shield:1,pot:2,glove:2},thief:{lvHp:8,wpn:2,shield:1,pot:2,glove:2},cleric:{lvHp:8,wpn:2,shield:1,pot:4,glove:2},mage:{lvHp:8,wpn:2,shield:1,pot:2,glove:2}};   /* 僧侶（2026-12-19）：🧪が得意（1個3・秘伝書+3）、⚔️が苦手（武器+1） */
 const cn=k=>(CLS_NUM[(S&&S.cls)||'warrior']||CLS_NUM.warrior)[k];
 const gNeedP=p=>Math.max(1,Math.round(S.goldNeed*p));
 /* ---- 盗賊の系統（2026-12-16） ---- */
@@ -1558,9 +1560,9 @@ const AWKDEF={
       for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const R2=r+dr,C2=c+dc;if(R2<0||C2<0||R2>=N||C2>=N)continue;const e=S.board[R2][C2];if(isEnemy(e)&&e.hp>0&&!rm.has(R2*N+C2))X.hit(e,R2,C2,d,'#ffcf7a');}});
     msgs.push(`✨ 星雷：流星群と雷${kTxt(X.fin())}`);}},
   'bolt+grav':{d:'盤面すべての敵に雷が落ち、今のHPの25%を削る（弱った敵はつぶれる）',need:20,fire(rm,msgs){const X=awCtx(rm),l=X.live(),p=[];for(const [t,r,c] of l){X.pct(t,r,c,.25*awK(),'#9fe8ff');X.crush(t,r,c);p.push(cxy(r,c));}AWFX.thunder(l.map(([,r,c])=>[r,c]));msgs.push(`⚡ 雷霆：${l.length}体のHPを25%削った${kTxt(X.fin())}`);}},
-  'bolt+tstop':{d:'時を止め、止まっているあいだに雷が3回落ちる（敵全員に、同じ数の剣の攻撃×1.5の25%ずつ）。次の敵のターンは来ない',need:12,fire(rm,msgs){const X=awCtx(rm),d=Math.round(mageD(6)*.25*awK());if(!S.tstop)S.tstop=1;fxw({h:275,t:.7,l:.85},()=>SYSFX.tstop());for(let w=0;w<3;w++){const l=X.live();for(const [t,r,c] of l)X.hit(t,r,c,d,'#9fe8ff');const p=l.map(([,r,c])=>cxy(r,c));fxLater(300+w*260,()=>{if(p.length)fxw(AWC.viol,()=>SYSFX.bolt([[cv.width/2,-10]].concat(p),true));});}msgs.push(`⏳⚡ 刻の雷：雷が3回${kTxt(X.fin())}`);}},
+  'bolt+tstop':{d:'時を止め、止まっているあいだに雷が3回落ちる（敵全員に、剣6本の攻撃の約3割ずつ）。次の敵のターンは来ない',need:12,fire(rm,msgs){const X=awCtx(rm),d=Math.round(mageD(6)*.25*awK());if(!S.tstop)S.tstop=1;fxw({h:275,t:.7,l:.85},()=>SYSFX.tstop());for(let w=0;w<3;w++){const l=X.live();for(const [t,r,c] of l)X.hit(t,r,c,d,'#9fe8ff');const p=l.map(([,r,c])=>cxy(r,c));fxLater(300+w*260,()=>{if(p.length)fxw(AWC.viol,()=>SYSFX.bolt([[cv.width/2,-10]].concat(p),true));});}msgs.push(`⏳⚡ 刻の雷：雷が3回${kTxt(X.fin())}`);}},
   'grav+meteor':{d:'盤面の中央に黒い渦。敵全員の今のHPの30%を奪い、弱った敵はつぶれる',need:13,fire(rm,msgs){const X=awCtx(rm),l=X.live(),ps=[];for(const [t,r,c] of l){X.pct(t,r,c,.3*awK());X.crush(t,r,c);ps.push([r,c]);}AWFX.hole(ps);msgs.push(`🌑 黒い星：${ps.length}体のHPを30%奪った${kTxt(X.fin())}`);}},
-  'meteor+tstop':{d:'時を止め、流星が3つ落ちる（敵が固まった3×3に、剣6本の攻撃の75%）。次の敵のターンは来ない',need:10,fire(rm,msgs){const X=awCtx(rm),d=Math.round(mageD(6)*.5*awK());if(!S.tstop)S.tstop=1;fxw({h:46,t:.8,l:.85},()=>SYSFX.tstop());
+  'meteor+tstop':{d:'時を止め、流星が3つ落ちる（敵が固まった3×3に、剣6本の攻撃の55%）。次の敵のターンは来ない',need:10,fire(rm,msgs){const X=awCtx(rm),d=Math.round(mageD(6)*.5*awK());if(!S.tstop)S.tstop=1;fxw({h:46,t:.8,l:.85},()=>SYSFX.tstop());
     const TG=[];for(let m=0;m<3;m++){let best=null,bs=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){let sc=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const R2=r+dr,C2=c+dc;if(R2<0||C2<0||R2>=N||C2>=N)continue;const t=S.board[R2][C2];if(isEnemy(t)&&t.hp>0&&!rm.has(R2*N+C2))sc++;}if(sc>bs){bs=sc;best=[r,c];}}if(!best)break;
       const [r0,c0]=best;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const R2=r0+dr,C2=c0+dc;if(R2<0||C2<0||R2>=N||C2>=N)continue;const t=S.board[R2][C2];if(isEnemy(t)&&t.hp>0&&!rm.has(R2*N+C2))X.hit(t,R2,C2,d,'#ffb36a');}TG.push([r0,c0]);}AWFX.starclock(TG);
     msgs.push(`⏳☄️ 星の時計：流星が3つ${kTxt(X.fin())}`);}},
@@ -3458,8 +3460,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.35.0';
+const VERSION='0.36.0';
 const CHANGELOG=[
+  {v:'0.36.0',d:'2026-12-21',items:['🧍 体（HP50・レベルアップで+8・防御の上限4・盾）は全職業同じになりました。職業の違いは得意なことだけです（戦士：武器を鍛えると+3／盗賊：💰1枚3／僧侶：🧪1個4・秘伝書+4／魔術師：何をつないでも魔法）','🔮 魔術師：魔法の威力を下げました（雷鎖4%・6%、流星40%）。時止めは8ターンに1回（Lv4で6ターン）、止まった敵は1.2倍、動き出すとき35%（Lv3で70%）','📿 聖光：回復量の4分の3が光に（Lv3で1.25倍）']},
   {v:'0.35.0',d:'2026-12-21',items:['💪 倒れるはずの一撃を、10階ごとに1回だけHP1で踏みとどまれるのが、戦士だけでなく全職業になりました','🛡️ 盾を鍛えるたび、🛡️1枚で戻る防御が必ず1以上増えるようになりました（前は最初の1〜2回は増えないことがありました）','💰 盗賊の手袋は、お店の値段が上がるほど大きく上がるようになりました（今の値段の1.5%、最低+2）','🏪 お店の品に「何回目か」と「今→買った後」の数字を出すようにしました']},
   {v:'0.34.6',d:'2026-12-21',items:['🪙 強奪Lv2：剣で倒すたび、最大HPの3%回復するようになりました（奪った分で手当て）']},
   {v:'0.34.5',d:'2026-12-20',items:['🎯 狙撃Lv3の縦横に突き抜ける演出とダメージの数字が、弾が当たってから出るようになりました']},
@@ -3820,10 +3823,10 @@ function showRecords(back){
 }
 /* classes */
 const CLASSES={
-  warrior:{ic:'💪',n:'戦士',d:'剣の扱いに長けた、頑丈な探索者。',fx:'頑丈な体と剣ひとつで迷宮に挑む。戦いの中で技の系統を身につけ、育てていく。❤️60・🛡️最大5',stage:'s0'},
-  thief:{ic:'🗝️',n:'盗賊',d:'金目のものに目がない、身軽な流れ者。',fx:'身軽で、金目のものに目がない。お金の扱いが得意で、盾は苦手。戦いの中で技の系統を身につけ、育てていく。❤️45・💰1枚3',stage:'s1'},
-  mage:{ic:'🔮',n:'魔術師',d:'古い術を受け継ぐ、線の細い学者。',fx:'何をつないでも、つないだ数で魔法が出る。雷・流星・重力・時止めを操る術師。魔法の威力が得意で、盾は苦手。❤️40・🛡️最大3',stage:'s3'},
-  cleric:{ic:'📿',n:'僧侶',d:'祈りで傷を癒やしてきた、穏やかな巡礼者。',fx:'🧪の扱いが得意で、剣は苦手。戦いの中で技の系統を身につけ、育てていく。❤️50・🧪1個3',stage:'s2'},
+  warrior:{ic:'💪',n:'戦士',d:'剣の扱いに長けた、頑丈な探索者。',fx:'剣ひとつで迷宮に挑む。剣の扱いが得意で、武器を鍛えるとよく伸びる。戦いの中で技の系統を身につけ、育てていく。⚔️鍛えると+3',stage:'s0'},
+  thief:{ic:'🗝️',n:'盗賊',d:'金目のものに目がない、身軽な流れ者。',fx:'身軽で、金目のものに目がない。お金の扱いが得意。戦いの中で技の系統を身につけ、育てていく。💰1枚3',stage:'s1'},
+  mage:{ic:'🔮',n:'魔術師',d:'古い術を受け継ぐ、線の細い学者。',fx:'何をつないでも、つないだ数で魔法が出る。雷・流星・重力・時止めを操る術師。',stage:'s3'},
+  cleric:{ic:'📿',n:'僧侶',d:'祈りで傷を癒やしてきた、穏やかな巡礼者。',fx:'🧪の扱いが得意で、薬の調合もよく伸びる。戦いの中で技の系統を身につけ、育てていく。🧪1個4',stage:'s2'},
   heavy:{ic:'🏰',n:'重戦士',d:'城壁のような鎧をまとった、動かぬ守り手。',fx:'🛡️をつなげば、そのまわりの敵を盾で殴りつける。🛡️1枚で防御2、最大8の鉄壁。剣は苦手。❤️50',stage:'s0'},
   vampire:{ic:'🧛',n:'ヴァンパイア',hidden:1,d:'血の渇きに導かれ、地の底へ還る夜の貴族。',fx:'敵を倒すたび血を吸って回復。🧪は飲めないが、4つ以上つなげば闇にまぎれ、次の敵の攻撃を半分かわす。HP満タンで吸った血は、最大❤️をふやす。❤️46',
     kill:['vampire',1],floor:50,cond:()=>false},
@@ -4033,11 +4036,11 @@ function vampDrain(k,msgs,ps){if(S.cls!=='vampire'||k<=0)return '';const mul=1+(
   if(h<=0&&!grow)return '';CLSFX.vampire(ps||[]);const t=`🩸吸血${mul>1?`×${mul}`:''} HP+${h}`+(grow?`・最大HP+${grow}`:'');if(msgs)msgs.push(t);return t;}
 function applyClass(s,k){
   s.cls=k;
-  if(k==='warrior'){s.maxHp=60;s.hp=60;s.maxArmor=5;}
-  if(k==='thief'){s.maxHp=45;s.hp=45;s.maxArmor=4;s.goldPer=3;}   // 2026-12-16：素の性能の表（HP45・防御の上限4・💰1枚3）
-  if(k==='mage'&&SYS_ON.has('mage')){s.maxHp=40;s.hp=40;s.maxArmor=3;s.skills=[];}   // 2026-12-20：系統で作り直し（HP40・防御の上限3・盾は×0.75）
+  if(k==='warrior'){s.maxHp=50;s.hp=50;s.maxArmor=4;}
+  if(k==='thief'){s.maxHp=50;s.hp=50;s.maxArmor=4;s.goldPer=3;}   // 2026-12-16：素の性能の表（HP45・防御の上限4・💰1枚3）
+  if(k==='mage'&&SYS_ON.has('mage')){s.maxHp=50;s.hp=50;s.maxArmor=4;s.skills=[];}   // 2026-12-20：系統で作り直し（HP40・防御の上限3・盾は×0.75）
   else if(k==='mage'){s.mag=6;s.baseUp=3;s.wpnUp=1;s.maxHp=40;s.hp=40;s.cdMul=.75;s.skills=[{id:'fire',cd:Math.max(4,Math.round(SKILLS.fire.cd*.75)),cur:0}];}
-  if(k==='cleric'){s.healPer=3;s.maxHp=50;s.hp=50;s.maxArmor=4;}   // 2026-12-19：素の性能の表（HP50・防御の上限4・🧪1個3）
+  if(k==='cleric'){s.healPer=4;s.maxHp=50;s.hp=50;s.maxArmor=4;}   // 2026-12-19：素の性能の表（HP50・防御の上限4・🧪1個3）
   if(k==='heavy'){s.maxArmor=8;s.armorPer=2;s.baseUp=3;s.wpnUp=1;s.maxHp=50;s.hp=50;}
   if(k==='vampire'){s.healPer=0;s.maxHp=46;s.hp=46;}
   if(k==='zombie'){s.healPer=1;s.maxHp=76;s.hp=76;s.maxArmor=0;s.armor=0;s.weaponDmg=1;s.wpnUp=1;s.baseUp=3;}
