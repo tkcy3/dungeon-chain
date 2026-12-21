@@ -1533,6 +1533,7 @@ const AWFX={
         ctx.globalAlpha=a;ctx.strokeStyle='#e0f4ff';ctx.lineWidth=cs*.13*(1-e*.7);ctx.beginPath();ctx.arc(x,y,cs*(.4+1.7*e),0,7);ctx.stroke();fxGlow(x,y,cs*(1+.6*e),'#9fd8ff',a*.9);},dl+fl);
       setTimeout(()=>{if(!inGame)return;fxSparks(x,y,12,'#cfeeff',2.6,1.1);FLASH=performance.now();shake();},dl+fl);});}
 };
+noHoldWrap(AWFX,['veil','dome','fog','warp']);
 const AWKDEF={
   /* 💪 戦士 */
   'fire+wall':{d:'盤面の下から炎の壁が立ちのぼり、敵全員に剣6本の攻撃×0.8。全員が燃える',need:10,fire(rm,msgs){const X=awCtx(rm),d=Math.round(awSw()*.8),ps=[];for(const [t,r,c] of X.live()){X.hit(t,r,c,d,'#ff9a4a');ps.push([r,c]);if(t.hp>0)t.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}AWFX.castle(ps);msgs.push(`🔥 炎の城塞：${ps.length}体に${d}${kTxt(X.fin())}`);}},
@@ -1712,7 +1713,7 @@ const lastEnemyOf=cells=>{let b=null,bv=-1;for(const p of cells){const t=tileAt(
 const HUNT=3;
 function bonusTxtOf(n){const m=chainMult(n),b=chainBonus(n);return (m>1?`効果×${fmtM(m)}`:'')+(b?`・経験値+${b}`:'');}
 function addGold(a){S.gold+=a;while(S.gold>=S.goldNeed){S.gold-=S.goldNeed;(S.prices||(S.prices=[])).push(S.goldNeed);S.goldNeed=SHOP_STEP?S.goldNeed+Math.round(SHOP_STEP*(S.cls==='thief'?THIEF_K:1)):Math.round(S.goldNeed*1.12+24*(S.cls==='thief'?THIEF_K:1));S.pending.push('shop');}}
-function commitChain(){
+function commitChain(){FALL_CAP=performance.now()+FALL_MAX;FALL_HOLD=0;
   const hp0=S.hp,full0=S.hp>=S.maxHp;
   const cells=chain.slice();chain=[];
   const first=tileAt(cells[0]);const g=groupOf(first.t);const types=cells.map(p=>tileAt(p).t);
@@ -2445,7 +2446,7 @@ function frame(t){
   const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;FDT=dt;
   if(S&&inGame){
     let fall=false;
-    for(let r=0;r<N;r++)for(let c=0;c<N;c++){const tl=S.board[r][c];if(tl.ry===undefined)tl.ry=r;if(tl.ry<r){tl.ry=Math.min(r,tl.ry+dt*7.5);fall=true;}else if(tl.ry>r)tl.ry=r;if(tl.hit&&t-tl.hit<300)fall=true;}
+    const hold=t<FALL_HOLD;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const tl=S.board[r][c];if(tl.ry===undefined)tl.ry=r;if(tl.ry<r){if(!hold)tl.ry=Math.min(r,tl.ry+dt*7.5);fall=true;}else if(tl.ry>r)tl.ry=r;if(tl.hit&&t-tl.hit<300)fall=true;}
     /* 何も動いていないときはコマ数を落とす（背景のゆらぎだけなので見た目はほぼ変わらず、電池と発熱を抑える）。
        2026-12-16：30コマ/秒のままだと、考えているあいだもずっと盤面を描き直していて電池を食っていた（ユーザー「バッテリー減るのが激しい」）。
        動きが止まったら15コマ/秒、3秒さわらなければ8コマ/秒 */
@@ -3464,8 +3465,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.37.0';
+const VERSION='0.37.1';
 const CHANGELOG=[
+  {v:'0.37.1',d:'2026-12-21',items:['✨ 技のエフェクトが出た手は、エフェクトが当たってからマスが落ちるようになりました。照準や着弾の位置が、敵とずれなくなります']},
   {v:'0.37.0',d:'2026-12-21',items:['🔮 魔術師：魔法の強さ（🪄）は、武器ではなくレベルと系統のレベルで伸びるようになりました。武器を鍛えると剣の攻撃だけが伸びます','💰 盗賊の手袋：上がり幅を今のお店の値段の1%に下げました（最低+2）']},
   {v:'0.36.0',d:'2026-12-21',items:['🧍 体（HP50・レベルアップで+8・防御の上限4・盾）は全職業同じになりました。職業の違いは得意なことだけです（戦士：武器を鍛えると+3／盗賊：💰1枚3／僧侶：🧪1個4・秘伝書+4／魔術師：何をつないでも魔法）','🔮 魔術師：魔法の威力を下げました（雷鎖4%・6%、流星40%）。時止めは8ターンに1回（Lv4で6ターン）、止まった敵は1.2倍、動き出すとき35%（Lv3で70%）','📿 聖光：回復量の4分の3が光に（Lv3で1.25倍）']},
   {v:'0.35.0',d:'2026-12-21',items:['💪 倒れるはずの一撃を、10階ごとに1回だけHP1で踏みとどまれるのが、戦士だけでなく全職業になりました','🛡️ 盾を鍛えるたび、🛡️1枚で戻る防御が必ず1以上増えるようになりました（前は最初の1〜2回は増えないことがありました）','💰 盗賊の手袋は、お店の値段が上がるほど大きく上がるようになりました（今の値段の1.5%、最低+2）','🏪 お店の品に「何回目か」と「今→買った後」の数字を出すようにしました']},
@@ -3866,7 +3868,13 @@ function fxCol(col,o){const k=JSON.stringify(o)+col;let v=FXCACHE.get(k);if(v)re
   const q=l<.5?l*(1+sa):l+sa-l*sa,p2=2*l-q,f=t=>{t=(t%360+360)%360/360;return t<1/6?p2+(q-p2)*6*t:t<.5?q:t<2/3?p2+(q-p2)*(2/3-t)*6:p2;};
   const R=Math.round(f(h+120)*255),G=Math.round(f(h)*255),B=Math.round(f(h-120)*255);v=al===null?`rgb(${R},${G},${B})`:`rgba(${R},${G},${B},${al})`;FXCACHE.set(k,v);return v;}
 const fxId=c=>c;function fxPal(){const o=FXO;return o?c=>fxCol(c,o):fxId;}
-function cfx(d,draw,delay=0){if(window.BOTFAST)return;CFX.push({t0:performance.now()+delay,d,draw});}
+/* 落ちるのを待つ（2026-12-21）：つないだ手でエフェクトが出たら、最後のエフェクトが当たるまで（最大0.45秒）マスが落ちるのを待たせる。
+   前は、当たる前に敵が下へ落ちて、エフェクトだけ元の位置に出ていた（ユーザー「このズレがもったいない」）。当たる＝出てから長さの3割（最大0.22秒）とみなす */
+let FALL_HOLD=0,FALL_CAP=0,NOHOLD=0;const FALL_MAX=450;
+/* 盤面全体にかかる演出（壁・時止め・覆う光など）は、敵の位置と関係ないので待たない */
+function noHoldWrap(o,ks){for(const k of ks){const f=o[k];if(f)o[k]=function(...a){NOHOLD++;try{return f.apply(this,a);}finally{NOHOLD--;}};}}
+function cfx(d,draw,delay=0){if(window.BOTFAST)return;const now=performance.now();CFX.push({t0:now+delay,d,draw});
+  if(now<FALL_CAP&&!NOHOLD)FALL_HOLD=Math.min(FALL_CAP,Math.max(FALL_HOLD,now+delay+Math.min(d*.3,220)));}
 const cxy=(r,c)=>{const cs=cv.width/N;return [c*cs+cs/2,r*cs+cs/2];};
 /* 盤面のマスから、画面上のバー（HP・お金）へ小さな絵を飛ばす */
 function flyTo(cells,id,html,o={}){const el=$(id);if(!el||!cells.length||window.BOTFAST){if(el&&!window.BOTFAST)flash(id);return;}const cr=cv.getBoundingClientRect(),br=el.getBoundingClientRect(),cs=cr.width/N,tx=br.left+br.width/2,ty=br.top+br.height/2;
@@ -4032,6 +4040,7 @@ const SYSFX={
       ctx.globalAlpha=a*.9;ctx.fillStyle=PC('#ff5a6a');for(let j=0;j<3;j++){const ph=(e+j/3)%1;ctx.beginPath();ctx.arc(x+(j-1)*cs*.18,y+cs*.25-ph*cs*.7,cs*.045*(1-ph*.5),0,7);ctx.fill();}},i*40);});
     flyTo(ps,'bHp','<i class="blood"></i>',{n:2,max:4,gap:90,sw:.35,lift:.6,dur:560,sz:12,d0:180});}
 };
+noHoldWrap(SYSFX,['wall','tstop']);
 /* ヴァンパイア：🧪は飲めず「血」としてためる（最大BLOOD_MAX段）。次に倒したとき吸血が（段数+1）倍。
    満タンであふれた血はBLOOD_OVにつき最大HP+1 */
 const potPer=()=>Math.max(S.healPer,S.cls==='cleric'?Math.round(S.maxHp*CK.clericPot):0);
