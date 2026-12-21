@@ -401,6 +401,22 @@ html.clk #app{margin-top:20px;height:calc(100vh - 20px)}
 @supports(height:100dvh){html.clk #app{height:calc(100dvh - 20px)}}
 html.clk .ov,html.clk #story,html.clk #instOv{top:20px}
 html.clk #achToast{top:28px}
+/* 福袋を開ける演出（2026-12-22）：袋がゆれて、ぽんと開いて中身が飛び出す */
+#fukuOv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,6,16,.74);animation:fkIn .2s ease-out both;font-family:inherit;text-align:center;pointer-events:auto}
+#fukuOv.out{animation:fkOut .35s ease-in both}
+#fukuOv .fb{font-size:84px;animation:fkShake .55s ease-in-out 2,fkPop .25s ease-in .95s forwards;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+#fukuOv .card{position:absolute;display:flex;flex-direction:column;align-items:center;opacity:0;animation:fkCard .45s cubic-bezier(.2,1.6,.4,1) 1.1s forwards}
+#fukuOv .fi{font-size:76px;line-height:1.1;filter:drop-shadow(0 0 18px var(--fc))}
+#fukuOv .fm{font-size:30px;font-weight:800;color:var(--fc);text-shadow:0 2px 0 rgba(0,0,0,.6);margin-top:4px}
+#fukuOv .fs{font-size:17px;color:#fff;margin-top:6px;text-shadow:0 1px 0 #000}
+#fukuOv .fk{font-size:16px;color:#ffe9b0;margin-top:14px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,230,160,.35)}
+#fukuOv .fk small{display:block;font-size:13px;color:#e8dcc0;margin-top:2px}
+#fukuOv .sp{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--fc);opacity:0;animation:fkSp .8s ease-out 1.1s forwards}
+@keyframes fkIn{from{opacity:0}to{opacity:1}}@keyframes fkOut{to{opacity:0}}
+@keyframes fkShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg) translateY(-4px)}50%{transform:rotate(12deg)}80%{transform:rotate(-8deg) translateY(-2px)}}
+@keyframes fkPop{to{transform:scale(1.5);opacity:0}}
+@keyframes fkCard{0%{opacity:0;transform:scale(.3) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes fkSp{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
 </style>
 </head>
 <body>
@@ -1653,10 +1669,33 @@ const shUp=()=>Math.max(2,Math.round(arUp(5,AR_PCT[0])*cn('shield')));
    盾の説明は、買ったあとの最大防御で計算する（前は今の最大防御で「1→2」と出しながら、実際は1のままのことがあった） */
 /* 盗賊の手袋（2026-12-21）：+2固定だと、お店の値段（1.12倍ずつ上がる）に置いていかれて、中盤からは元が取れなかった（ユーザー「コインを選ぶ動機が薄すぎない？」）。
    今のお店の値段の1%ぶん上げる（最低+2）。1.5%だと序盤でも中盤でも買うほど得で、お店で迷う余地がなかった（ボット2：中盤に2回で+16〜37階→1%で+3〜11階） */
+/* 2026-12-22：手袋はお店に残す（3択の1枠をふさぐ役）。福袋では手袋のかわりに「その場でお店m回ぶんの💰」：手袋そのものは値段比例でずっと効くので、タダで2〜3回分もらうと雪だるまになる（試算で戦士+47階） */
 const GLOVE_K=.01,gloveUp=()=>Math.max(cn('glove'),Math.round(S.goldNeed*GLOVE_K));
 const buyN=k=>(S&&S.run&&S.run.up&&S.run.up[k])||0;
 /* 盾を鍛えるたび、🛡️1枚で戻る防御は必ず+1以上（2026-12-21） */
 const arPerAfter=u=>Math.max(arPer()+1,Math.round((S.maxArmor+u)*((S.cls==='heavy'?CK.heavyTile:AR_TILE)+((S.arUp||0)+1)*AR_UP)));
+/* 福袋（2026-12-22）：手袋のかわりに、お店6回に1回くらい並ぶ（7回続けて出なければ次は必ず）。出たら迷わず買える、損なしの当たり。
+   中身は剣・盾・秘伝書のどれか（ランダム）が1回分55%・2回分35%・3回分10%。福袋1回につき18%で「おふざけ品」（強さは同じで音と見た目だけ変わる）がつく。
+   手袋は値段の1%にしても「得が先すぎて見えない品」で選ばれなかった（ユーザー「手袋の存在意義がないね」→ 6案＋5案を比べて福袋に） */
+const FUKU_P=1/6,FUKU_PITY=7,FUKU_M=[[1,.55],[2,.35],[3,.10]],FUKU_SKIN_P=.24;
+const SKINS={atk:[{id:'piko',ic:'🔨',n:'ピコピコハンマー',d:'剣でつなぐと「ピコッ」'},{id:'fasa',ic:'🌾',n:'ねこじゃらし',d:'剣でつなぐと「ふぁさっ」'}],
+  shield:[{id:'wan',ic:'🐶',n:'ワンちゃんの盾',d:'盾をつなぐ・攻撃を防ぐと「ワン！」'},{id:'kan',ic:'🍲',n:'鍋のふた',d:'盾をつなぐ・攻撃を防ぐと「カーン」'}],
+  potion:[{id:'purun',ic:'🍮',n:'プリン',d:'🧪をつなぐと「ぷるん」'},{id:'shuwa',ic:'🥤',n:'ラムネ',d:'🧪をつなぐと「シュワッ」'}]};
+const skinOf=c=>{const id=S&&S.skin&&S.skin[c];return id&&SKINS[c].find(x=>x.id===id);};
+function fukuRoll(){if(TUT||!S)return false;S.fbMiss=S.fbMiss||0;if(S.fbMiss>=FUKU_PITY||Math.random()<FUKU_P){S.fbMiss=0;return true;}S.fbMiss++;return false;}
+function fukuOpt(){return {label:'🎁 福袋',desc:'剣・盾・秘伝書・お金のどれかが1〜3回分。損はしない、開けてのお楽しみ',g:'🎁',apply:openFuku};}
+function openFuku(){const i=rnd(4),base=sysShop()[i],cat=['atk','shield','potion','glove'][i],key=['武器を鍛える','盾を鍛える','調合の秘伝書','盗賊の手袋'][i];
+  let x=Math.random(),m=1;for(const [k,pr] of FUKU_M){if((x-=pr)<0){m=k;break;}}
+  const st=()=>i===0?S.weaponDmg:i===1?S.maxArmor:i===2?S.healPer:m,b0=st();for(let k=0;k<m;k++){if(i===3)addGold(S.goldNeed);else base.apply();}const b1=st();   /* 手袋が出たら、その場でお店m回ぶんの💰（ずっと効く💰の価値は上げない：雪だるま防止） */
+  if(S.run){const u=S.run.up||(S.run.up={});if(i<3)u[key]=(u[key]||0)+m;(S.run.fuku||(S.run.fuku=[])).push([floorOf(),cat,m]);}
+  let sk=null;if(SKINS[cat]&&Math.random()<FUKU_SKIN_P){const L=SKINS[cat].filter(z=>!S.skin||S.skin[cat]!==z.id);sk=L[rnd(L.length)];(S.skin||(S.skin={}))[cat]=sk.id;if(S.run)S.run.skin=(S.run.skin||[]).concat(sk.id);}
+  const nm=['⚔️ 剣','🛡️ 盾','🧪 秘伝書','💰 お金'][i],lab=['攻撃','防御の上限','🧪1個の回復','お店'][i];
+  const det=i===3?`お店にあと${m}回寄れる`:`${lab} ${b0}→${b1}`;S._fukuMsg=`🎁 福袋：${nm} ${m}回分（${det}）`+(sk?`・おまけ ${sk.ic}${sk.n}`:'');
+  setTimeout(()=>{if(!inGame)return;fukuReveal(['⚔️','🛡️','🧪','💰'][i],nm.split(' ')[1],m,det,sk);log(S._fukuMsg);},480);}
+function fukuReveal(ic,nm,m,sub,sk){const col=m>=3?'#ffcf5a':m===2?'#ffe08a':'#dfe8ff',o=document.createElement('div');o.id='fukuOv';o.style.setProperty('--fc',col);
+  let sp='';for(let k=0;k<(m>=3?18:m===2?12:8);k++){const a=k/(m>=3?18:m===2?12:8)*Math.PI*2,d=90+Math.random()*70;sp+=`<span class="sp" style="--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px"></span>`;}
+  o.innerHTML=`<div class="fb">🎁</div>${sp}<div class="card"><div class="fi">${sk?sk.ic:ic}</div><div class="fm">${nm} ${m}回分！</div><div class="fs">${sub}</div>${sk?`<div class="fk">おまけ：${sk.ic} ${sk.n}<small>${sk.d}</small></div>`:''}</div>`;
+  document.body.appendChild(o);sfx('fukuShake');setTimeout(()=>sfx('fuku',m),1050);const close=()=>{if(!o.parentNode)return;o.classList.add('out');setTimeout(()=>o.remove(),350);};o.onclick=()=>{if(performance.now()-t0>1200)close();};const t0=performance.now();setTimeout(close,sk?3400:2700);}
 function sysShop(){const u=shUp(),p=[
     {label:`⚔️ 武器を鍛える（${buyN('武器を鍛える')+1}回目）`,desc:`剣1本あたりの攻撃力 ${S.weaponDmg}→${S.weaponDmg+cn('wpn')}`,g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
     {label:`🛡️ 盾を鍛える（${buyN('盾を鍛える')+1}回目）`,desc:`最大防御 ${S.maxArmor}→${S.maxArmor+u}・🛡️1枚で戻る防御 ${arPer()}→${arPerAfter(u)}`,g:'🛡️',apply:()=>{const b=arPer();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;S.armorPer=Math.max(S.armorPer,b+1);}},
@@ -1788,6 +1827,8 @@ function commitChain(){FALL_CAP=performance.now()+FALL_MAX;FALL_HOLD=0;
     if(S.cls==='thief'&&!sysOn()&&g==='coin')CLSFX.thief(cells);
   }
   {const kd=S.kills-killsBefore;if(g==='atk'&&kd)sfx('kill',kd);else{sfx('clear',g);if(kd){sfx('kill',kd);vib([25,30,25]);}}}
+  /* おふざけ品の見た目：ねこじゃらしは毛がふわっと、ラムネは泡が上がる */
+  if(S.skin&&!window.BOTFAST){const fx=(c,n,sp,up)=>cells.slice(0,6).forEach(([r,cc])=>fxSparks(...cxy(r,cc),n,c,sp,up));if(g==='atk'&&S.skin.atk==='fasa')fx('#f2e8c8',4,1.1,1.3);if(g==='potion'&&S.skin.potion==='shuwa')fx('#d4f4ff',4,.9,2.2);}
   if(bonus){gainXp(bonus);flash('bXp');}
   if(mult>1)msgs.unshift('✨'+bonusTxtOf(cells.length));
   celebrate(cells,types,S.kills-killsBefore,bonus?'✨'+bonusTxtOf(cells.length):'');
@@ -1869,7 +1910,7 @@ function levelOptions(){
   return opts;
 }
 function shopOptions(){
-  if(sysOn())return pick(sysShop(),3);
+  if(sysOn()){const o=pick(sysShop(),3);if(fukuRoll())o.push(fukuOpt());return o;}
   const p=[
     {label:'⚔️ 武器を鍛える',desc:`剣1本あたりの攻撃力+${S.wpnUp||2}（現在${S.weaponDmg}）`,apply:()=>{S.weaponDmg+=S.wpnUp||2;}},
     {label:'🛡️ 鎧を新調',desc:`最大防御+${arUp(5,AR_PCT[0])}、防御+${arUp(5,AR_PCT[0])}`,apply:()=>{const u=arUp(5,AR_PCT[0]);S.maxArmor+=u;S.armor+=u;}},
@@ -2300,7 +2341,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip${GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&sysOn()?`<span style="color:#c9a2ff">🪄×${magPow()}</span>`:''}${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip${GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>${(skinOf('atk')||{ic:'⚔️'}).ic} 剣×${S.weaponDmg}</span><span>${(skinOf('potion')||{ic:'🧪'}).ic}×${S.healPer}</span><span>${(skinOf('shield')||{ic:'🛡️'}).ic}×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&sysOn()?`<span style="color:#c9a2ff">🪄×${magPow()}</span>`:''}${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
@@ -2860,6 +2901,14 @@ const SFX={
   beat(){const t=T0();tone(56,t,.1,{type:'sine',gain:.2,slideTo:40,attack:.005});tone(50,t+.18,.12,{type:'sine',gain:.14,slideTo:36,attack:.005});},
   guard(){const t=T0();withVar(()=>{noise(t,.022,.12,6300,{type:'bandpass',q:1.2});[[5100,.09,.055],[7500,.07,.045],[10500,.05,.04]].forEach(([f,g,d])=>noise(t,d,g,f,{type:'bandpass',q:5}));
     for(let i=0;i<6;i++){const dt=.026+i*.015+Math.random()*.006;noise(t+dt,.02,.065*(1-i*.13),6800+Math.random()*6500,{type:'bandpass',q:2});}noise(t+.026,.11,.04,9000,{type:'bandpass',q:1,sweepTo:5700,attack:.004});});},
+  sk_piko(){const t=T0();tone(1500,t,.07,{type:'square',gain:.07,slideTo:2700,filter:5000});tone(2500,t+.06,.06,{type:'square',gain:.05,slideTo:1400,filter:5000});},
+  sk_fasa(){const t=T0();noise(t,.18,.07,2600,{type:'bandpass',q:.7,sweepTo:5200,attack:.03});noise(t+.07,.14,.04,4200,{type:'bandpass',q:.9,sweepTo:7000,attack:.02});tone(2093,t+.1,.25,{type:'sine',gain:.025});},
+  sk_wan(){const t=T0()+.02;tone(560,t,.05,{type:'sawtooth',gain:.14,slideTo:880,filter:1700});tone(860,t+.045,.13,{type:'sawtooth',gain:.16,slideTo:430,filter:1500});noise(t,.06,.05,900,{type:'bandpass',q:1.5});},
+  sk_kan(){const t=T0();[[1180,.09,.5],[2960,.05,.38],[4130,.035,.3],[1760,.04,.45]].forEach(([f,g,d])=>tone(f,t,d,{type:'triangle',gain:g}));noise(t,.03,.06,3000,{type:'bandpass',q:2});},
+  sk_purun(){const t=T0();tone(430,t,.08,{type:'sine',gain:.2,slideTo:250});tone(290,t+.07,.1,{type:'sine',gain:.18,slideTo:520});tone(520,t+.16,.09,{type:'sine',gain:.12,slideTo:380});},
+  sk_shuwa(){const t=T0();noise(t,.45,.06,5200,{attack:.02});for(let i=0;i<7;i++)tone(1400+Math.random()*1400,t+.04+i*.045,.05,{type:'sine',gain:.035,slideTo:2600+Math.random()*800});},
+  fukuShake(){const t=T0();for(let i=0;i<5;i++)noise(t+i*.11,.06,.05,1800+i*200,{type:'bandpass',q:2});},
+  fuku(m=1){const t=T0();[523,659,784].forEach((f,i)=>tone(f,t+i*.07,.18,{type:'triangle',gain:.09}));if(m>=2)[1047,1319].forEach((f,i)=>tone(f,t+.24+i*.08,.25,{type:'sine',gain:.07}));if(m>=3){[1568,2093].forEach((f,i)=>tone(f,t+.42+i*.08,.35,{type:'sine',gain:.06}));noise(t+.42,.5,.03,7000,{attack:.05});}},
   block(){const t=T0()+.22;tone(1400,t,.09,{type:'triangle',gain:.1});tone(1000,t+.04,.12,{type:'triangle',gain:.07});},
   skill(){const t=T0();busyTo(t+.4);tone(220,t,.4,{type:'sine',gain:.16,slideTo:1300});noise(t,.35,.08,2000);},
   /* 覚醒した瞬間：やわらかい和音がふくらみ、高い音が静かにまたたく（神秘的に、2026-12-20） */
@@ -2879,7 +2928,11 @@ const SFX={
   ach(){const t=T0();[79,84,88,91].forEach((m,i)=>tone(mf(m),t+i*.08,.35,{type:'triangle',gain:.08,echo:.4}));},
   over(){const t=T0();[64,60,57,52].forEach((m,i)=>tone(mf(m),t+i*.28,.4,{type:'triangle',gain:.14}));}
 };
-function sfx(name,...a){if(!AU.on.sfx)return;ensureAudio();if(!AU.ctx)return;try{SFX[name](...a);}catch(e){}}
+function sfx(name,...a){if(!AU.on.sfx)return;ensureAudio();if(!AU.ctx)return;
+  /* おふざけ品（福袋のおまけ）：剣・盾・🧪の音を差しかえる。倒したときの音は残して、上に重ねる */
+  const sk=S&&S.skin;if(sk){const g=name==='clear'?a[0]:null,rep=(name==='kill'||g==='atk')?sk.atk:(g==='shield'||name==='guard')?sk.shield:g==='potion'?sk.potion:null;
+    if(rep&&SFX['sk_'+rep]){try{SFX['sk_'+rep]();}catch(e){}if(name!=='kill')return;}}
+  try{SFX[name](...a);}catch(e){}}
 /* 鼓動：冒険中HPが3割を切ると鳴り続ける（1.5割未満で速くなる）。画面を開いているあいだは止める */
 (function heartLoop(){let gap=1200;try{if(typeof inGame!=='undefined'&&inGame&&S&&!TUT&&S.hp>0&&!modalOpen&&!dying&&!document.hidden){const r=S.hp/Math.max(1,S.maxHp);if(r<.3){sfx('beat');gap=r<.15?800:1200;}}}catch(e){}setTimeout(heartLoop,gap);})();
 function saveAudio(){try{localStorage.setItem(LS_AUDIO,JSON.stringify(AU.on));}catch(e){}}
@@ -3465,8 +3518,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.37.1';
+const VERSION='0.38.0';
 const CHANGELOG=[
+  {v:'0.38.0',d:'2026-12-22',items:['🎁 お店にときどき「福袋」が並ぶようになりました。剣・盾・秘伝書・お金のどれかが1〜3回分入っていて、損はしません。お金が出たら、その場でお店にもう一度寄れます','🎁 福袋で手に入った剣・盾・秘伝書の回数は、お店の「（N回目）」にも数えます','🎁 たまに、ちょっとしたおまけが入っていることも']},
   {v:'0.37.1',d:'2026-12-21',items:['✨ 技のエフェクトが出た手は、エフェクトが当たってからマスが落ちるようになりました。照準や着弾の位置が、敵とずれなくなります']},
   {v:'0.37.0',d:'2026-12-21',items:['🔮 魔術師：魔法の強さ（🪄）は、武器ではなくレベルと系統のレベルで伸びるようになりました。武器を鍛えると剣の攻撃だけが伸びます','💰 盗賊の手袋：上がり幅を今のお店の値段の1%に下げました（最低+2）']},
   {v:'0.36.0',d:'2026-12-21',items:['🧍 体（HP50・レベルアップで+8・防御の上限4・盾）は全職業同じになりました。職業の違いは得意なことだけです（戦士：武器を鍛えると+3／盗賊：💰1枚3／僧侶：🧪1個4・秘伝書+4／魔術師：何をつないでも魔法）','🔮 魔術師：魔法の威力を下げました（雷鎖4%・6%、流星40%）。時止めは8ターンに1回（Lv4で6ターン）、止まった敵は1.2倍、動き出すとき35%（Lv3で70%）','📿 聖光：回復量の4分の3が光に（Lv3で1.25倍）']},
