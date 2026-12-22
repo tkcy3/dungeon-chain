@@ -417,6 +417,14 @@ html.clk #achToast{top:28px}
 @keyframes fkPop{to{transform:scale(1.5);opacity:0}}
 @keyframes fkCard{0%{opacity:0;transform:scale(.3) translateY(30px)}100%{opacity:1;transform:scale(1) translateY(0)}}
 @keyframes fkSp{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
+/* 系統・覚醒技が働いた手に、下の枠がピカッと光る（2026-12-22 ユーザー「効いてる効果はそれぞれのパネルを光らせてほしい」） */
+.sk.sysb.flash{animation:sysFl .9s ease-out both}
+@keyframes sysFl{0%{background:rgba(255,232,150,.6);border-color:#ffe9a0;box-shadow:0 0 0 0 rgba(255,226,130,.95),inset 0 0 18px rgba(255,240,190,.9);transform:scale(1.07)}35%{transform:scale(1)}100%{box-shadow:0 0 0 14px rgba(255,226,130,0),inset 0 0 0 rgba(255,240,190,0)}}
+.awkb.fired{animation:awkFl 1.1s ease-out both}
+@keyframes awkFl{0%{box-shadow:0 0 0 0 rgba(255,214,90,1),inset 0 0 30px rgba(255,236,170,.95);filter:brightness(1.8);transform:scale(1.04)}40%{transform:scale(1)}100%{box-shadow:0 0 0 18px rgba(255,214,90,0),inset 0 0 0 rgba(255,236,170,0);filter:brightness(1)}}
+/* 福袋で増えたぶん、開いているお店の品の数字も新しくなり、光って知らせる */
+.opt.upd{animation:optUpd 1.2s ease-in-out 3}
+@keyframes optUpd{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px #ffd54a,0 0 16px rgba(255,213,74,.8);background:rgba(255,213,74,.16)}}
 </style>
 </head>
 <body>
@@ -1216,7 +1224,7 @@ const SYS={
   vital:{ic:'🎯',n:'狙撃',lv:['攻撃を5つ以上つなぐと、つないだ中でHPがいちばん多い敵を狙撃する（チェーンの攻撃×2）','狙撃が×3に','狙撃の弾が突き抜け、同じ横一列と縦一列の敵すべてに、チェーンの攻撃×0.5','狙撃で倒すと、次の店までの必要額の10%ぶん💰を奪う']},
   dodge:{ic:'💨',n:'身のこなし',lv:['💰を5つ以上つなぐと、次の敵のターン、受けるダメージ−30%','−50%に','減らしたダメージの分だけ💰を得る','7つ以上つなぐと、次の敵の攻撃を全部かわす（5ターンに1回）']},
   /* 僧侶（2026-12-19）。ボットで合わせた数字：加護の光は受け止めた分の半分（案の1倍だと加護の入る組がB121〜141）、封印は🧪3つから・3ターン（案の4つ・2ターンだと祝福＋封印B85・聖光＋封印B95）、聖域はいちばん強い敵1体（全員だと加護＋封印B119）。🧪だけで戦う。どれも「回復量」（HP満タンでも同じ）で効くので、苦手の⚔️に引っぱられない。敵の減らし方は「弱った敵から順にとどめ」 */
-  holy:{ic:'✨',n:'聖光',lv:['🧪を3つ以上つなぐと、回復量の4分の3が光になり、HPがいちばん少ない敵を撃つ','光で倒したら、残りの光が次に弱い敵へ（使い切るまで）','回復量の1.25倍が光に','💀🧟👻アンデッドには光が2倍']},
+  holy:{ic:'✨',n:'聖光',lv:['🧪を3つ以上つなぐと、回復量の6割が光になり、HPがいちばん少ない敵を撃つ','光で倒したら、残りの光が次に弱い敵へ（使い切るまで）','回復量と同じだけ光に','💀🧟👻アンデッドには光が2倍']},
   aegis:{ic:'🕊️',n:'加護',lv:['あふれた回復が加護になる（最大HPの10%まで）。加護が受け止めた攻撃の1.5倍が光になり、弱った敵から撃つ','加護が最大HPの20%まで','光が受け止めた攻撃の2.5倍に','加護が最大HPの30%まで']},
   bless:{ic:'🙌',n:'祝福',lv:['🧪を4つ以上つなぐと、次の⚔️でつないだ敵すべてに、回復量ぶんの攻撃を上乗せ','上乗せが1.5倍に','祝福を2回分ためられる','祝福の⚔️は、つないだ数+3として数える']},
   /* 魔術師（2026-12-20）。何をつないでも、つないだ数で魔法が出る。威力は「同じ数の剣でつないだ攻撃」がもと（系統の威力×1.5が得意） */
@@ -1238,7 +1246,7 @@ function sysLv(k,i){const t=SYS[k].lv[i];if(k!=='pick'||!S||!S.goldNeed)return t
 const SYS_P={pickHeal:.03,magK:1.1,crushK:.2,boltN:4,boltK:[.0364,.0545],boltJ:[1,2],meteorTh:[36,28],meteorK:.364,meteorSw:6,meteorSp:.5,gravN:[6,5],gravK:[.12,.2],gravAtk:.75,tsN:[9,8],tsCd:[8,6],tsEcho:[.35,.7],tsVul:1.2,bhK:.15,warpK:.2,   /* 魔術師（2026-12-20 ボットで合わせた）：案の数字（雷×0.4/0.6・3/5体、流星×2・魔力24/18、重力15/25%）だとB92から中央B300（上限）で強すぎ。何をつないでも毎ターン出るので、ほかの職業の系統より1回を小さく。この数字で6組 B100〜141 */
   fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3,
-  holyN:3,holyK:[.75,1.25],undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,robeL:1.3,swordK:.5,knightK:2,chainK:.15};
+  holyN:3,holyK:[.6,1]/* 2026-12-22：.75/1.25 では聖光＋封印B166・聖光＋加護B148で強すぎ（ユーザー「聖光つよすぎ」）→B135・B130 */,undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,robeL:1.3,swordK:.5,knightK:2,chainK:.15};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
 /* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
    盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
@@ -1353,7 +1361,7 @@ const SYSCOL={fire:'#ff7a22',wall:'#6fb6ff',parry:'#a77bff',drain:'#ff4d6a',pick
 const AWKS={};   // 覚醒技：{need, fire(msgs,remove)}。中身は職業ごとに入れていく
 const awkNeed=()=>{const a=AWKS[S.awk];return a?a.need:0;};
 /* 満タンのゲージは、次につないだ直後に放つ（つないだ手の効果より前に判定するので、その手でたまった分では放たない） */
-function awkFireCheck(remove,msgs){const A=S&&S.awk&&AWKS[S.awk];if(!A||!A.fire||(S.awg||0)<A.need)return;S.awg=0;sfx('awkFire');vib([40,30,90]);A.fire(remove,msgs);}
+function awkFireCheck(remove,msgs){const A=S&&S.awk&&AWKS[S.awk];if(!A||!A.fire||(S.awg||0)<A.need)return;S.awg=0;S._awkF=Date.now();sfx('awkFire');vib([40,30,90]);A.fire(remove,msgs);}
 function awkGain(n){if(!S||!S.awk||!AWKS[S.awk])return;const nd=awkNeed();S.awg=Math.min(nd,(S.awg||0)+n);}
 /* ===== 24の覚醒技（2026-12-20）=====
    威力のもと：戦士・盗賊＝剣6本でつないだ攻撃（awSw）、僧侶＝最後の回復量（awHeal）、魔術師＝同じ数の剣の攻撃×1.5（mageD）。極みで+10%ずつ（awK）。
@@ -1590,12 +1598,14 @@ const AWKDEF={
   'grav+tstop':{d:'時がゆがむ。敵全員の今のHPを30%削り（弱った敵はつぶれる）、次の敵のターンが来ない',need:12,fire(rm,msgs){const X=awCtx(rm),l=X.live(),ps=[];for(const [t,r,c] of l){X.pct(t,r,c,.3*awK());X.crush(t,r,c);ps.push([r,c]);}if(!S.tstop)S.tstop=1;fxw({h:305,t:.7,l:.85},()=>SYSFX.tstop());AWFX.warp();fxLater(450,()=>fxw(AWC.mag,()=>SYSFX.grav(ps)));msgs.push(`🌀 時空の歪み：${ps.length}体のHPを30%削った${kTxt(X.fin())}`);}}};
 for(const k in AWKDEF){AWKS[k]={need:AWKDEF[k].need,fire:AWKDEF[k].fire};if(AWK[k])AWK[k].d=AWKDEF[k].d;}
 /* ゲージ：元の2つの系統が働くたびに+1（1手で最大+2）。v0.34.0は「つないだ数だけ」で、長くつなぐ人ほど早くたまり強すぎた（ユーザー「強すぎる」） */
-function sysFiredCount(cells,g,kills){const n=cells.length;let c=0;const own=sysKeys();for(const k of own){let f=false;
+function sysFiredCount(cells,g,kills){return sysFiredList(cells,g,kills).length;}
+/* 2026-12-22：この手で働いた系統（下の枠を光らせるのにも使う） */
+function sysFiredList(cells,g,kills){const n=cells.length,L=[];const own=sysKeys();for(const k of own){let f=false;
   if(k==='fire')f=g==='atk'&&n>=fireN();else if(k==='wall')f=g==='shield'&&n>=SYS_P.wallN;else if(k==='parry')f=g==='atk'&&n>=SYS_P.parryN;else if(k==='drain'||k==='pick')f=g==='atk'&&kills>0;
   else if(k==='rain')f=g==='coin'&&n>=SYS_P.rainN;else if(k==='vital')f=g==='atk'&&n>=SYS_P.vitalN;else if(k==='dodge')f=g==='coin'&&n>=SYS_P.dodgeN;
   else if(k==='holy')f=g==='potion'&&n>=SYS_P.holyN;else if(k==='aegis')f=g==='potion'&&n>=3;else if(k==='bless')f=g==='potion'&&n>=SYS_P.blsN;else if(k==='seal')f=g==='potion'&&n>=SYS_P.sealN;
   else if(k==='bolt')f=n>=SYS_P.boltN;else if(k==='meteor')f=!!S._mtr;else if(k==='grav')f=n>=SYS_P.gravN[sv('grav')>=4?1:0];else if(k==='tstop')f=!!S._tsf;
-  if(f)c++;}S._mtr=0;S._tsf=0;return c;}
+  if(f)L.push(k);}S._mtr=0;S._tsf=0;return L;}
 /* 覚醒した瞬間（2026-12-20 作り直し3：「線伸びるのいるかな。ふわっと、神秘的な感じで」）
    盤面がうっすら暗くなり、2つの系統のボタンから、それぞれの色のやわらかい光がふわっと広がって昇り、盤面の上で溶け合う。
    光の粒がたくさん、ゆっくり舞い上がってまたたく。名前はぼやけたところから、ふっと浮かぶ。線・輪・閃光はなし */
@@ -1681,6 +1691,8 @@ const FUKU_P=1/12,FUKU_PITY=15,FUKU_M=[[1,.55],[2,.35],[3,.10]],FUKU_SKIN_P=.13;
 const SKINS={atk:[{id:'piko',ic:'🔨',n:'ピコピコハンマー',d:'剣でつなぐと「ピコッ」'},{id:'fasa',ic:'🌾',n:'ねこじゃらし',d:'剣でつなぐと「ふぁさっ」'}],
   shield:[{id:'wan',ic:'🐶',n:'ワンちゃんの盾',d:'盾をつなぐ・攻撃を防ぐと「ワン！」'},{id:'kan',ic:'🍲',n:'鍋のふた',d:'盾をつなぐ・攻撃を防ぐと「カーン」'}],
   potion:[{id:'purun',ic:'🍮',n:'プリン',d:'🧪をつなぐと「ぷるん」'},{id:'shuwa',ic:'🥤',n:'ラムネ',d:'🧪をつなぐと「シュワッ」'}]};
+/* 福袋で増えた品は、そのあと開いているお店で光らせる（6秒） */
+const fukuHi=o=>!!(S&&S._fukuAt&&Date.now()-S._fukuAt<6000&&String(o.label).replace(/（.*?）/g,'').replace(/^\S+\s/,'').trim()===S._fukuKey);
 const skinOf=c=>{const id=S&&S.skin&&S.skin[c];return id&&SKINS[c].find(x=>x.id===id);};
 /* おふざけ品：盤面のパネルの絵も変わる（剣→🔨🌾、盾→🐶🍲、🧪→🍮🥤）。パネルの色はそのままなので種類は見分けられる */
 const SKIN_CAT={sword:'atk',shield:'shield',potion:'potion'};
@@ -1711,7 +1723,7 @@ function fukuOpt(){return {label:'🎁 福袋',desc:'剣・盾・秘伝書・お
 function openFuku(){const i=rnd(4),base=sysShop()[i],cat=['atk','shield','potion','glove'][i],key=['武器を鍛える','盾を鍛える','調合の秘伝書','盗賊の手袋'][i];
   let x=Math.random(),m=1;for(const [k,pr] of FUKU_M){if((x-=pr)<0){m=k;break;}}
   const st=()=>i===0?S.weaponDmg:i===1?S.maxArmor:i===2?S.healPer:m,b0=st();for(let k=0;k<m;k++){if(i===3)addGold(S.goldNeed);else base.apply();}const b1=st();   /* 手袋が出たら、その場でお店m回ぶんの💰（ずっと効く💰の価値は上げない：雪だるま防止） */
-  if(S.run){const u=S.run.up||(S.run.up={});if(i<3)u[key]=(u[key]||0)+m;(S.run.fuku||(S.run.fuku=[])).push([floorOf(),cat,m]);}
+  if(i<3){S._fukuKey=key;S._fukuAt=Date.now();}if(S.run){const u=S.run.up||(S.run.up={});if(i<3)u[key]=(u[key]||0)+m;(S.run.fuku||(S.run.fuku=[])).push([floorOf(),cat,m]);}
   let sk=null;if(SKINS[cat]&&Math.random()<FUKU_SKIN_P){const L=SKINS[cat].filter(z=>!S.skin||S.skin[cat]!==z.id);sk=L[rnd(L.length)];(S.skin||(S.skin={}))[cat]=sk.id;if(S.run)S.run.skin=(S.run.skin||[]).concat(sk.id);}
   const nm=['⚔️ 剣','🛡️ 盾','🧪 秘伝書','💰 お金'][i],lab=['攻撃','防御の上限','🧪1個の回復','お店'][i];
   const det=i===3?`お店にあと${m}回寄れる`:`${lab} ${b0}→${b1}`;S._fukuMsg=`🎁 福袋：${nm} ${m}回分（${det}）`+(sk?`・おまけ ${sk.ic}${sk.n}`:'');
@@ -1859,7 +1871,7 @@ function commitChain(){FALL_CAP=performance.now()+FALL_MAX;FALL_HOLD=0;
   achChain(cells.length,g,[...remove].map(i=>S.board[(i/N)|0][i%N]).filter(isEnemy),hp0,full0);
   if(sysOn())awkFireCheck(remove,msgs);
   if(sysOn()&&S.cls==='mage')mageCast(cells,remove,msgs);
-  if(sysOn()&&S.awk)awkGain(sysFiredCount(cells,g,S.kills-killsBefore));
+  if(sysOn()){const fl=sysFiredList(cells,g,S.kills-killsBefore),now=Date.now();S._sysF=S._sysF||{};fl.forEach(k=>S._sysF[k]=now);if(S.awk)awkGain(fl.length);}
   {const rb=removeAndFill(remove,robCols);if(rb)msgs.push(`🪙 💰が${rb}枚落ちてきた`);}flushDeath(msgs);
   const rest=z=>{
   if(S.tstop===1){S.tstop=2;msgs.push('⏳ 時が止まっている：敵は動けない');}else{mageResume(msgs);enemyPhase(msgs,z);}zmbTick(msgs);popAnnounce(msgs);
@@ -1983,6 +1995,7 @@ function showNextPending(){
     if($('duGo'))$('duGo').onclick=()=>{if(S._picking)return;duStart();};}
   else if(kind==='shield')openModal(`<div class="smithhd"><span>🛡️</span><span class="hm">🔨</span></div>`+optsHtml,'m-smith');
   else openModal(`<h2>${head[0]}</h2><p style="text-align:center">${head[1]}</p>`+optsHtml);
+  if(kind==='shop')$('mbox').querySelectorAll('.opt').forEach(b=>{if(fukuHi(opts[+b.dataset.i]))b.classList.add('upd');});
   $('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking)return;const o=opts[+b.dataset.i];if(o.replaceId){chooseReplace(o.replaceId,kind,opts);return;}
     const go=()=>{S._picking=0;if(kind==='shop'&&S.run)S.run.shops=(S.run.shops||0)+1;if(o.g&&!TUT)(S.grow||(S.grow=[])).push([floorOf(),o.g,kind==='shop'?1:0]);upCount(o);o.apply();if(kind==='shop'&&S.cls==='thief'&&THIEF_2&&!S._sh2&&opts.length>1){S._sh2=1;showShop2(opts.filter(x=>x!==o));return;}S._sh2=0;finishPending();};
     if(!window.BOTFAST){S._picking=1;gotAnim(b,kind);setTimeout(go,460);}else go();});
@@ -2058,8 +2071,8 @@ function duTake(){let left=DU.n;const step=()=>{if(left<=0){if(S.run)S.run.shops
     $('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking)return;const o=opts[+b.dataset.i];const fin=()=>{S._picking=0;upCount(o);o.apply();left--;step();};if(window.BOTFAST){fin();return;}S._picking=1;gotAnim(b,'shop');setTimeout(fin,460);});};
   step();}
 /* 盗賊はショップでもう1つ選べる */
-function showShop2(rest){updateAll();openModal(shopHead('🗝️ もう1つ、こっそり盗み取る',0)+rest.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}<small>${o.desc}</small></button>`).join(''),'m-shop');
-  $('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking)return;const fin=()=>{S._picking=0;upCount(rest[+b.dataset.i]);rest[+b.dataset.i].apply();S._sh2=0;finishPending();};if(window.BOTFAST){fin();return;}S._picking=1;gotAnim(b,'shop');setTimeout(fin,460);});}
+function showShop2(rest){updateAll();if(sysOn()){const nm=o=>String(o.label).replace(/（.*?）/g,'').trim(),F=sysShop();rest=rest.map(o=>{const f=F.find(x=>nm(x)===nm(o));return f&&(f.label!==o.label||f.desc!==o.desc)?Object.assign({},f,{_upd:1}):o;});}openModal(shopHead('🗝️ もう1つ、こっそり盗み取る',0)+rest.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}<small>${o.desc}</small></button>`).join(''),'m-shop');
+  $('mbox').querySelectorAll('.opt').forEach(b=>{const o=rest[+b.dataset.i];if(o._upd||fukuHi(o))b.classList.add('upd');});$('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking)return;const fin=()=>{S._picking=0;upCount(rest[+b.dataset.i]);rest[+b.dataset.i].apply();S._sh2=0;finishPending();};if(window.BOTFAST){fin();return;}S._picking=1;gotAnim(b,'shop');setTimeout(fin,460);});}
 function finishPending(){S.pending.shift();closeModal();if(!TUT){achState();achSave();}saveGame();updateAll();showNextPending();if(TUT&&TSTEPS[TUT.i].wait==='level'&&!S.pending.length)tutDone();}
 function chooseReplace(k,kind,opts){
   const d=SKILLS[k];
@@ -2369,7 +2382,7 @@ function updateAll(){
   const sk=$('skills');sk.innerHTML='';
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
-      if(k){const s=SYS[k],lv=sv(k),on=(k==='wall'&&S.wallT>0)||(k==='parry'&&S.mikiri)||(k==='drain'&&S.feast)||(k==='dodge'&&S.dodge>0)||(k==='bless'&&blsOn())||(k==='aegis'&&S.tmpHp>0)||(k==='tstop'&&S.tstop===2);b.innerHTML=`<span class="ic">${s.ic}</span><span>${s.n}</span><small class="pips">${'●'.repeat(lv)}${'○'.repeat(SYS_LV-lv)}</small>`;if(on){b.classList.add('on');b.insertAdjacentHTML('beforeend','<small style="position:absolute;top:2px;right:6px;color:#ffd54a;font-size:11px">発動中</small>');}
+      if(k){const s=SYS[k],lv=sv(k),on=(k==='wall'&&S.wallT>0)||(k==='parry'&&S.mikiri)||(k==='drain'&&S.feast)||(k==='dodge'&&S.dodge>0)||(k==='bless'&&blsOn())||(k==='aegis'&&S.tmpHp>0)||(k==='tstop'&&S.tstop===2);b.innerHTML=`<span class="ic">${s.ic}</span><span>${s.n}</span><small class="pips">${'●'.repeat(lv)}${'○'.repeat(SYS_LV-lv)}</small>`;{const el=S._sysF&&S._sysF[k]?Date.now()-S._sysF[k]:1e9;if(el<900){b.classList.add('flash');b.style.animationDelay=(-el/1000)+'s';}}if(on){b.classList.add('on');b.insertAdjacentHTML('beforeend','<small style="position:absolute;top:2px;right:6px;color:#ffd54a;font-size:11px">発動中</small>');}
         else if(k==='drain'&&lv>=4&&S.feastCd>0)b.insertAdjacentHTML('beforeend',`<small style="position:absolute;top:2px;right:6px;color:#ff8a9a;font-size:11px">防壁まで${S.feastCd}</small>`);
         else if(k==='meteor')b.insertAdjacentHTML('beforeend',`<small style="position:absolute;top:2px;right:6px;color:#c9a2ff;font-size:11px">🔮${S.mana||0}/${SYS_P.meteorTh[lv>=2?1:0]}</small>`);
         else if(k==='tstop'&&S.tsCd>0)b.insertAdjacentHTML('beforeend',`<small style="position:absolute;top:2px;right:6px;color:#bcd;font-size:11px">時止めまで${S.tsCd}</small>`);
@@ -2377,7 +2390,7 @@ function updateAll(){
       else b.innerHTML='<span class="ic">・</span><span>空き</span>';
       attachLP(b,()=>sysInfo(k),()=>{clearTimeout(sysTipT);if(sysTipK===i&&!$('tip').classList.contains('hidden')){hideTip();sysTipK=-1;return;}const r=b.getBoundingClientRect();showTip(sysInfo(k),r.left+r.width/2,r.top);sysTipK=i;sysTipT=setTimeout(()=>{hideTip();sysTipK=-1;},5000);});sk.appendChild(b);}
     if(S.awk&&AWKS[S.awk]&&S._awkPend&&Date.now()-S._awkPend<1500){/* 覚醒の演出中は枠を出さない（2026-12-20：登場の前に一瞬見えていた） */}
-    else if(S.awk&&AWKS[S.awk]){const A=AWK[S.awk],[x,y]=S.awk.split('+'),nd=awkNeed(),g=Math.min(nd,S.awg||0),a=document.createElement('div');const el=S._awkEnt?Date.now()-S._awkEnt:1e9,ent=el<2300;if(!ent)S._awkEnt=0;a.className='awkb'+(ent?' enter':g>=nd?' full':'');if(ent)a.style.animationDelay=(.9-el/1000)+'s';
+    else if(S.awk&&AWKS[S.awk]){const A=AWK[S.awk],[x,y]=S.awk.split('+'),nd=awkNeed(),g=Math.min(nd,S.awg||0),a=document.createElement('div');const el=S._awkEnt?Date.now()-S._awkEnt:1e9,ent=el<2300;if(!ent)S._awkEnt=0;a.className='awkb'+(ent?' enter':g>=nd?' full':'');{const fe=S._awkF?Date.now()-S._awkF:1e9;if(!ent&&fe<1100){a.classList.add('fired');a.style.animationDelay=(-fe/1000)+'s';}}if(ent)a.style.animationDelay=(.9-el/1000)+'s';
       a.innerHTML=`<span class="ai">${SYS[x].ic}${SYS[y].ic}</span><div class="am"><div class="an">✨ ${A.n}<small>${g>=nd?'次につなぐと放つ！':`${g}/${nd}`}</small></div><div class="ad">${A.d}</div><div class="ag"><i style="width:${Math.round(g/nd*100)}%"></i></div></div>`;a.onclick=()=>tapTip(a,tipHead('✨',A.n)+`<div>${A.d}</div><div style="margin-top:6px;opacity:.8">ゲージ ${g}/${nd}：${SYS[x].ic}${SYS[x].n}・${SYS[y].ic}${SYS[y].n}が働くたびに+1（1手で最大+2）。満タンのあと、次につないだ時に放つ</div>`);sk.insertBefore(a,sk.firstChild);if(ent){const h=a.offsetHeight+parseFloat(getComputedStyle(sk).rowGap||8);sk.style.setProperty('--awkH',h+'px');sk.querySelectorAll('.sysb').forEach(b=>{b.classList.add('drop');b.style.animationDelay=(-el/1000)+'s';});}}
     else if(S.awk){const a=document.createElement('div');a.className='awkln';a.textContent=`✨ 覚醒「${AWK[S.awk].n}」 ${AWK[S.awk].d}`;sk.appendChild(a);}
     updatePreview();return;}
@@ -3561,8 +3574,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.38.2';
+const VERSION='0.38.3';
 const CHANGELOG=[
+  {v:'0.38.3',d:'2026-12-22',items:['✨ 聖光：光の強さを、回復量の4分の3→6割（Lv3から1.25倍→同じだけ）にしました','💡 系統や覚醒技が働いた手に、画面下のその枠が光るようになりました','🎁 福袋で増えた品は、次に開いたお店で光ってお知らせします']},
   {v:'0.38.2',d:'2026-12-22',items:['🔊 音が鳴っていなかった12の系統（雷鎖・流星・重力・時止め・竜の炎・鉄壁・吸血の剣・強奪・狙撃・身のこなし・祝福・封印）に効果音をつけました。職業ごとに音のテーマがあります','🎁 福袋が出にくくなりました（100階までにだいたい2回）','🎁 福袋のおまけは、さらにめずらしくなり、手に入れたら見た目ではっきり分かるようになりました']},
   {v:'0.38.1',d:'2026-12-22',items:['🔮 魔術師：魔法の強さ（🪄）が、潜った深さでも伸びるようになりました（10階ごとに+0.3）。深い階でも魔法が頼りになります']},
   {v:'0.38.0',d:'2026-12-22',items:['🎁 お店にときどき「福袋」が並ぶようになりました。剣・盾・秘伝書・お金のどれかが1〜3回分入っていて、損はしません。お金が出たら、その場でお店にもう一度寄れます','🎁 福袋で手に入った剣・盾・秘伝書の回数は、お店の「（N回目）」にも数えます','🎁 たまに、ちょっとしたおまけが入っていることも']},
