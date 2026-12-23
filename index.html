@@ -409,8 +409,6 @@ html.clk #achToast{top:28px}
 #fukuOv .fi{font-size:76px;line-height:1.1;filter:drop-shadow(0 0 18px var(--fc))}
 #fukuOv .fm{font-size:30px;font-weight:800;color:var(--fc);text-shadow:0 2px 0 rgba(0,0,0,.6);margin-top:4px}
 #fukuOv .fs{font-size:17px;color:#fff;margin-top:6px;text-shadow:0 1px 0 #000}
-#fukuOv .fk{font-size:16px;color:#ffe9b0;margin-top:14px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,230,160,.35)}
-#fukuOv .fk small{display:block;font-size:13px;color:#e8dcc0;margin-top:2px}
 #fukuOv .sp{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--fc);opacity:0;animation:fkSp .8s ease-out 1.1s forwards}
 @keyframes fkIn{from{opacity:0}to{opacity:1}}@keyframes fkOut{to{opacity:0}}
 @keyframes fkShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg) translateY(-4px)}50%{transform:rotate(12deg)}80%{transform:rotate(-8deg) translateY(-2px)}}
@@ -1689,51 +1687,22 @@ const arPerAfter=u=>Math.max(arPer()+1,Math.round((S.maxArmor+u)*((S.cls==='heav
 /* 福袋（2026-12-22）：手袋のかわりに、お店6回に1回くらい並ぶ（7回続けて出なければ次は必ず）。出たら迷わず買える、損なしの当たり。
    中身は剣・盾・秘伝書のどれか（ランダム）が1回分55%・2回分35%・3回分10%。福袋1回につき18%で「おふざけ品」（強さは同じで音と見た目だけ変わる）がつく。
    手袋は値段の1%にしても「得が先すぎて見えない品」で選ばれなかった（ユーザー「手袋の存在意義がないね」→ 6案＋5案を比べて福袋に） */
-const FUKU_P=1/12,FUKU_PITY=15,FUKU_M=[[1,.55],[2,.35],[3,.10]],FUKU_SKIN_P=.13;   /* 2026-12-22：福袋は平均9回に1回（15回出なければ次は必ず）＝100階で約2回（実際は100階までにお店が約20回。1/6・7回では約4回出ていた）。おふざけ品は剣・盾・秘伝書の福袋の13%＝200階まで潜って3プレイに1回（ユーザー） */
-const SKINS={atk:[{id:'piko',ic:'🔨',n:'ピコピコハンマー',d:'剣でつなぐと「ピコッ」'},{id:'fasa',ic:'🌾',n:'ねこじゃらし',d:'剣でつなぐと「ふぁさっ」'}],
-  shield:[{id:'wan',ic:'🐶',n:'ワンちゃんの盾',d:'盾をつなぐ・攻撃を防ぐと「ワン！」'},{id:'kan',ic:'🍲',n:'鍋のふた',d:'盾をつなぐ・攻撃を防ぐと「カーン」'}],
-  potion:[{id:'purun',ic:'🍮',n:'プリン',d:'🧪をつなぐと「ぷるん」'},{id:'shuwa',ic:'🥤',n:'ラムネ',d:'🧪をつなぐと「シュワッ」'}]};
+const FUKU_P=1/12,FUKU_PITY=15,FUKU_M=[[1,.55],[2,.35],[3,.10]];   /* 2026-12-22：福袋は平均9回に1回（15回出なければ次は必ず）＝100階で約2回（実際は100階までにお店が約20回。1/6・7回では約4回出ていた）。2026-12-23：おふざけ品（パネルの絵が変わる・音）はなくした（ユーザー「ピコピコハンマー、画面見づらい。おふざけは全て無しにしてもいい」。パネルの種類をひと目で見分けるのを邪魔するため） */
 /* 福袋で増えた品は、そのあと開いているお店で光らせる（6秒） */
 const fukuHi=o=>!!(S&&S._fukuAt&&Date.now()-S._fukuAt<6000&&String(o.label).replace(/（.*?）/g,'').replace(/^\S+\s/,'').trim()===S._fukuKey);
-const skinOf=c=>{const id=S&&S.skin&&S.skin[c];return id&&SKINS[c].find(x=>x.id===id);};
-/* おふざけ品：盤面のパネルの絵も変わる（剣→🔨🌾、盾→🐶🍲、🧪→🍮🥤）。パネルの色はそのままなので種類は見分けられる */
-const SKIN_CAT={sword:'atk',shield:'shield',potion:'potion'};
-const skinIco=tt=>{const c=SKIN_CAT[tt],k=c&&skinOf(c);return k?k.ic:ICON[tt];};
-const EMO_C=new Map();
-function emoC(ch,px){px=Math.max(8,Math.round(px));const k=ch+px;let c=EMO_C.get(k);if(c)return c;if(EMO_C.size>60)EMO_C.clear();c=document.createElement('canvas');c.width=c.height=Math.ceil(px*1.3);const g=c.getContext('2d');g.font=`${px}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(ch,c.width/2,c.height/2+px*.04);EMO_C.set(k,c);return c;}
-function emoAt(ch,x,y,px,a=1,rot=0,sx=1,sy=1){const c=emoC(ch,px);ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);if(rot)ctx.rotate(rot);ctx.scale(sx,sy);ctx.drawImage(c,-c.width/2,-c.height/2);ctx.restore();}
-/* 肉球スタンプ：絵文字の🐾は端末によって色がちがう（青など）ので、ピンクの肉球を描く */
-function pawAt(x,y,r,a,rot,s){ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s,s);ctx.fillStyle='#ff9ec8';ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=r*.12;
-  ctx.beginPath();ctx.ellipse(0,r*.22,r*.46,r*.38,0,0,Math.PI*2);ctx.fill();ctx.stroke();for(const [tx,ty] of [[-.52,-.26],[-.19,-.58],[.19,-.58],[.52,-.26]]){ctx.beginPath();ctx.arc(tx*r,ty*r,r*.18,0,Math.PI*2);ctx.fill();ctx.stroke();}ctx.restore();}
-function popWord(txt,x,y,cs,col,dl=0,big=1){cfx(700,(e)=>{const k=e<.18?e/.18:1,a=e<.7?1:1-(e-.7)/.3,s=(e<.18?.6+.6*k:1.2-.2*Math.min(1,(e-.18)/.2))*big;ctx.save();ctx.globalAlpha=a;ctx.translate(x,y-cs*.25-cs*.35*e);ctx.scale(s,s);ctx.font=`900 ${Math.round(cs*.42)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=cs*.08;ctx.strokeStyle='rgba(20,12,30,.9)';ctx.strokeText(txt,0,0);ctx.fillStyle=col;ctx.fillText(txt,0,0);ctx.restore();},dl);}
-function skinFx(g,cells,foes){const cs=cv.width/N,id=g==='atk'?S.skin.atk:g==='shield'?S.skin.shield:g==='potion'?S.skin.potion:null;if(!id)return;
-  const last=cells[cells.length-1],[lx,ly]=cxy(last[0],last[1]);
-  if(id==='piko'){const T=(foes.length?foes:cells.slice(-1)).slice(0,6);T.forEach(([r,c],i)=>{const [x,y]=cxy(r,c),dl=i*45;
-      cfx(460,(e)=>{const sw=Math.min(1,e/.22),rot=-1.2*(1-sw)*(1-sw)+(e>.22&&e<.32?.12:0),a=e<.75?1:1-(e-.75)/.25;emoAt('🔨',x+cs*.3,y-cs*.38+cs*.16*sw,cs*1.05,a,rot-.35);if(e>.22&&e<.5){ctx.save();ctx.globalAlpha=1-(e-.22)/.28;ctx.strokeStyle='#fff6a0';ctx.lineWidth=cs*.05;ctx.beginPath();for(let k=0;k<6;k++){const an=k/6*Math.PI*2,r0=cs*.22,r1=cs*(.3+.25*(e-.22)/.28);ctx.moveTo(x+Math.cos(an)*r0,y+Math.sin(an)*r0);ctx.lineTo(x+Math.cos(an)*r1,y+Math.sin(an)*r1);}ctx.stroke();ctx.restore();}},dl);
-      if(i<3)popWord('ピコッ',x,y-cs*.1,cs,'#ffe45c',dl+100,.85);});}
-  else if(id==='fasa'){const T=(foes.length?foes:cells).slice(0,6);
-    cfx(380,(e)=>{const P=cells.slice(0,8),i=Math.min(P.length-1,Math.floor(e*P.length)),[x,y]=cxy(P[i][0],P[i][1]);emoAt('🌾',x,y-cs*.15,cs*1.0,e<.85?1:1-(e-.85)/.15,Math.sin(e*22)*.6);});
-    T.forEach(([r,c],i)=>{const [x,y]=cxy(r,c);[[-.18,.12,0],[.16,-.12,70]].forEach(([dx,dy,d2])=>{const dl=120+i*55+d2;cfx(900,(e)=>{const s=e<.12?1.8-.8*(e/.12):1,a=e<.7?1:1-(e-.7)/.3;pawAt(x+dx*cs,y+dy*cs,cs*.3,a*.95,dx*1.2,s);},dl);});});}
-  else if(id==='wan'){cfx(900,(e)=>{const j=Math.sin(Math.min(1,e/.35)*Math.PI),a=e<.8?1:1-(e-.8)/.2;emoAt('🐶',lx,ly-cs*.2-cs*.5*j,cs*1.15,a,Math.sin(e*18)*.1*(1-e));});popWord('ワン！',lx,ly-cs*.55,cs,'#ffffff',140,1.1);}
-  else if(id==='kan'){cfx(620,(e)=>{const a=e<.6?1:1-(e-.6)/.4,sh=e<.3?Math.sin(e*90)*cs*.05*(1-e/.3):0;emoAt('🍲',lx+sh,ly-cs*.15,cs*1.1,a);ctx.save();ctx.globalAlpha=(1-e)*.9;ctx.strokeStyle='#fff3c4';ctx.lineWidth=cs*.06*(1-e);ctx.beginPath();ctx.arc(lx,ly-cs*.1,cs*(.35+.7*e),0,Math.PI*2);ctx.stroke();ctx.restore();});popWord('カーン！',lx,ly-cs*.5,cs,'#ffe9a8',60,1.1);}
-  else if(id==='purun'){cells.slice(0,6).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);cfx(720,(e)=>{const w=Math.sin(e*Math.PI*5)*(1-e)*.28,a=e<.75?1:1-(e-.75)/.25;emoAt('🍮',x,y-cs*.05-cs*.15*Math.sin(Math.min(1,e/.25)*Math.PI),cs*.9,a,0,1+w,1-w);},i*40);});popWord('ぷるるん',lx,ly-cs*.45,cs,'#ffd98a',120);}
-  else if(id==='shuwa'){cells.slice(0,6).forEach(([r,c])=>fxSparks(...cxy(r,c),4,'#d4f4ff',.9,2.2));cfx(700,(e)=>{const a=e<.7?1:1-(e-.7)/.3;emoAt('🥤',lx,ly-cs*.15,cs*1.05,a,Math.sin(e*30)*.08*(1-e));for(let k=0;k<5;k++){const ph=(e*1.6+k*.2)%1;ctx.save();ctx.globalAlpha=a*(1-ph);ctx.strokeStyle='#d8f6ff';ctx.lineWidth=cs*.025;ctx.beginPath();ctx.arc(lx+Math.sin(k*2.3+e*8)*cs*.15,ly-cs*.35-ph*cs*.7,cs*(.04+.03*k%3*.5),0,Math.PI*2);ctx.stroke();ctx.restore();}});popWord('シュワッ',lx,ly-cs*.55,cs,'#bfefff',100);}
-}
-function skinGuardFx(){if(window.BOTFAST||!inGame||!S||!S.skin||S.skin.shield!=='wan'||!cv)return;const cs=cv.width/N,x=cv.width/2,y=cv.height-cs*.6;cfx(800,(e)=>{const j=Math.sin(Math.min(1,e/.3)*Math.PI),a=e<.75?1:1-(e-.75)/.25;emoAt('🐶',x,y-cs*.45*j,cs*1.15,a);});popWord('ワン！',x,y-cs*.45,cs,'#ffffff',80,1.1);}
 function fukuRoll(){if(TUT||!S)return false;S.fbMiss=S.fbMiss||0;if(S.fbMiss>=FUKU_PITY||Math.random()<FUKU_P){S.fbMiss=0;return true;}S.fbMiss++;return false;}
 function fukuOpt(){return {label:'🎁 福袋',desc:'剣・盾・秘伝書・お金のどれかが1〜3回分。損はしない、開けてのお楽しみ',g:'🎁',apply:openFuku};}
 function openFuku(){const i=rnd(4),base=sysShop()[i],cat=['atk','shield','potion','glove'][i],key=['武器を鍛える','盾を鍛える','調合の秘伝書','盗賊の手袋'][i];
   let x=Math.random(),m=1;for(const [k,pr] of FUKU_M){if((x-=pr)<0){m=k;break;}}
   const st=()=>i===0?S.weaponDmg:i===1?S.maxArmor:i===2?S.healPer:m,b0=st();for(let k=0;k<m;k++){if(i===3)addGold(S.goldNeed);else base.apply();}const b1=st();   /* 手袋が出たら、その場でお店m回ぶんの💰（ずっと効く💰の価値は上げない：雪だるま防止） */
   if(i<3){S._fukuKey=key;S._fukuAt=Date.now();}if(S.run){const u=S.run.up||(S.run.up={});if(i<3)u[key]=(u[key]||0)+m;(S.run.fuku||(S.run.fuku=[])).push([floorOf(),cat,m]);}
-  let sk=null;if(SKINS[cat]&&Math.random()<FUKU_SKIN_P){const L=SKINS[cat].filter(z=>!S.skin||S.skin[cat]!==z.id);sk=L[rnd(L.length)];(S.skin||(S.skin={}))[cat]=sk.id;if(S.run)S.run.skin=(S.run.skin||[]).concat(sk.id);}
   const nm=['⚔️ 剣','🛡️ 盾','🧪 秘伝書','💰 お金'][i],lab=['攻撃','防御の上限','🧪1個の回復','お店'][i];
-  const det=i===3?`お店にあと${m}回寄れる`:`${lab} ${b0}→${b1}`;S._fukuMsg=`🎁 福袋：${nm} ${m}回分（${det}）`+(sk?`・おまけ ${sk.ic}${sk.n}`:'');
-  setTimeout(()=>{if(!inGame)return;fukuReveal(['⚔️','🛡️','🧪','💰'][i],nm.split(' ')[1],m,det,sk);log(S._fukuMsg);},480);}
-function fukuReveal(ic,nm,m,sub,sk){const col=m>=3?'#ffcf5a':m===2?'#ffe08a':'#dfe8ff',o=document.createElement('div');o.id='fukuOv';o.style.setProperty('--fc',col);
+  const det=i===3?`お店にあと${m}回寄れる`:`${lab} ${b0}→${b1}`;S._fukuMsg=`🎁 福袋：${nm} ${m}回分（${det}）`;
+  setTimeout(()=>{if(!inGame)return;fukuReveal(['⚔️','🛡️','🧪','💰'][i],nm.split(' ')[1],m,det);log(S._fukuMsg);},480);}
+function fukuReveal(ic,nm,m,sub){const col=m>=3?'#ffcf5a':m===2?'#ffe08a':'#dfe8ff',o=document.createElement('div');o.id='fukuOv';o.style.setProperty('--fc',col);
   let sp='';for(let k=0;k<(m>=3?18:m===2?12:8);k++){const a=k/(m>=3?18:m===2?12:8)*Math.PI*2,d=90+Math.random()*70;sp+=`<span class="sp" style="--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px"></span>`;}
-  o.innerHTML=`<div class="fb">🎁</div>${sp}<div class="card"><div class="fi">${sk?sk.ic:ic}</div><div class="fm">${nm} ${m}回分！</div><div class="fs">${sub}</div>${sk?`<div class="fk">おまけ：${sk.ic} ${sk.n}<small>${sk.d}</small></div>`:''}</div>`;
-  document.body.appendChild(o);sfx('fukuShake');setTimeout(()=>sfx('fuku',m),1050);const close=()=>{if(!o.parentNode)return;o.classList.add('out');setTimeout(()=>o.remove(),350);};o.onclick=()=>{if(performance.now()-t0>1200)close();};const t0=performance.now();setTimeout(close,sk?3400:2700);}
+  o.innerHTML=`<div class="fb">🎁</div>${sp}<div class="card"><div class="fi">${ic}</div><div class="fm">${nm} ${m}回分！</div><div class="fs">${sub}</div></div>`;
+  document.body.appendChild(o);sfx('fukuShake');setTimeout(()=>sfx('fuku',m),1050);const close=()=>{if(!o.parentNode)return;o.classList.add('out');setTimeout(()=>o.remove(),350);};o.onclick=()=>{if(performance.now()-t0>1200)close();};const t0=performance.now();setTimeout(close,2700);}
 function sysShop(){const u=shUp(),p=[
     {label:`⚔️ 武器を鍛える（${buyN('武器を鍛える')+1}回目）`,desc:`剣1本あたりの攻撃力 ${S.weaponDmg}→${S.weaponDmg+cn('wpn')}`,g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
     {label:`🛡️ 盾を鍛える（${buyN('盾を鍛える')+1}回目）`,desc:`最大防御 ${S.maxArmor}→${S.maxArmor+u}・🛡️1枚で戻る防御 ${arPer()}→${arPerAfter(u)}`,g:'🛡️',apply:()=>{const b=arPer();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;S.armorPer=Math.max(S.armorPer,b+1);}},
@@ -1865,8 +1834,6 @@ function commitChain(){FALL_CAP=performance.now()+FALL_MAX;FALL_HOLD=0;
     if(S.cls==='thief'&&!sysOn()&&g==='coin')CLSFX.thief(cells);
   }
   {const kd=S.kills-killsBefore;if(g==='atk'&&kd)sfx('kill',kd);else{sfx('clear',g);if(kd){sfx('kill',kd);vib([25,30,25]);}}}
-  /* おふざけ品の見た目（2026-12-22：音だけでは伝わらない、とユーザー。見た目を主役に） */
-  if(S.skin&&!window.BOTFAST)skinFx(g,cells,cells.filter((p,i)=>types[i]==='skull'));
   if(bonus){gainXp(bonus);flash('bXp');}
   if(mult>1)msgs.unshift('✨'+bonusTxtOf(cells.length));
   celebrate(cells,types,S.kills-killsBefore,bonus?'✨'+bonusTxtOf(cells.length):'');
@@ -2380,7 +2347,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip${GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>${(skinOf('atk')||{ic:'⚔️'}).ic} 剣×${S.weaponDmg}</span><span>${(skinOf('potion')||{ic:'🧪'}).ic}×${S.healPer}</span><span>${(skinOf('shield')||{ic:'🛡️'}).ic}×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&sysOn()?`<span style="color:#c9a2ff">🪄×${magPow()}</span>`:''}${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip${GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&sysOn()?`<span style="color:#c9a2ff">🪄×${magPow()}</span>`:''}${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
@@ -2540,12 +2507,12 @@ function frame(t){
 const FACE_C=new Map();
 function faceKey(t,cs){const kd=isEnemy(t)&&kindOf(t);let k=Math.round(cs)+'|'+t.t+'|'+(isEnemy(t)?icoOf(t)+'|'+bhOf(t):'')+'|'+(t.ic||'');
   if(kd){const fog=S.anom==='fog'&&!t.boss&&!t.mini;k+='|'+kd+'|'+(t.burn?t.burn.t:0)+'|'+(t.mark?1:0)+'|'+(t.seal||0)+'|'+(t.frz||0)+'|'+(t.zap?1:0)+'|'+(t.zmb||0)+'|'+(t.zatk||0)+'|'+(fog?1:0)+'|'+(t.cnt||0)+'|'+atkNow(t)+'|'+t.atk+'|'+dispHp(t)+'|'+(t.armor||0)+'|'+(t.mini?1:0)+'|'+(t.boss?1:0)+'|'+(!t.boss&&guarded(t)?1:0)+'|'+(t.elite?1:0)+'|'+(t.fresh?1:0)+'|'+(t.rest?1:0)+'|'+(t.ch||0);}
-  return k+'|'+(isEnemy(t)?'':skinIco(t.t));}
+  return k;}
 function faceCache(key,cs,paint){let c=FACE_C.get(key);if(c)return c;if(FACE_C.size>400)FACE_C.clear();
   c=document.createElement('canvas');c.width=c.height=Math.ceil(cs);const keep=ctx;ctx=c.getContext('2d');try{paint();}finally{ctx=keep;}FACE_C.set(key,c);return c;}
 function tileFace(t,cs,emojiFont,x,y){const pad=cs*.05;
     ctx.font=emojiFont;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
-    {const kd=isEnemy(t)&&kindOf(t);if(kd&&TINT[kd]&&!t.ic)ctx.drawImage(tintCanvas(kd,icoOf(t),cs),x,y,cs,cs);else{const fl=t.merchant?'invert(.85) hue-rotate(160deg) contrast(1.7) brightness(.85)':kd&&EK[kd].flt;if(fl)ctx.filter=fl;ctx.fillText(isEnemy(t)?icoOf(t):skinIco(t.t),x+cs/2,y+cs*.46);if(fl)ctx.filter='none';}}
+    {const kd=isEnemy(t)&&kindOf(t);if(kd&&TINT[kd]&&!t.ic)ctx.drawImage(tintCanvas(kd,icoOf(t),cs),x,y,cs,cs);else{const fl=t.merchant?'invert(.85) hue-rotate(160deg) contrast(1.7) brightness(.85)':kd&&EK[kd].flt;if(fl)ctx.filter=fl;ctx.fillText(isEnemy(t)?icoOf(t):ICON[t.t],x+cs/2,y+cs*.46);if(fl)ctx.filter='none';}}
     if(isEnemy(t)){
       const fs=cs*.24;ctx.textBaseline='alphabetic';
       const k=bhOf(t);
@@ -2959,12 +2926,6 @@ const SFX={
   s_tstop(){const t=T0();[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.05,.16,{type:'sine',gain:.03}));tone(2093,t+.2,.95,{type:'sine',gain:.03,attack:.006,echo:.5});tone(1250,t+.2,.03,{type:'square',gain:.05,filter:5000});},
   s_tresume(){const t=T0();tone(1250,t,.03,{type:'square',gain:.045,filter:5000});[1047,784,659,523].forEach((f,i)=>tone(f,t+.02+i*.045,.12,{type:'sine',gain:.028}));},
   s_reflect(){const t=T0();tone(880,t,.3,{type:'triangle',gain:.03,slideTo:1320});tone(1760,t+.03,.2,{type:'sine',gain:.018});},
-  sk_piko(){const t=T0();tone(1500,t,.07,{type:'square',gain:.07,slideTo:2700,filter:5000});tone(2500,t+.06,.06,{type:'square',gain:.05,slideTo:1400,filter:5000});},
-  sk_fasa(){const t=T0();[.12,.19].forEach(d=>{tone(330,t+d,.09,{type:'sine',gain:.13,slideTo:170,attack:.004});noise(t+d,.05,.04,1200,{type:'lowpass'});});noise(t,.12,.03,3000,{type:'bandpass',q:.8,sweepTo:5500,attack:.02});},   /* 肉球をぽふっと押す音（「ふぁさー」は音では伝わらなかった） */
-  sk_wan(){const t=T0()+.02;tone(560,t,.05,{type:'sawtooth',gain:.14,slideTo:880,filter:1700});tone(860,t+.045,.13,{type:'sawtooth',gain:.16,slideTo:430,filter:1500});noise(t,.06,.05,900,{type:'bandpass',q:1.5});},
-  sk_kan(){const t=T0();[[1180,.09,.5],[2960,.05,.38],[4130,.035,.3],[1760,.04,.45]].forEach(([f,g,d])=>tone(f,t,d,{type:'triangle',gain:g}));noise(t,.03,.06,3000,{type:'bandpass',q:2});},
-  sk_purun(){const t=T0();tone(430,t,.08,{type:'sine',gain:.2,slideTo:250});tone(290,t+.07,.1,{type:'sine',gain:.18,slideTo:520});tone(520,t+.16,.09,{type:'sine',gain:.12,slideTo:380});},
-  sk_shuwa(){const t=T0();noise(t,.45,.06,5200,{attack:.02});for(let i=0;i<7;i++)tone(1400+Math.random()*1400,t+.04+i*.045,.05,{type:'sine',gain:.035,slideTo:2600+Math.random()*800});},
   fukuShake(){const t=T0();for(let i=0;i<5;i++)noise(t+i*.11,.06,.05,1800+i*200,{type:'bandpass',q:2});},
   fuku(m=1){const t=T0();[523,659,784].forEach((f,i)=>tone(f,t+i*.07,.18,{type:'triangle',gain:.09}));if(m>=2)[1047,1319].forEach((f,i)=>tone(f,t+.24+i*.08,.25,{type:'sine',gain:.07}));if(m>=3){[1568,2093].forEach((f,i)=>tone(f,t+.42+i*.08,.35,{type:'sine',gain:.06}));noise(t+.42,.5,.03,7000,{attack:.05});}},
   block(){const t=T0()+.22;tone(1400,t,.09,{type:'triangle',gain:.1});tone(1000,t+.04,.12,{type:'triangle',gain:.07});},
@@ -2986,11 +2947,8 @@ const SFX={
   ach(){const t=T0();[79,84,88,91].forEach((m,i)=>tone(mf(m),t+i*.08,.35,{type:'triangle',gain:.08,echo:.4}));},
   over(){const t=T0();[64,60,57,52].forEach((m,i)=>tone(mf(m),t+i*.28,.4,{type:'triangle',gain:.14}));}
 };
-function sfx(name,...a){if(name==='guard')try{skinGuardFx();}catch(e){}   /* ワンちゃんの盾は音を消していても見た目で出す */
-  if(!AU.on.sfx)return;ensureAudio();if(!AU.ctx)return;
+function sfx(name,...a){  if(!AU.on.sfx)return;ensureAudio();if(!AU.ctx)return;
   /* おふざけ品（福袋のおまけ）：剣・盾・🧪の音を差しかえる。倒したときの音は残して、上に重ねる */
-  const sk=S&&S.skin;if(sk){const g=name==='clear'?a[0]:null,rep=(name==='kill'||g==='atk')?sk.atk:(g==='shield'||name==='guard')?sk.shield:g==='potion'?sk.potion:null;
-    if(rep&&SFX['sk_'+rep]){try{SFX['sk_'+rep]();}catch(e){}if(name!=='kill')return;}}
   try{SFX[name](...a);}catch(e){}}
 /* 鼓動：冒険中HPが3割を切ると鳴り続ける（1.5割未満で速くなる）。画面を開いているあいだは止める */
 (function heartLoop(){let gap=1200;try{if(typeof inGame!=='undefined'&&inGame&&S&&!TUT&&S.hp>0&&!modalOpen&&!dying&&!document.hidden){const r=S.hp/Math.max(1,S.maxHp);if(r<.3){sfx('beat');gap=r<.15?800:1200;}}}catch(e){}setTimeout(heartLoop,gap);})();
@@ -3577,8 +3535,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.38.5';
+const VERSION='0.38.6';
 const CHANGELOG=[
+  {v:'0.38.6',d:'2026-12-23',items:['🎁 福袋のおまけ（パネルの絵や音が変わるもの）はなくしました。パネルのひと目での見分けやすさを大事にします。福袋そのものはこれまでどおりです']},
   {v:'0.38.5',d:'2026-12-23',items:['🐉 竜騎士の覚醒技を強くしました。炎の竜が3頭、敵の多い縦の列から順に駆け抜け、通った敵に剣6本の攻撃×2。燃え上がります']},
   {v:'0.38.4',d:'2026-12-23',items:['🔥 竜の炎の見た目を作り直しました。根元で白く光り、昇りながら赤く冷えていく火になります','🔥 燃えている敵は、マスの下から熱がゆらぎ、火の粉が昇るようになりました']},
   {v:'0.38.3',d:'2026-12-22',items:['✨ 聖光：光の強さを、回復量の4分の3→6割（Lv3から1.25倍→同じだけ）にしました','💡 系統や覚醒技が働いた手に、画面下のその枠が光るようになりました','🎁 福袋で増えた品は、次に開いたお店で光ってお知らせします']},
@@ -4320,7 +4279,7 @@ function shareRun(prog){if(TUT||!S||!shareOn())return;try{if(!S.rid)S.rid=Math.r
   const R=S.run||{},nm=k=>(EK[k]&&EK[k].name)||k||'';
   const d={v:VERSION,vh:(S.vh||[]).join('>'),id:devId(),rid:S.rid,prog:prog?1:0,no:(ACH.st&&ACH.st.games)||0,cls:S.cls||'warrior',rnd:S.rndPick?1:0,floor:floorOf(),turn:S.turn,lv:S.level,kills:S.kills,chain:S.maxChain||0,clear:S.cleared||0,
     boss:(S.bossUp&&bossAlive())?nm(S.bossKind):'',killer:GIVEUP||prog?'':nm(S._topK),quit:!prog&&GIVEUP?1:0,min:R.t0?Math.round((Date.now()-R.t0)/60000):null,shops:R.shops||0,
-    up:R.up||{},skills:(S.skills||[]).map(x=>x.id),sku:R.sku||{},fuku:(R.fuku||[]).map(x=>x.join(':')).join(','),skin:(R.skin||[]).join(','),sys:S.sys||{},awk:S.awk||'',kiw:S.kiw||{},grow:(S.grow||[]).map(x=>x[0]+':'+x[1]).join(','),
+    up:R.up||{},skills:(S.skills||[]).map(x=>x.id),sku:R.sku||{},fuku:(R.fuku||[]).map(x=>x.join(':')).join(','),sys:S.sys||{},awk:S.awk||'',kiw:S.kiw||{},grow:(S.grow||[]).map(x=>x[0]+':'+x[1]).join(','),
     stat:{hp:S.maxHp,ar:S.maxArmor,base:S.baseDmg,wpn:S.weaponDmg,heal:S.healPer,arp:S.armorPer,gold:S.goldPer,mag:S.mag||0}};
   const body=new URLSearchParams();body.append(SHARE_ENTRY,JSON.stringify(d));
   TKCS.post(SHARE_URL,body);}catch(e){}}   // オフライン中はスマホにためておき、つながったら送る
