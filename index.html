@@ -441,6 +441,7 @@ html.clk #achToast{top:28px}
 #dollOv .dt{position:absolute;top:58%;text-align:center;font-weight:900;font-size:24px;line-height:1.35;color:#ffe6b8;text-shadow:0 2px 0 #000,0 0 12px rgba(0,0,0,.9);opacity:0;animation:dlT 1.9s ease-out .55s both}
 #dollOv .dt small{display:block;font-size:14px;font-weight:700;color:#fff;margin-top:6px}
 @keyframes dlT{0%{opacity:0;transform:translateY(10px) scale(.9)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.plt{color:#ffe08a;font-size:.78em;margin-left:2px;text-shadow:0 0 6px rgba(255,214,90,.7)}
 </style>
 </head>
 <body>
@@ -1731,15 +1732,22 @@ function fukuReveal(ic,nm,m,sub){const col=m>=3?'#ffcf5a':m===2?'#ffe08a':'#dfe8
   document.body.appendChild(o);sfx('fukuShake');setTimeout(()=>sfx('fuku',m),1050);const close=()=>{if(!o.parentNode)return;o.classList.add('out');setTimeout(()=>o.remove(),350);};o.onclick=()=>{if(performance.now()-t0>1200)close();};const t0=performance.now();setTimeout(close,2700);}
 /* 2026-12-23：お店の「道具」の枠（手袋の代わり。ユーザー「代わりに何か選択肢を増やしたい。お店なのに少ない」）。
    鍛える品（ずっと効く）から2つ＋道具（その場で効く・保険）から1つ。「今の強化か、今の助けか」を選ぶ */
-const DOLL_HP=.5,BOOK_K=.5,PLATE=[[.1,.6,'銅','🥉'],[.2,.3,'銀','🥈'],[.3,.1,'金','🥇']];
+const DOLL_HP=.5,BOOK_K=.5,PLATE_D=20,PLATE=[[.3,.6,'銅','🥉'],[.6,.3,'銀','🥈'],[1,.1,'金','🥇']];
+/* メッキ（2026-12-24：ユーザー「武器を鍛えると〇メッキは、やることは同じ？かぶってはいない？」）。鍛える＝ずっと少し、メッキ＝しばらく大きく。
+   PLATE_D 階のあいだだけ剣か盾が +30%/+60%/+100%。はがれると買ったときに足した分だけ戻る。塗り替えると前のメッキははがれる */
+function plateOff(msg){const P=S.plate;if(!P)return;if(P.k==='atk')S.weaponDmg=Math.max(1,S.weaponDmg-P.add);else{S.maxArmor=Math.max(1,S.maxArmor-P.add);S.armor=Math.min(S.armor,S.maxArmor);}S.plate=null;if(msg)log(msg);}
+/* 盾メッキの間に盾を鍛えると、メッキで大きくなった最大防御をもとに「🛡️1枚で戻る防御」の下限（S.armorPer）が決まり、はがれたあとも残ってしまう。鍛えるときはメッキの分を外して計算する */
+function noPlate(fn){const P=S.plate&&S.plate.k==='shield'?S.plate:null;if(P)S.maxArmor-=P.add;try{return fn();}finally{if(P)S.maxArmor+=P.add;}}
+function plateTick(){const P=S.plate;if(P&&floorOf()>=P.until){plateOff(`✨ ${P.nm}がはがれた`);if(!window.BOTFAST&&floorOf()%20)showBanner('✨',`${P.nm}がはがれた`,P.k==='atk'?'剣の攻撃力が元に戻った':'最大防御が元に戻った','#d8d8e8');updateAll();}}
 function toolOpt(){const L=['heal','book','sweep','plate'];if(!S.doll)L.push('doll');const k=L[rnd(L.length)];
   if(k==='heal')return {label:'❤️ 全回復の薬',desc:`HP ${S.hp}→${S.maxHp}・防御 ${S.armor}→${S.maxArmor}（その場で満タン）`,g:'❤️',apply:()=>{S.hp=S.maxHp;S.armor=S.maxArmor;flash('bHp');}};
   if(k==='book'){const n=Math.max(1,Math.round(S.xpNeed*BOOK_K));return {label:'📖 経験の書',desc:`経験 +${n}（今のレベルに必要な経験の半分）`,g:'📖',apply:()=>{gainXp(n);}};}
   if(k==='doll')return {label:'🧸 身代わり人形',desc:'倒れるはずの一撃を1回だけ身代わりに。HP半分・防御満タンで立ち上がる（持てるのは1つ）',g:'🧸',apply:()=>{S.doll=1;}};
   if(k==='sweep')return {label:'🧹 大掃除',desc:'盤面のパネルを敵ごと全部消して、新しく降らせる。消えた敵は倒したことになる（ボスも）',g:'🧹',apply:()=>{S._sweep=1;}};
   let x=Math.random(),t=PLATE[0];for(const q of PLATE){if((x-=q[1])<0){t=q;break;}}const sw=Math.random()<.5;
-  if(sw){const a=Math.max(1,Math.round(S.weaponDmg*t[0]));return {label:`${t[3]} ${t[2]}メッキの剣`,desc:`剣1本あたりの攻撃力 ${S.weaponDmg}→${S.weaponDmg+a}（今の+${t[0]*100}%）`,g:'⚔️',rare:t[2]==='金'?2:t[2]==='銀'?1:0,apply:()=>{S.weaponDmg+=a;}};}
-  const a=Math.max(1,Math.round(S.maxArmor*t[0]));return {label:`${t[3]} ${t[2]}メッキの盾`,desc:`最大防御 ${S.maxArmor}→${S.maxArmor+a}（今の+${t[0]*100}%）`,g:'🛡️',rare:t[2]==='金'?2:t[2]==='銀'?1:0,apply:()=>{S.maxArmor+=a;S.armor+=a;}};}
+  const old=S.plate?`（いまの${S.plate.nm}ははがれる）`:'',rare=t[2]==='金'?2:t[2]==='銀'?1:0,nm=`${t[2]}メッキ`;
+  if(sw){const base=S.weaponDmg-(S.plate&&S.plate.k==='atk'?S.plate.add:0),a=Math.max(1,Math.round(base*t[0]));return {label:`${t[3]} ${t[2]}メッキの剣`,desc:`${PLATE_D}階のあいだ、剣1本あたりの攻撃力 ${S.weaponDmg}→${base+a}（+${Math.round(t[0]*100)}%）。はがれると元に戻る${old}`,g:'⚔️',rare,apply:()=>{plateOff();S.plate={k:'atk',add:a,until:floorOf()+PLATE_D,nm};S.weaponDmg+=a;}};}
+  const base=S.maxArmor-(S.plate&&S.plate.k==='shield'?S.plate.add:0),a=Math.max(1,Math.round(base*t[0]));return {label:`${t[3]} ${t[2]}メッキの盾`,desc:`${PLATE_D}階のあいだ、最大防御 ${S.maxArmor}→${base+a}（+${Math.round(t[0]*100)}%）。はがれると元に戻る${old}`,g:'🛡️',rare,apply:()=>{plateOff();S.plate={k:'shield',add:a,until:floorOf()+PLATE_D,nm};S.maxArmor+=a;S.armor+=a;}};}
 /* 大掃除：盤面を敵ごと消して、新しいパネルを上から降らせる。消えた敵は撃破・経験値に数える。ボスが消えたら討伐（checkBoss） */
 function doSweep(){S._sweep=0;let k=0,xp=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(isEnemy(t)){k++;xp+=xpOf(t);}}
   if(!window.BOTFAST)sweepFx();for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=randTile(S);t.ry=r-N-1-Math.random()*.4;if(isEnemy(t))t.fresh=true;S.board[r][c]=t;}
@@ -1748,7 +1756,7 @@ function sweepFx(){const W=cv.width,H=cv.height;FLASH=performance.now();sfx('s_f
   cfx(520,(e,cs)=>{const x=-W*.2+W*1.4*e;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(x-W*.25,0,x,0);g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(1,'rgba(255,240,200,.55)');ctx.fillStyle=g;ctx.fillRect(x-W*.25,0,W*.25,H);ctx.restore();});}
 function sysShop(){const u=shUp(),p=[
     {label:`⚔️ 武器を鍛える（${buyN('武器を鍛える')+1}回目）`,desc:`剣1本あたりの攻撃力 ${S.weaponDmg}→${S.weaponDmg+cn('wpn')}`,g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
-    {label:`🛡️ 盾を鍛える（${buyN('盾を鍛える')+1}回目）`,desc:`最大防御 ${S.maxArmor}→${S.maxArmor+u}・🛡️1枚で戻る防御 ${arPer()}→${arPerAfter(u)}`,g:'🛡️',apply:()=>{const b=arPer();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;S.armorPer=Math.max(S.armorPer,b+1);}},
+    {label:`🛡️ 盾を鍛える（${buyN('盾を鍛える')+1}回目）`,desc:noPlate(()=>`最大防御 ${S.maxArmor}→${S.maxArmor+u}・🛡️1枚で戻る防御 ${arPer()}→${arPerAfter(u)}`)+(S.plate&&S.plate.k==='shield'?'（メッキの分をのぞく）':''),g:'🛡️',apply:()=>noPlate(()=>{const b=arPer();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;S.armorPer=Math.max(S.armorPer,b+1);})},
     {label:`🧪 調合の秘伝書（${buyN('調合の秘伝書')+1}回目）`,desc:`🧪1個の回復量 ${S.healPer}→${S.healPer+cn('pot')}`,g:'🧪',apply:()=>{S.healPer+=cn('pot');}},
   ];
   return p;}
@@ -2391,7 +2399,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip${GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.doll?'<small title="身代わり人形">🧸</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&sysOn()?`<span style="color:#c9a2ff">🪄×${magPow()}</span>`:''}${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip${GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.doll?'<small title="身代わり人形">🧸</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 剣×${S.weaponDmg}${S.plate&&S.plate.k==='atk'?`<small class="plt">✨${S.plate.until-floorOf()}</small>`:''}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}${S.plate&&S.plate.k==='shield'?`<small class="plt">✨${S.plate.until-floorOf()}</small>`:''}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&sysOn()?`<span style="color:#c9a2ff">🪄×${magPow()}</span>`:''}${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
@@ -3271,7 +3279,7 @@ function flashFloor(){const e=$('tTurn');e.classList.remove('flash');void e.offs
 function advanceFloor(msgs){
   if(TUT||S.bossFlag||bossAlive())return;
   S.fprog=(S.fprog||0)+1;if(S.fprog<2)return;
-  S.fprog=0;S.floor=floorOf()+1;const F=S.floor;if(S.kk)checkClassKills();flashFloor();
+  S.fprog=0;S.floor=floorOf()+1;const F=S.floor;if(S.kk)checkClassKills();flashFloor();plateTick();
   if(F%20===0){S.bossFlag=true;const k=bossKindAt(F);
     if(F===200&&k==='abyss')showBanner(`B${F}F`,'🧔 行商人','「コロシテコロシテコロシ」','#ff5a5a');
     else showBanner(`B${F}F`,bossFloorName(F),k==='abyss'?'世界の元凶が、目を覚ました。':`${EK[k].icon} ${EK[k].name}が待ち構えている。倒すまで先へは進めない。`,'#ff8a7a');
@@ -3580,8 +3588,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.38.9';
+const VERSION='0.39.0';
 const CHANGELOG=[
+  {v:'0.39.0',d:'2026-12-24',items:['✨ メッキが変わりました。20階のあいだだけ剣か盾が大きく強くなり（銅+30%・銀+60%・金+100%）、はがれると元に戻ります。残りの階は剣・盾の横に出ます','✨ 「鍛える＝ずっと少し」「メッキ＝しばらく大きく」で、選ぶ意味が分かれました']},
   {v:'0.38.9',d:'2026-12-23',items:['🧸 身代わり人形が働いたとき、はっきり分かるようになりました']},
   {v:'0.38.8',d:'2026-12-23',items:['📝 プレイ記録に、身代わり人形が働いた階と、大掃除で消した敵の数を残すようにしました']},
   {v:'0.38.7',d:'2026-12-23',items:['🧔 お店が変わりました。鍛える品（剣・盾・秘伝書）から2つと、道具から1つが並びます（ときどき福袋も）','🧰 道具：❤️全回復の薬・📖経験の書・🧸身代わり人形・🧹大掃除・メッキ（銅・銀・金）','🧸 「踏みとどまる」はなくなり、お店で買える身代わり人形になりました。倒れるはずの一撃を1回だけ防ぎ、HP半分・防御満タンで立ち上がります','💰 盗賊の手袋はなくなりました']},
