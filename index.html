@@ -1725,7 +1725,7 @@ function toolOpt(){const L=['heal','book','sweep','plate'];if(!S.doll)L.push('do
 /* 大掃除：盤面を敵ごと消して、新しいパネルを上から降らせる。消えた敵は撃破・経験値に数える。ボスが消えたら討伐（checkBoss） */
 function doSweep(){S._sweep=0;let k=0,xp=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(isEnemy(t)){k++;xp+=xpOf(t);}}
   if(!window.BOTFAST)sweepFx();for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=randTile(S);t.ry=r-N-1-Math.random()*.4;if(isEnemy(t))t.fresh=true;S.board[r][c]=t;}
-  S.kills+=k;const msgs=[`🧹 大掃除：${k}体を一掃`];if(xp)gainXp(xp);checkBoss(msgs);log(msgs.join(' ／ '));updateAll();}
+  S.kills+=k;const hadBoss=S.bossUp;if(S.run)(S.run.sweep||(S.run.sweep=[])).push([floorOf(),k].concat(hadBoss?['boss']:[]));const msgs=[`🧹 大掃除：${k}体を一掃`];if(xp)gainXp(xp);checkBoss(msgs);log(msgs.join(' ／ '));updateAll();}
 function sweepFx(){const W=cv.width,H=cv.height;FLASH=performance.now();sfx('s_fire');for(let r=0;r<N;r++)for(let c=0;c<N;c++){const [x,y]=cxy(r,c);setTimeout(()=>fxSparks(x,y,3,'#fff2c0',1.6,1),c*35+r*15);}
   cfx(520,(e,cs)=>{const x=-W*.2+W*1.4*e;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(x-W*.25,0,x,0);g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(1,'rgba(255,240,200,.55)');ctx.fillStyle=g;ctx.fillRect(x-W*.25,0,W*.25,H);ctx.restore();});}
 function sysShop(){const u=shUp(),p=[
@@ -1876,7 +1876,7 @@ function commitChain(){FALL_CAP=performance.now()+FALL_MAX;FALL_HOLD=0;
     /* 蘇りは画面中央に大きく出し、残り回数も見せる */
     showBanner('🧟 力尽きた……','よみがえった！',S.revive?`あと${S.revive}回 蘇れる`:'もう蘇れない','#9be37a');sfx('revive');vib([80,60,160]);flash('bHp');}
   /* 戦士の食いしばり(2026-12-13)：説明には書かない隠れた力。倒れるはずの一撃をHP1で耐える。10階ごとに1回(章ごとだと+1階で効かず、10階ごとで+14階) */
-  /* 2026-12-21：全職業に（ユーザー「戦士だけがそうなのは不公平」） */if(S.hp<=0&&S.doll){S.doll=0;S.hp=Math.max(1,Math.round(S.maxHp*DOLL_HP));S.armor=S.maxArmor;if(S.run)S.run.doll=(S.run.doll||0)+1;log(msgs.concat('🧸 身代わり人形が身代わりになった').join(' ／ '));dollFx();}
+  /* 2026-12-21：全職業に（ユーザー「戦士だけがそうなのは不公平」） */if(S.hp<=0&&S.doll){S.doll=0;S.hp=Math.max(1,Math.round(S.maxHp*DOLL_HP));S.armor=S.maxArmor;if(S.run){if(!Array.isArray(S.run.doll))S.run.doll=[];S.run.doll.push(floorOf());}log(msgs.concat('🧸 身代わり人形が身代わりになった').join(' ／ '));dollFx();}
   if(S.hp<=0&&GUTS&&S.gutsCh!==Math.ceil(floorOf()/10)){S.gutsCh=Math.ceil(floorOf()/10);S.hp=1;if(S.run)S.run.guts=(S.run.guts||0)+1;log(msgs.concat('💪 踏みとどまった').join(' ／ '));gutsFx();}
   if(S.hp<=0){S.hp=0;updateAll();dying=true;setTimeout(()=>{dying=false;if(inGame)gameOver();},Math.max(popLeft()+150,HURT_AT-performance.now()+450));return;}
   ensureMove();saveGame();updateAll();showNextPending();tutAfterCommit();
@@ -3561,8 +3561,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.38.7';
+const VERSION='0.38.8';
 const CHANGELOG=[
+  {v:'0.38.8',d:'2026-12-23',items:['📝 プレイ記録に、身代わり人形が働いた階と、大掃除で消した敵の数を残すようにしました']},
   {v:'0.38.7',d:'2026-12-23',items:['🧔 お店が変わりました。鍛える品（剣・盾・秘伝書）から2つと、道具から1つが並びます（ときどき福袋も）','🧰 道具：❤️全回復の薬・📖経験の書・🧸身代わり人形・🧹大掃除・メッキ（銅・銀・金）','🧸 「踏みとどまる」はなくなり、お店で買える身代わり人形になりました。倒れるはずの一撃を1回だけ防ぎ、HP半分・防御満タンで立ち上がります','💰 盗賊の手袋はなくなりました']},
   {v:'0.38.6',d:'2026-12-23',items:['🎁 福袋のおまけ（パネルの絵や音が変わるもの）はなくしました。パネルのひと目での見分けやすさを大事にします。福袋そのものはこれまでどおりです']},
   {v:'0.38.5',d:'2026-12-23',items:['🐉 竜騎士の覚醒技を強くしました。炎の竜が3頭、敵の多い縦の列から順に駆け抜け、通った敵に剣6本の攻撃×2。燃え上がります']},
@@ -4306,7 +4307,7 @@ function shareRun(prog){if(TUT||!S||!shareOn())return;try{if(!S.rid)S.rid=Math.r
   const R=S.run||{},nm=k=>(EK[k]&&EK[k].name)||k||'';
   const d={v:VERSION,vh:(S.vh||[]).join('>'),id:devId(),rid:S.rid,prog:prog?1:0,no:(ACH.st&&ACH.st.games)||0,cls:S.cls||'warrior',rnd:S.rndPick?1:0,floor:floorOf(),turn:S.turn,lv:S.level,kills:S.kills,chain:S.maxChain||0,clear:S.cleared||0,
     boss:(S.bossUp&&bossAlive())?nm(S.bossKind):'',killer:GIVEUP||prog?'':nm(S._topK),quit:!prog&&GIVEUP?1:0,min:R.t0?Math.round((Date.now()-R.t0)/60000):null,shops:R.shops||0,
-    up:R.up||{},skills:(S.skills||[]).map(x=>x.id),sku:R.sku||{},fuku:(R.fuku||[]).map(x=>x.join(':')).join(','),sys:S.sys||{},awk:S.awk||'',kiw:S.kiw||{},grow:(S.grow||[]).map(x=>x[0]+':'+x[1]).join(','),
+    up:R.up||{},skills:(S.skills||[]).map(x=>x.id),sku:R.sku||{},fuku:(R.fuku||[]).map(x=>x.join(':')).join(','),doll:Array.isArray(R.doll)?R.doll.join(','):'',sweep:(R.sweep||[]).map(x=>x.join(':')).join(','),sys:S.sys||{},awk:S.awk||'',kiw:S.kiw||{},grow:(S.grow||[]).map(x=>x[0]+':'+x[1]).join(','),
     stat:{hp:S.maxHp,ar:S.maxArmor,base:S.baseDmg,wpn:S.weaponDmg,heal:S.healPer,arp:S.armorPer,gold:S.goldPer,mag:S.mag||0}};
   const body=new URLSearchParams();body.append(SHARE_ENTRY,JSON.stringify(d));
   TKCS.post(SHARE_URL,body);}catch(e){}}   // オフライン中はスマホにためておき、つながったら送る
