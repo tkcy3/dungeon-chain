@@ -1375,9 +1375,10 @@ function awCtx(remove){const now=performance.now(),st={k:0,xp:0};
   const pct=(t,r,c,f,col)=>{const d=Math.max(1,Math.round(t.hp*f));hitNum(r,c,d,col||'#c9a2ff',f+.15);applyDmg(t,d);if(t.hp<=0){remove.add(r*N+c);st.k++;st.xp+=xpOf(t);}else t.hit=now;return d;};
   const crush=(t,r,c)=>{if(t.hp>0&&!t.boss&&t.hp<=t.maxHp*SYS_P.crushK){t.hp=0;remove.add(r*N+c);st.k++;st.xp+=xpOf(t);sysPop(r,c,'つぶれた','#c9a2ff');}};
   const col=()=>{let best=-1,bn=0;for(let c=0;c<N;c++){let n=0;for(let r=0;r<N;r++){const t=S.board[r][c];if(isEnemy(t)&&t.hp>0&&!remove.has(r*N+c))n++;}if(n>bn){bn=n;best=c;}}return best;};
+  const cols=n=>{const a=[];for(let c=0;c<N;c++){let k=0;for(let r=0;r<N;r++){const t=S.board[r][c];if(isEnemy(t)&&t.hp>0&&!remove.has(r*N+c))k++;}if(k)a.push([k,c]);}return a.sort((p,q)=>q[0]-p[0]).slice(0,n).map(p=>p[1]);};
   const top=n=>live().sort((a,b)=>b[0].hp-a[0].hp).slice(0,n);
   const fin=()=>{if(st.k){S.kills+=st.k;gainXp(st.xp);anomKills(st.k);}return st.k;};
-  return {live,hit,pct,crush,col,top,fin,st};}
+  return {live,hit,pct,crush,col,cols,top,fin,st};}
 const heal=n=>{const h=Math.min(Math.round(n),S.maxHp-S.hp);if(h>0){S.hp+=h;flash('bHp');}return Math.max(0,h);};
 const kTxt=k=>k?`、${k}体撃破`:'';
 /* 覚醒技だけの小さな演出（軽さ優先：円と四角だけ） */
@@ -1397,12 +1398,12 @@ const AWFX={
       ctx.globalAlpha=a*.9;ctx.fillStyle='#fff0c0';ctx.fillRect(0,top+cs*.3,W,cs*.05);});
     ps.forEach(([r,c])=>{const [x,y]=cxy(r,c);cfx(560,(e,cs)=>fxBlaze(x,y,e,cs,1),300+(N-1-r)*85);});setTimeout(()=>{if(inGame)shake();},300);},
   /* 竜騎士：金色の竜がうねりながら縦の列を駆け下り、通った敵が燃え上がる */
-  dragon(c){if(window.BOTFAST)return;const cs0=cv.width/N,x0=c*cs0+cs0/2,H=cv.height,D=900,run=.7;
+  dragon(c,dl0=0){if(window.BOTFAST)return;const cs0=cv.width/N,x0=c*cs0+cs0/2,H=cv.height,D=900,run=.7;
     cfx(D,(e,cs)=>{const k=Math.min(1,e/run),hy=-cs+(H+cs*3)*k,a=e<run?1:1-(e-run)/(1-run);ctx.globalCompositeOperation='lighter';
       for(let j=11;j>=0;j--){const y=hy-j*cs*.42,x=x0+Math.sin(y/cs*1.5+e*9)*cs*.42,R=cs*(.42-j*.026);fxGlow(x,y,R*1.5,j%2?'#ff8a1a':'#ffc84a',a*(1-j/13)*.8);}
-      const hx=x0+Math.sin(hy/cs*1.5+e*9)*cs*.42;fxGlow(hx,hy,cs*.55,'#fff2b0',a);ctx.globalAlpha=a;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(hx,hy,cs*.14,0,7);ctx.fill();});
-    for(let r=0;r<N;r++){const [x,y]=cxy(r,c),dl=D*run*((y+cs0)/(H+cs0*3));cfx(560,(e,cs)=>fxBlaze(x,y,e,cs,1),dl);setTimeout(()=>fxSparks(x,y,4,'#ffd54a',1.6,.8),dl+40);}
-    setTimeout(()=>{if(inGame){FLASH=performance.now();shake();}},D*run);},
+      const hx=x0+Math.sin(hy/cs*1.5+e*9)*cs*.42;fxGlow(hx,hy,cs*.55,'#fff2b0',a);ctx.globalAlpha=a;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(hx,hy,cs*.14,0,7);ctx.fill();},dl0);
+    for(let r=0;r<N;r++){const [x,y]=cxy(r,c),dl=dl0+D*run*((y+cs0)/(H+cs0*3));cfx(560,(e,cs)=>fxBlaze(x,y,e,cs,1),dl);setTimeout(()=>fxSparks(x,y,4,'#ffd54a',1.6,.8),dl+40);}
+    setTimeout(()=>{if(inGame){FLASH=performance.now();shake();}},dl0+D*run);},
   /* 重戦士：盤面の真ん中に銀の盾が浮かび、そこから金の槍が攻撃してきた敵へ飛ぶ */
   bulwark(ps){if(window.BOTFAST)return;const W=cv.width,cx=W/2,cy=cv.height/2;
     cfx(1000,(e,cs)=>{const sc=e<.2?1.35-.35*(e/.2):1,a=e<.2?e/.2:e<.6?1:1-(e-.6)/.4,w=cs*1.7*sc,h=cs*2*sc;ctx.globalCompositeOperation='lighter';
@@ -1561,7 +1562,8 @@ noHoldWrap(AWFX,['veil','dome','fog','warp']);
 const AWKDEF={
   /* 💪 戦士 */
   'fire+wall':{d:'盤面の下から炎の壁が立ちのぼり、敵全員に剣6本の攻撃×0.8。全員が燃える',need:10,fire(rm,msgs){const X=awCtx(rm),d=Math.round(awSw()*.8),ps=[];for(const [t,r,c] of X.live()){X.hit(t,r,c,d,'#ff9a4a');ps.push([r,c]);if(t.hp>0)t.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}AWFX.castle(ps);msgs.push(`🔥 炎の城塞：${ps.length}体に${d}${kTxt(X.fin())}`);}},
-  'fire+parry':{d:'敵がいちばん多い縦の列を、炎の竜が駆け抜ける。その列に剣6本の攻撃×3',need:10,fire(rm,msgs){const X=awCtx(rm),c=X.col();if(c<0)return;const d=awSw()*3,line=[];for(let r=0;r<N;r++){line.push([r,c]);const t=S.board[r][c];if(isEnemy(t)&&t.hp>0&&!rm.has(r*N+c))X.hit(t,r,c,d,'#ff7a22');}AWFX.dragon(c);msgs.push(`🐉 竜騎士：縦の列に${d}${kTxt(X.fin())}`);}},
+  'fire+parry':{d:'炎の竜が3頭、敵の多い縦の列から順に駆け抜ける。通った敵に剣6本の攻撃×2、燃え上がる',need:10,fire(rm,msgs){const X=awCtx(rm),cs3=X.cols(3);if(!cs3.length)return;const d=awSw()*2;let n=0;   /* 2026-12-23：1列×3では当たる敵が少なすぎた（ユーザー「竜騎士弱すぎ。やっと出ても特定列のみ」） */
+    cs3.forEach((c,i)=>{for(let r=0;r<N;r++){const t=S.board[r][c];if(isEnemy(t)&&t.hp>0&&!rm.has(r*N+c)){X.hit(t,r,c,d,'#ff7a22');n++;if(t.hp>0)t.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}AWFX.dragon(c,i*170);});msgs.push(`🐉 竜騎士：${n}体に${d}${kTxt(X.fin())}`);}},
   'drain+fire':{d:'赤紫の光の竜が盤面を渦を巻いて駆けめぐる。敵全員に剣6本の攻撃×0.8、与えた分の1割を吸う',need:10,fire(rm,msgs){const X=awCtx(rm),d=Math.round(awSw()*.8),ps=[];let tot=0;for(const [t,r,c] of X.live()){tot+=X.hit(t,r,c,d,'#ff6a4a');ps.push([r,c]);}AWFX.breath(ps,ps.slice(0,6));const h=heal(tot*.1);msgs.push(`🐲 魔竜：${ps.length}体に${d}${kTxt(X.fin())}`+(h?`・HP+${h}`:''));}},
   'parry+wall':{d:'次の敵のターン、攻撃をすべて受け止め、その攻撃の2倍を攻撃してきた敵に返す',need:10,fire(rm,msgs){const X=awCtx(rm),ps=[];for(const [t,r,c] of X.live()){if(t.fresh)continue;const a=enemyAtk(t),n=a.d+a.p;if(n<=0)continue;X.hit(t,r,c,n*2*awK(),'#8fc8ff');ps.push([r,c]);}S.dodge=1;AWFX.bulwark(ps);msgs.push(`🛡️ 重戦士：攻撃を受け止めて返した`+kTxt(X.fin()));}},
   'drain+wall':{d:'HPの多い敵3体を血の杭が貫く（剣6本の攻撃×2）。与えた分の2割を吸う',need:10,fire(rm,msgs){const X=awCtx(rm),d=awSw()*2;let tot=0;const ps=[];for(const [t,r,c] of X.top(3)){tot+=X.hit(t,r,c,d,'#ff4d6a');ps.push([r,c,t.hp<=0]);}AWFX.stakes(ps,ps.map(q=>[q[0],q[1]]));const h=heal(tot*.2);msgs.push(`🩸 鉄血の砦：${ps.length}体に${d}${kTxt(X.fin())}`+(h?`・HP+${h}`:''));}},
@@ -3575,8 +3577,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.38.4';
+const VERSION='0.38.5';
 const CHANGELOG=[
+  {v:'0.38.5',d:'2026-12-23',items:['🐉 竜騎士の覚醒技を強くしました。炎の竜が3頭、敵の多い縦の列から順に駆け抜け、通った敵に剣6本の攻撃×2。燃え上がります']},
   {v:'0.38.4',d:'2026-12-23',items:['🔥 竜の炎の見た目を作り直しました。根元で白く光り、昇りながら赤く冷えていく火になります','🔥 燃えている敵は、マスの下から熱がゆらぎ、火の粉が昇るようになりました']},
   {v:'0.38.3',d:'2026-12-22',items:['✨ 聖光：光の強さを、回復量の4分の3→6割（Lv3から1.25倍→同じだけ）にしました','💡 系統や覚醒技が働いた手に、画面下のその枠が光るようになりました','🎁 福袋で増えた品は、次に開いたお店で光ってお知らせします']},
   {v:'0.38.2',d:'2026-12-22',items:['🔊 音が鳴っていなかった12の系統（雷鎖・流星・重力・時止め・竜の炎・鉄壁・吸血の剣・強奪・狙撃・身のこなし・祝福・封印）に効果音をつけました。職業ごとに音のテーマがあります','🎁 福袋が出にくくなりました（100階までにだいたい2回）','🎁 福袋のおまけは、さらにめずらしくなり、手に入れたら見た目ではっきり分かるようになりました']},
