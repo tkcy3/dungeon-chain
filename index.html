@@ -427,6 +427,20 @@ html.clk #achToast{top:28px}
 .opt.rare1{box-shadow:inset 0 0 0 1px rgba(220,226,240,.7),0 0 10px rgba(210,220,240,.35)}
 .opt.rare2{box-shadow:inset 0 0 0 2px #ffd54a,0 0 16px rgba(255,213,74,.6);animation:rareG 1.6s ease-in-out infinite}
 @keyframes rareG{50%{box-shadow:inset 0 0 0 2px #ffe58a,0 0 26px rgba(255,213,74,.9)}}
+#dollOv{position:fixed;inset:0;z-index:61;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:dlBg 2.6s ease-out both}
+@keyframes dlBg{0%{background:rgba(120,0,0,.55)}25%{background:rgba(40,0,0,.45)}60%{background:rgba(0,0,0,.25)}100%{background:rgba(0,0,0,0)}}
+#dollOv .dl{position:absolute;font-size:110px;line-height:1;animation:dlIn .32s cubic-bezier(.3,1.5,.5,1) both,dlHit .28s ease-in-out .32s both,dlOut .01s linear .62s forwards;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6))}
+@keyframes dlIn{0%{transform:translateY(-60vh) scale(.6)}100%{transform:translateY(0) scale(1)}}
+@keyframes dlHit{0%,100%{transform:none}20%{transform:translateX(-10px) rotate(-8deg) scale(1.08)}50%{transform:translateX(9px) rotate(7deg) scale(.95);filter:brightness(2.2) drop-shadow(0 0 18px #fff)}80%{transform:translateX(-5px) rotate(-3deg)}}
+@keyframes dlOut{to{opacity:0}}
+#dollOv .dh{position:absolute;font-size:110px;line-height:1;opacity:0;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6))}
+#dollOv .dh1{clip-path:inset(0 50% 0 0);animation:dlL .8s cubic-bezier(.2,.6,.4,1) .62s both}
+#dollOv .dh2{clip-path:inset(0 0 0 50%);animation:dlR .8s cubic-bezier(.2,.6,.4,1) .62s both}
+@keyframes dlL{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(-90px,120px) rotate(-55deg)}}
+@keyframes dlR{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(90px,130px) rotate(60deg)}}
+#dollOv .dt{position:absolute;top:58%;text-align:center;font-weight:900;font-size:24px;line-height:1.35;color:#ffe6b8;text-shadow:0 2px 0 #000,0 0 12px rgba(0,0,0,.9);opacity:0;animation:dlT 1.9s ease-out .55s both}
+#dollOv .dt small{display:block;font-size:14px;font-weight:700;color:#fff;margin-top:6px}
+@keyframes dlT{0%{opacity:0;transform:translateY(10px) scale(.9)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -1197,7 +1211,11 @@ function feastFx(pv){if(window.BOTFAST)return;const r=cv.getBoundingClientRect()
   Object.assign(v.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
   v.innerHTML=`<div class="fw"></div><b>🛡️ 血の防壁<br><small>${pv}を防いだ</small></b>`;document.body.appendChild(v);setTimeout(()=>v.remove(),1500);
   const t=T0();[[880,0],[1320,.02],[660,.16]].forEach(([f,d])=>tone(f,t+d,.35,{type:'square',gain:.07,slideTo:f*.98}));noise(t,.06,.08,2400,{type:'highpass'});}
-function dollFx(){if(window.BOTFAST)return;setTimeout(()=>{if(!inGame)return;sfx('levelup');vib([30,40,30]);showBanner('🧸 身代わり人形','かわりに倒れてくれた！',`HP半分・防御満タンで立ち上がる`,'#ffd9a0');updateAll();},Math.max(0,HURT_AT-performance.now())+120);}
+/* 身代わり人形（2026-12-23 作り直し：ユーザー「身代わり人形が効いたの気づかなかった」）。
+   画面が赤く沈む → 人形が落ちてきて一撃を受ける → まっぷたつに割れて飛ぶ → HPバーが光って戻る。専用の音（ぽふっ＋上がる鐘） */
+function dollFx(){if(window.BOTFAST)return;setTimeout(()=>{if(!inGame)return;sfx('doll');vib([60,40,30,40,90]);
+  const o=document.createElement('div');o.id='dollOv';o.innerHTML='<div class="dl">🧸</div><div class="dh dh1">🧸</div><div class="dh dh2">🧸</div><div class="dt">身代わり人形が<br>かわりに倒れた！<small>HP半分・防御満タンで立ち上がる</small></div>';document.body.appendChild(o);
+  setTimeout(()=>{updateAll();flash('bHp');},700);setTimeout(()=>o.remove(),2600);},Math.max(0,HURT_AT-performance.now())+80);}
 function gutsFx(){if(window.BOTFAST)return;const at=Math.max(0,HURT_AT-performance.now())+60;
   setTimeout(()=>{const v=document.createElement('div');v.className='gutsv';document.body.appendChild(v);setTimeout(()=>v.remove(),1900);
     shake();vib([60,90,60,400]);const b=$('bHp');if(b){b.classList.remove('guts');void b.offsetWidth;b.classList.add('guts');setTimeout(()=>b.classList.remove('guts'),2000);}
@@ -2937,6 +2955,7 @@ const SFX={
   /* 系統の効果音（2026-12-22：16系統のうち12が無音だった。ユーザー「流星に効果音ない？」）
      このゲームの音をもとに職業ごとのテーマでそろえる（「オリジナル性を持たせたい」）：
      戦士＝剣の音と打撃音（clear atk・bash）／盗賊＝コインのチャリン（tcoin）／僧侶＝聖光の鐘（holy）／魔術師＝魔法陣の和音（mcircle 523・659・784・1047）。どれも合成なのでファイルは増えない */
+  doll(){const t=T0();noise(t,.12,.18,600,{type:'lowpass'});tone(140,t,.18,{type:'sine',gain:.22,slideTo:70});noise(t+.3,.08,.08,2500,{type:'bandpass',q:1.5});[659,880,1175,1568].forEach((f,i)=>tone(f,t+.62+i*.09,.5-i*.06,{type:'sine',gain:.05,attack:.01}));},
   s_fire(){const t=T0();busyTo(t+.35);withVar(()=>{noise(t,.5,.15,2600,{type:'bandpass',q:1.2,sweepTo:520,attack:.04});noise(t+.03,.45,.09,240,{type:'lowpass',attack:.06});tone(98,t,.45,{type:'sawtooth',gain:.03,slideTo:62,filter:420});});},
   s_wall(){const t=T0();withVar(()=>{tone(110,t,.22,{type:'square',gain:.04,slideTo:60});noise(t,.09,.08,900,{type:'lowpass'});tone(880,t,.5,{type:'triangle',gain:.024,slideTo:760});tone(1320,t+.01,.42,{type:'triangle',gain:.016,slideTo:1140});});},
   s_drain(){const t=T0();noise(t,.26,.04,500,{type:'bandpass',q:2,sweepTo:1600,attack:.06});tone(70,t+.22,.12,{type:'sine',gain:.1,slideTo:50});tone(70,t+.38,.12,{type:'sine',gain:.075,slideTo:50});},
@@ -3561,8 +3580,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.38.8';
+const VERSION='0.38.9';
 const CHANGELOG=[
+  {v:'0.38.9',d:'2026-12-23',items:['🧸 身代わり人形が働いたとき、はっきり分かるようになりました']},
   {v:'0.38.8',d:'2026-12-23',items:['📝 プレイ記録に、身代わり人形が働いた階と、大掃除で消した敵の数を残すようにしました']},
   {v:'0.38.7',d:'2026-12-23',items:['🧔 お店が変わりました。鍛える品（剣・盾・秘伝書）から2つと、道具から1つが並びます（ときどき福袋も）','🧰 道具：❤️全回復の薬・📖経験の書・🧸身代わり人形・🧹大掃除・メッキ（銅・銀・金）','🧸 「踏みとどまる」はなくなり、お店で買える身代わり人形になりました。倒れるはずの一撃を1回だけ防ぎ、HP半分・防御満タンで立ち上がります','💰 盗賊の手袋はなくなりました']},
   {v:'0.38.6',d:'2026-12-23',items:['🎁 福袋のおまけ（パネルの絵や音が変わるもの）はなくしました。パネルのひと目での見分けやすさを大事にします。福袋そのものはこれまでどおりです']},
