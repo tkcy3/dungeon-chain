@@ -423,6 +423,10 @@ html.clk #achToast{top:28px}
 /* 福袋で増えたぶん、開いているお店の品の数字も新しくなり、光って知らせる */
 .opt.upd{animation:optUpd 1.2s ease-in-out 3}
 @keyframes optUpd{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px #ffd54a,0 0 16px rgba(255,213,74,.8);background:rgba(255,213,74,.16)}}
+.opt.off{opacity:.45;filter:grayscale(.85);cursor:default}
+.opt.rare1{box-shadow:inset 0 0 0 1px rgba(220,226,240,.7),0 0 10px rgba(210,220,240,.35)}
+.opt.rare2{box-shadow:inset 0 0 0 2px #ffd54a,0 0 16px rgba(255,213,74,.6);animation:rareG 1.6s ease-in-out infinite}
+@keyframes rareG{50%{box-shadow:inset 0 0 0 2px #ffe58a,0 0 26px rgba(255,213,74,.9)}}
 </style>
 </head>
 <body>
@@ -1181,7 +1185,8 @@ function showLogHist(){if(!LOGH.length||!inGame)return;
   $('logClose').onclick=closeModal;}
 $('log').addEventListener('click',showLogHist);
 function flash(id){const e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}
-const GUTS=true,REFL=1;   // 鉄壁：防御で受けたぶんを敵に返す倍率
+const GUTS=false,REFL=1;   /* 2026-12-23：踏みとどまるはなくし、お店の🧸身代わり人形に（ユーザー） */
+const REFL_=0;   // 鉄壁：防御で受けたぶんを敵に返す倍率
 /* ゾンビが🛡️で傷をふさぐ量：1枚あたり最大HPの4%（前は1。2026-12-13、剣と体力＋武装で平均B99→B126） */
 const Z_HEAL=.04,zHealPer=()=>Math.max(1,S.maxHp*Z_HEAL);
 /* ギリギリ耐えた演出：画面のふちが赤く2回脈打ち、心臓の音が2回。HPのバーが白く光る */
@@ -1192,6 +1197,7 @@ function feastFx(pv){if(window.BOTFAST)return;const r=cv.getBoundingClientRect()
   Object.assign(v.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
   v.innerHTML=`<div class="fw"></div><b>🛡️ 血の防壁<br><small>${pv}を防いだ</small></b>`;document.body.appendChild(v);setTimeout(()=>v.remove(),1500);
   const t=T0();[[880,0],[1320,.02],[660,.16]].forEach(([f,d])=>tone(f,t+d,.35,{type:'square',gain:.07,slideTo:f*.98}));noise(t,.06,.08,2400,{type:'highpass'});}
+function dollFx(){if(window.BOTFAST)return;setTimeout(()=>{if(!inGame)return;sfx('levelup');vib([30,40,30]);showBanner('🧸 身代わり人形','かわりに倒れてくれた！',`HP半分・防御満タンで立ち上がる`,'#ffd9a0');updateAll();},Math.max(0,HURT_AT-performance.now())+120);}
 function gutsFx(){if(window.BOTFAST)return;const at=Math.max(0,HURT_AT-performance.now())+60;
   setTimeout(()=>{const v=document.createElement('div');v.className='gutsv';document.body.appendChild(v);setTimeout(()=>v.remove(),1900);
     shake();vib([60,90,60,400]);const b=$('bHp');if(b){b.classList.remove('guts');void b.offsetWidth;b.classList.add('guts');setTimeout(()=>b.classList.remove('guts'),2000);}
@@ -1680,7 +1686,9 @@ const shUp=()=>Math.max(2,Math.round(arUp(5,AR_PCT[0])*cn('shield')));
 /* 盗賊の手袋（2026-12-21）：+2固定だと、お店の値段（1.12倍ずつ上がる）に置いていかれて、中盤からは元が取れなかった（ユーザー「コインを選ぶ動機が薄すぎない？」）。
    今のお店の値段の1%ぶん上げる（最低+2）。1.5%だと序盤でも中盤でも買うほど得で、お店で迷う余地がなかった（ボット2：中盤に2回で+16〜37階→1%で+3〜11階） */
 /* 2026-12-22：手袋はお店に残す（3択の1枠をふさぐ役）。福袋では手袋のかわりに「その場でお店m回ぶんの💰」：手袋そのものは値段比例でずっと効くので、タダで2〜3回分もらうと雪だるまになる（試算で戦士+47階） */
-const GLOVE_K=.01,gloveUp=()=>Math.max(cn('glove'),Math.round(S.goldNeed*GLOVE_K));
+/* 2026-12-23 v0.38.7：手袋はお店からなくした（道具の枠に置きかえ）。以下は使っていない */const GLOVE_K=.01,GLOVE_MAX=3,gloveUp=()=>buyN('盗賊の手袋')>=GLOVE_MAX?0:Math.max(cn('glove'),Math.round(S.goldNeed*GLOVE_K));
+/* 2026-12-23：手袋は3回まで（GLOVE_MAX）。買い続けると💰1枚の価値が値段の何%かに保たれ、深い階でもお店が同じ間隔で来続けて、9回でお店も盾も剣も倍、戦士・魔術師がB200近くまで余裕で届いた（ボット B121→186・B126→184、ユーザー「余裕でした」）。
+   「値段の3%まで」の上限は値段と一緒に上がるので効かなかった（B186・B170）。3回までなら、いつ買うかの判断が生まれ、深い階ではお店が少しずつ遠のく */
 const buyN=k=>(S&&S.run&&S.run.up&&S.run.up[k])||0;
 /* 盾を鍛えるたび、🛡️1枚で戻る防御は必ず+1以上（2026-12-21） */
 const arPerAfter=u=>Math.max(arPer()+1,Math.round((S.maxArmor+u)*((S.cls==='heavy'?CK.heavyTile:AR_TILE)+((S.arUp||0)+1)*AR_UP)));
@@ -1703,11 +1711,28 @@ function fukuReveal(ic,nm,m,sub){const col=m>=3?'#ffcf5a':m===2?'#ffe08a':'#dfe8
   let sp='';for(let k=0;k<(m>=3?18:m===2?12:8);k++){const a=k/(m>=3?18:m===2?12:8)*Math.PI*2,d=90+Math.random()*70;sp+=`<span class="sp" style="--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px"></span>`;}
   o.innerHTML=`<div class="fb">🎁</div>${sp}<div class="card"><div class="fi">${ic}</div><div class="fm">${nm} ${m}回分！</div><div class="fs">${sub}</div></div>`;
   document.body.appendChild(o);sfx('fukuShake');setTimeout(()=>sfx('fuku',m),1050);const close=()=>{if(!o.parentNode)return;o.classList.add('out');setTimeout(()=>o.remove(),350);};o.onclick=()=>{if(performance.now()-t0>1200)close();};const t0=performance.now();setTimeout(close,2700);}
+/* 2026-12-23：お店の「道具」の枠（手袋の代わり。ユーザー「代わりに何か選択肢を増やしたい。お店なのに少ない」）。
+   鍛える品（ずっと効く）から2つ＋道具（その場で効く・保険）から1つ。「今の強化か、今の助けか」を選ぶ */
+const DOLL_HP=.5,BOOK_K=.5,PLATE=[[.1,.6,'銅','🥉'],[.2,.3,'銀','🥈'],[.3,.1,'金','🥇']];
+function toolOpt(){const L=['heal','book','sweep','plate'];if(!S.doll)L.push('doll');const k=L[rnd(L.length)];
+  if(k==='heal')return {label:'❤️ 全回復の薬',desc:`HP ${S.hp}→${S.maxHp}・防御 ${S.armor}→${S.maxArmor}（その場で満タン）`,g:'❤️',apply:()=>{S.hp=S.maxHp;S.armor=S.maxArmor;flash('bHp');}};
+  if(k==='book'){const n=Math.max(1,Math.round(S.xpNeed*BOOK_K));return {label:'📖 経験の書',desc:`経験 +${n}（今のレベルに必要な経験の半分）`,g:'📖',apply:()=>{gainXp(n);}};}
+  if(k==='doll')return {label:'🧸 身代わり人形',desc:'倒れるはずの一撃を1回だけ身代わりに。HP半分・防御満タンで立ち上がる（持てるのは1つ）',g:'🧸',apply:()=>{S.doll=1;}};
+  if(k==='sweep')return {label:'🧹 大掃除',desc:'盤面のパネルを敵ごと全部消して、新しく降らせる。消えた敵は倒したことになる（ボスも）',g:'🧹',apply:()=>{S._sweep=1;}};
+  let x=Math.random(),t=PLATE[0];for(const q of PLATE){if((x-=q[1])<0){t=q;break;}}const sw=Math.random()<.5;
+  if(sw){const a=Math.max(1,Math.round(S.weaponDmg*t[0]));return {label:`${t[3]} ${t[2]}メッキの剣`,desc:`剣1本あたりの攻撃力 ${S.weaponDmg}→${S.weaponDmg+a}（今の+${t[0]*100}%）`,g:'⚔️',rare:t[2]==='金'?2:t[2]==='銀'?1:0,apply:()=>{S.weaponDmg+=a;}};}
+  const a=Math.max(1,Math.round(S.maxArmor*t[0]));return {label:`${t[3]} ${t[2]}メッキの盾`,desc:`最大防御 ${S.maxArmor}→${S.maxArmor+a}（今の+${t[0]*100}%）`,g:'🛡️',rare:t[2]==='金'?2:t[2]==='銀'?1:0,apply:()=>{S.maxArmor+=a;S.armor+=a;}};}
+/* 大掃除：盤面を敵ごと消して、新しいパネルを上から降らせる。消えた敵は撃破・経験値に数える。ボスが消えたら討伐（checkBoss） */
+function doSweep(){S._sweep=0;let k=0,xp=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(isEnemy(t)){k++;xp+=xpOf(t);}}
+  if(!window.BOTFAST)sweepFx();for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=randTile(S);t.ry=r-N-1-Math.random()*.4;if(isEnemy(t))t.fresh=true;S.board[r][c]=t;}
+  S.kills+=k;const msgs=[`🧹 大掃除：${k}体を一掃`];if(xp)gainXp(xp);checkBoss(msgs);log(msgs.join(' ／ '));updateAll();}
+function sweepFx(){const W=cv.width,H=cv.height;FLASH=performance.now();sfx('s_fire');for(let r=0;r<N;r++)for(let c=0;c<N;c++){const [x,y]=cxy(r,c);setTimeout(()=>fxSparks(x,y,3,'#fff2c0',1.6,1),c*35+r*15);}
+  cfx(520,(e,cs)=>{const x=-W*.2+W*1.4*e;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(x-W*.25,0,x,0);g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(1,'rgba(255,240,200,.55)');ctx.fillStyle=g;ctx.fillRect(x-W*.25,0,W*.25,H);ctx.restore();});}
 function sysShop(){const u=shUp(),p=[
     {label:`⚔️ 武器を鍛える（${buyN('武器を鍛える')+1}回目）`,desc:`剣1本あたりの攻撃力 ${S.weaponDmg}→${S.weaponDmg+cn('wpn')}`,g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
     {label:`🛡️ 盾を鍛える（${buyN('盾を鍛える')+1}回目）`,desc:`最大防御 ${S.maxArmor}→${S.maxArmor+u}・🛡️1枚で戻る防御 ${arPer()}→${arPerAfter(u)}`,g:'🛡️',apply:()=>{const b=arPer();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;S.armorPer=Math.max(S.armorPer,b+1);}},
     {label:`🧪 調合の秘伝書（${buyN('調合の秘伝書')+1}回目）`,desc:`🧪1個の回復量 ${S.healPer}→${S.healPer+cn('pot')}`,g:'🧪',apply:()=>{S.healPer+=cn('pot');}},
-    {label:`💰 盗賊の手袋（${buyN('盗賊の手袋')+1}回目）`,desc:`💰1枚の価値 ${S.goldPer}→${S.goldPer+gloveUp()}（お店の値段が上がるほど大きく上がる）`,g:'💰',apply:()=>{S.goldPer+=gloveUp();}}];
+  ];
   return p;}
 function sysLevelOptions(){const own=sysKeys(),o=[];
   for(const k of own)if(sv(k)<SYS_LV){const nx=sv(k)+1,last=nx===SYS_LV&&own.length===SYS_MAX&&own.every(x=>x===k||sv(x)>=SYS_LV);
@@ -1851,7 +1876,8 @@ function commitChain(){FALL_CAP=performance.now()+FALL_MAX;FALL_HOLD=0;
     /* 蘇りは画面中央に大きく出し、残り回数も見せる */
     showBanner('🧟 力尽きた……','よみがえった！',S.revive?`あと${S.revive}回 蘇れる`:'もう蘇れない','#9be37a');sfx('revive');vib([80,60,160]);flash('bHp');}
   /* 戦士の食いしばり(2026-12-13)：説明には書かない隠れた力。倒れるはずの一撃をHP1で耐える。10階ごとに1回(章ごとだと+1階で効かず、10階ごとで+14階) */
-  /* 2026-12-21：全職業に（ユーザー「戦士だけがそうなのは不公平」） */if(S.hp<=0&&GUTS&&S.gutsCh!==Math.ceil(floorOf()/10)){S.gutsCh=Math.ceil(floorOf()/10);S.hp=1;if(S.run)S.run.guts=(S.run.guts||0)+1;log(msgs.concat('💪 踏みとどまった').join(' ／ '));gutsFx();}
+  /* 2026-12-21：全職業に（ユーザー「戦士だけがそうなのは不公平」） */if(S.hp<=0&&S.doll){S.doll=0;S.hp=Math.max(1,Math.round(S.maxHp*DOLL_HP));S.armor=S.maxArmor;if(S.run)S.run.doll=(S.run.doll||0)+1;log(msgs.concat('🧸 身代わり人形が身代わりになった').join(' ／ '));dollFx();}
+  if(S.hp<=0&&GUTS&&S.gutsCh!==Math.ceil(floorOf()/10)){S.gutsCh=Math.ceil(floorOf()/10);S.hp=1;if(S.run)S.run.guts=(S.run.guts||0)+1;log(msgs.concat('💪 踏みとどまった').join(' ／ '));gutsFx();}
   if(S.hp<=0){S.hp=0;updateAll();dying=true;setTimeout(()=>{dying=false;if(inGame)gameOver();},Math.max(popLeft()+150,HURT_AT-performance.now()+450));return;}
   ensureMove();saveGame();updateAll();showNextPending();tutAfterCommit();
   };
@@ -1915,7 +1941,7 @@ function levelOptions(){
   return opts;
 }
 function shopOptions(){
-  if(sysOn()){const o=pick(sysShop(),3);if(fukuRoll())o.push(fukuOpt());return o;}
+  if(sysOn()){const o=pick(sysShop(),2);o.push(toolOpt());if(fukuRoll())o.push(fukuOpt());return o;}
   const p=[
     {label:'⚔️ 武器を鍛える',desc:`剣1本あたりの攻撃力+${S.wpnUp||2}（現在${S.weaponDmg}）`,apply:()=>{S.weaponDmg+=S.wpnUp||2;}},
     {label:'🛡️ 鎧を新調',desc:`最大防御+${arUp(5,AR_PCT[0])}、防御+${arUp(5,AR_PCT[0])}`,apply:()=>{const u=arUp(5,AR_PCT[0]);S.maxArmor+=u;S.armor+=u;}},
@@ -1957,7 +1983,7 @@ function showNextPending(){
   sfx(kind==='level'?'level':'shop');
   const opts=kind==='level'?levelOptions():kind==='shop'?shopOptions():shieldOptions();
   if(!opts.length){S.pending.shift();showNextPending();return;}
-  const optsHtml=opts.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}<small>${o.desc}</small></button>`).join('');
+  const optsHtml=opts.map((o,i)=>`<button class="opt${o.off?' off':''}${o.rare===2?' rare2':o.rare===1?' rare1':''}" data-i="${i}"${o.off?' disabled':''}>${o.label}<small>${o.desc}</small></button>`).join('');
   if(kind==='level'){const lv=S.level-S.pending.slice(1).filter(k=>k==='level').length;
     openModal(`<div class="rays"></div><div class="lvnum"><small>Lv</small><span class="o">${lv-1}</span><i>→</i><b>${lv}</b></div>`+optsHtml,'m-lv');}
   else if(kind==='shop'){const pr=S.prices&&S.prices.length?S.prices.shift():0;openModal(shopHead(shopLine(),pr)+optsHtml+(S.cls==='gambler'?'<button class="gbtn" id="duGo">🃏 勝負する<small>勝てば2つ、負ければ何もなし。💰の価値が高いほど勝ちやすい</small></button>':''),'m-shop');
@@ -1965,7 +1991,7 @@ function showNextPending(){
   else if(kind==='shield')openModal(`<div class="smithhd"><span>🛡️</span><span class="hm">🔨</span></div>`+optsHtml,'m-smith');
   else openModal(`<h2>${head[0]}</h2><p style="text-align:center">${head[1]}</p>`+optsHtml);
   if(kind==='shop')$('mbox').querySelectorAll('.opt').forEach(b=>{if(fukuHi(opts[+b.dataset.i]))b.classList.add('upd');});
-  $('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking)return;const o=opts[+b.dataset.i];if(o.replaceId){chooseReplace(o.replaceId,kind,opts);return;}
+  $('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking)return;const o=opts[+b.dataset.i];if(o.off)return;if(o.replaceId){chooseReplace(o.replaceId,kind,opts);return;}
     const go=()=>{S._picking=0;if(kind==='shop'&&S.run)S.run.shops=(S.run.shops||0)+1;if(o.g&&!TUT)(S.grow||(S.grow=[])).push([floorOf(),o.g,kind==='shop'?1:0]);upCount(o);o.apply();if(kind==='shop'&&S.cls==='thief'&&THIEF_2&&!S._sh2&&opts.length>1){S._sh2=1;showShop2(opts.filter(x=>x!==o));return;}S._sh2=0;finishPending();};
     if(!window.BOTFAST){S._picking=1;gotAnim(b,kind);setTimeout(go,460);}else go();});
 }
@@ -2041,8 +2067,8 @@ function duTake(){let left=DU.n;const step=()=>{if(left<=0){if(S.run)S.run.shops
   step();}
 /* 盗賊はショップでもう1つ選べる */
 function showShop2(rest){updateAll();if(sysOn()){const nm=o=>String(o.label).replace(/（.*?）/g,'').trim(),F=sysShop();rest=rest.map(o=>{const f=F.find(x=>nm(x)===nm(o));return f&&(f.label!==o.label||f.desc!==o.desc)?Object.assign({},f,{_upd:1}):o;});}openModal(shopHead('🗝️ もう1つ、こっそり盗み取る',0)+rest.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}<small>${o.desc}</small></button>`).join(''),'m-shop');
-  $('mbox').querySelectorAll('.opt').forEach(b=>{const o=rest[+b.dataset.i];if(o._upd||fukuHi(o))b.classList.add('upd');});$('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking)return;const fin=()=>{S._picking=0;upCount(rest[+b.dataset.i]);rest[+b.dataset.i].apply();S._sh2=0;finishPending();};if(window.BOTFAST){fin();return;}S._picking=1;gotAnim(b,'shop');setTimeout(fin,460);});}
-function finishPending(){S.pending.shift();closeModal();if(!TUT){achState();achSave();}saveGame();updateAll();showNextPending();if(TUT&&TSTEPS[TUT.i].wait==='level'&&!S.pending.length)tutDone();}
+  $('mbox').querySelectorAll('.opt').forEach(b=>{const o=rest[+b.dataset.i];if(o._upd||fukuHi(o))b.classList.add('upd');});$('mbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S._picking||rest[+b.dataset.i].off)return;const fin=()=>{S._picking=0;upCount(rest[+b.dataset.i]);rest[+b.dataset.i].apply();S._sh2=0;finishPending();};if(window.BOTFAST){fin();return;}S._picking=1;gotAnim(b,'shop');setTimeout(fin,460);});}
+function finishPending(){S.pending.shift();closeModal();if(S._sweep)doSweep();if(!TUT){achState();achSave();}saveGame();updateAll();showNextPending();if(TUT&&TSTEPS[TUT.i].wait==='level'&&!S.pending.length)tutDone();}
 function chooseReplace(k,kind,opts){
   const d=SKILLS[k];
   openModal(`<h2>どのスキルと入れ替える？</h2><p style="text-align:center">新しく覚える：${d.icon} ${d.name}<br><small>${skillDesc(k)}</small></p>`+
@@ -2347,7 +2373,7 @@ function updateAll(){
   setBar('bXp',S.xp,S.xpNeed,`✨ 経験 ${S.xp}/${S.xpNeed}`);
   setBar('bGd',S.gold,S.goldNeed,`💰 ${S.gold}/${S.goldNeed}`);
   setBar('bSh',S.shieldPts,S.shieldNeed,`🔨 盾pt ${S.shieldPts}/${S.shieldNeed}`);
-  $('stats').innerHTML=`<span class="clsChip${GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&sysOn()?`<span style="color:#c9a2ff">🪄×${magPow()}</span>`:''}${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
+  $('stats').innerHTML=`<span class="clsChip${GUTS&&S.gutsCh===Math.ceil(floorOf()/10)?' scar':''}">${S.cls==='vampire'&&S.bat?'🦇':(CLASSES[S.cls]||CLASSES.warrior).ic} ${(CLASSES[S.cls]||CLASSES.warrior).n}${S.awk?'<small style="color:#ffd54a">✨</small>':''}${S.doll?'<small title="身代わり人形">🧸</small>':''}${S.curse?`<small style="color:#ff8a8a">呪${S.curse}</small>`:''}</span><span>⚔️ 剣×${S.weaponDmg}</span><span>🧪×${S.healPer}</span><span>🛡️×${arPer()}</span><span>💰×${S.goldPer}</span>${S.cls==='mage'&&sysOn()?`<span style="color:#c9a2ff">🪄×${magPow()}</span>`:''}${S.cls==='mage'&&MAG_ON?`<span style="color:#c9a2ff">📖${S.mag||6}</span>`:''}${S.cls==='vampire'&&!CK2.bat?`<span style="color:#ff6b7a">🩸${'●'.repeat(S.blood||0)}${'○'.repeat(BLOOD_MAX-(S.blood||0))}</span>`:''}`;
   const sk=$('skills');sk.innerHTML='';
   sk.classList.toggle('sys',sysOn());
   if(sysOn()){const own=sysKeys();for(let i=0;i<SYS_MAX;i++){const k=own[i],b=document.createElement('button');b.className='sk sysb'+(k?'':' empty');
@@ -3342,7 +3368,7 @@ const ACHS=[
   {id:'f250',ic:'🌠',n:'深淵の向こう',d:'B250Fに到達する'},
   {id:'f300',ic:'🪐',n:'終わりなき底',d:'B300Fに到達する'},
   {id:'s_nodmg',ic:'🫥',n:'影のように',d:'B10Fまで一度もHPを減らさずに到達する',secret:1},
-  {id:'s_1hp',ic:'🩹',n:'首の皮一枚',d:'HP1で踏みとどまる',secret:1},
+  {id:'s_1hp',ic:'🩹',n:'首の皮一枚',d:'HP1で生き残る',secret:1},
   {id:'s_overkill',ic:'💢',n:'過剰な正義',d:'倒すのに必要な量より100以上多いダメージを与える',secret:1},
   {id:'s_coward',ic:'🏳️',n:'賢明な撤退',d:'一手も動かずにあきらめる',secret:1},
   {id:'s_noshop',ic:'🪙',n:'清貧の旅',d:'行商人から一度も買わずにB40Fに到達する',secret:1},
@@ -3535,8 +3561,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.38.6';
+const VERSION='0.38.7';
 const CHANGELOG=[
+  {v:'0.38.7',d:'2026-12-23',items:['🧔 お店が変わりました。鍛える品（剣・盾・秘伝書）から2つと、道具から1つが並びます（ときどき福袋も）','🧰 道具：❤️全回復の薬・📖経験の書・🧸身代わり人形・🧹大掃除・メッキ（銅・銀・金）','🧸 「踏みとどまる」はなくなり、お店で買える身代わり人形になりました。倒れるはずの一撃を1回だけ防ぎ、HP半分・防御満タンで立ち上がります','💰 盗賊の手袋はなくなりました']},
   {v:'0.38.6',d:'2026-12-23',items:['🎁 福袋のおまけ（パネルの絵や音が変わるもの）はなくしました。パネルのひと目での見分けやすさを大事にします。福袋そのものはこれまでどおりです']},
   {v:'0.38.5',d:'2026-12-23',items:['🐉 竜騎士の覚醒技を強くしました。炎の竜が3頭、敵の多い縦の列から順に駆け抜け、通った敵に剣6本の攻撃×2。燃え上がります']},
   {v:'0.38.4',d:'2026-12-23',items:['🔥 竜の炎の見た目を作り直しました。根元で白く光り、昇りながら赤く冷えていく火になります','🔥 燃えている敵は、マスの下から熱がゆらぎ、火の粉が昇るようになりました']},
