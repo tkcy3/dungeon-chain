@@ -1058,7 +1058,7 @@ function enemyPhase(msgs,skipZ){
   /* 封印の鎖（僧侶、2026-12-20）：封印した敵は敵のターンのはじめに鎖で締めつけられる。本人「加護＋封印で全然敵を倒せない」→ 封印に倒す力を足し、加護は上限を小さく・光を多く */
   {let k=0,xp=0,n=0,dd=0;const now=performance.now();for(const [e,r,c] of all()){if(!(e.seal>0)||!e.sealD||exploded.has(r*N+c))continue;const d=e.sealD;n++;dd+=d;hitNum(r,c,d,'#c9b8ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);k++;xp+=xpOf(e);}else e.hit=now;}
    if(n){S._bk=(S._bk||0)+k;if(k){S.kills+=k;gainXp(xp);anomKills(k);}msgs.push(`⛓️ 鎖 ${n}体に${dd}`+(k?`、${k}体倒れた`:''));}}
-  if(S.wallT>0)S.refl=Math.max(S.refl||0,SYS_P.wallK*km('wall'));
+  if(S.wallT>0){S.refl=Math.max(S.refl||0,SYS_P.wallK*km('wall'));S._wallR=Math.round(S.maxArmor*SYS_P.wallP*km('wall'));}else S._wallR=0;   /* 2026-12-24：鉄壁のはね返しは最大防御の wallP（受け止めた分の1.5倍は敵の攻撃が弱く、100階でも1体9ほど。ユーザー「弱いかなぁ」） */
   for(const [e,r,c] of all()){
     if(e.fresh||e.frz>0||e.zmb>0||exploded.has(r*N+c))continue;
     const a=enemyAtk(e),k=bhOf(e),D=EK[kindOf(e)]||{};if(e.burn&&awk('fire','parry')){a.d=Math.round(a.d/2);a.p=Math.round(a.p/2);}if(S.goldFog>0&&a.d+a.p>0){a.d=Math.round(a.d/2);a.p=Math.round(a.p/2);}if(e.grav&&a.d+a.p>0){a.d=Math.round(a.d*SYS_P.gravAtk);a.p=Math.round(a.p*SYS_P.gravAtk);}if(fog&&a.d+a.p>0){a.d=Math.round(a.d/2);a.p=Math.round(a.p/2);fogN++;}total+=a.d;pierce+=a.p;if(a.d+a.p>0)atks.push([e,r,c,a.d,a.p]);if(a.d+a.p>(S._topA||0)){S._topA=a.d+a.p;S._topK=kindOf(e);}
@@ -1103,9 +1103,10 @@ function enemyPhase(msgs,skipZ){
     if(hvy){for(const [e,r,c,mv] of (S._pdef||[]))if(mv>0){const q=r*N+c;pd.set(q,(pd.get(q)||0)+mv);pv+=mv;}
       if(S._px){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]+(pd.get(y[1]*N+y[2])||0)>x[3]+x[4]+(pd.get(x[1]*N+x[2])||0)?y:x)),q=m[1]*N+m[2];pd.set(q,(pd.get(q)||0)+S._px);pv+=S._px;}}
       if(pv>0)S._hvy=1;}
-    if((bl>0&&total>0)||pv>0){const dead=new Set(),hit=new Set(),rp=[];let k=0,xp=0;
-    for(const [e,r,c,ad] of atks){const d=(total>0?Math.round(ad*bl/total*rf):0)+Math.round((pd.get(r*N+c)||0)*rf);if(d<=0||S.board[r][c]!==e)continue;hit.add(r*N+c);rp.push([r,c]);hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}
-    if(sv('wall')>=4){const d=Math.round((bl+pv)*SYS_P.reflAll);if(d>0)for(const [e,r,c] of all()){const q=r*N+c;if(hit.has(q)||exploded.has(q)||dead.has(q))continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){dead.add(q);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}}
+    const wr=S._wallR||0;S._wallR=0;
+    if((bl>0&&total>0)||pv>0||(wr>0&&total>0)){const dead=new Set(),hit=new Set(),rp=[];let k=0,xp=0;
+    for(const [e,r,c,ad] of atks){const d=(total>0&&ad>0?(wr>0?wr:Math.round(ad*bl/total*rf)):0)+Math.round((pd.get(r*N+c)||0)*rf);if(d<=0||S.board[r][c]!==e)continue;hit.add(r*N+c);rp.push([r,c]);hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}
+    if(sv('wall')>=4){const d=wr>0?Math.round(wr*SYS_P.reflAll+pv*SYS_P.reflAll):Math.round((bl+pv)*SYS_P.reflAll);if(d>0)for(const [e,r,c] of all()){const q=r*N+c;if(hit.has(q)||exploded.has(q)||dead.has(q))continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){dead.add(q);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}}
     msgs.push(`🧱 はね返した`+(pv?`（🌀そらした${pv}も上乗せ）`:'')+(k?`、${k}体撃破`:''));SYSFX.reflect(rp,sv('wall')>=4);if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);if(awk('drain','wall'))sysDrain(k,msgs,[...dead].map(q=>[(q/N)|0,q%N]));}}}
   /* 受け流し：上限を超えた分の半分を、いちばん強い敵に返す（Lv2）。血の輪舞（覚醒）では1/4を吸う（2026-12-16：ヴァンパイアから改名）（2026-12-15：1/2から。B200でもHP227/460と余裕すぎた） */
   if(S._pdef&&S._pdef.length&&sv('parry')>=2&&!S._hvy){let kk=0;for(const [e,r,c,mv] of S._pdef){if(S.board[r][c]!==e||exploded.has(r*N+c)||e.hp<=0)continue;const d=Math.round(mv*SYS_P.parryRet*km('parry'));if(d<=0)continue;hitNum(r,c,dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);S.kills++;gainXp(xpOf(e));kk++;}else e.hit=performance.now();}if(kk)msgs.push('🌀 そらした攻撃で倒した');}
@@ -1236,7 +1237,7 @@ const SYS_CLS={warrior:['fire','wall','parry','drain'],thief:['pick','rain','vit
 const sysOf=()=>SYS_CLS[(S&&S.cls)||'warrior']||SYS_CLS.warrior;
 const SYS={
   fire:{ic:'🔥',n:'竜の炎',lv:['攻撃を5つ以上つなぐと線が燃え、まわり8マスの敵も半分のダメージで焼く','焼かれた敵と、線の上で生き残った敵は、2ターン燃え続ける','燃えている敵が倒れると、隣の敵に火が移る','4つ以上で燃え、まわりにも同じダメージ']},
-  wall:{ic:'🧱',n:'鉄壁',lv:['🛡️を5つ以上つなぐと、次の敵の攻撃で防御が受け止めた分の1.5倍を、攻撃してきた敵に返す','鉄壁のあいだ、HPに入るダメージが半分','鉄壁が2ターン続く','はね返しが、盤面の敵全員に広がる']},
+  wall:{ic:'🧱',n:'鉄壁',lv:['🛡️を5つ以上つなぐと鉄壁（2ターン）。そのあいだ、攻撃してきた敵に最大防御の3割を返す（固いほど痛い）','鉄壁のあいだ、HPに入るダメージが半分','鉄壁が3ターン続く','はね返しが、盤面の敵全員に広がる']},
   parry:{ic:'🌀',n:'受け流し',lv:['攻撃を5つ以上つなぐと構え、次のターン、いちばん強い敵の攻撃をそらす（0にする）。そらした分だけ防御が回復する','そらした攻撃の半分を、その敵に返す','そらすのが、強い敵2体になる','1ターンにHPに入るダメージは、最大HPの30%まで（超えた分の半分も返す）']},
   drain:{ic:'🩸',n:'吸血の剣',lv:['剣で倒した敵1体ごとに、最大HPの2.5%回復','HPが半分以下だと、吸う量が2倍','HP満タンで吸った血が、最大HPを増やす','一度に4体以上倒すと、吸った血が壁になり、次の敵の攻撃を全部防ぐ（5ターンに1回）']},
   /* 盗賊（2026-12-16）。お金はどれも「次の店までの必要額の何%」で決める（店の値段に合わせて伸び、後半も効き目が変わらない） */
@@ -1267,7 +1268,7 @@ const AWK={'bolt+meteor':{n:'星雷',d:'雷が1回跳ねるたびに🔮魔力+1
 /* 系統の説明文：強奪は今の店までの額から、奪える💰を計算して入れる（2026-12-18） */
 function sysLv(k,i){const t=SYS[k].lv[i];if(k!=='pick'||!S||!S.goldNeed)return t.replace(/（今なら[^）]*）/,'');const m=km('pick');return t.replace('{a}',gNeedP(SYS_P.pickK[0]*m)).replace('{b}',gNeedP(SYS_P.pickK[1]*m)).replace('{c}',gNeedP(SYS_P.pickBig*m));}
 const SYS_P={pickHeal:.03,magK:1.1,crushK:.2,boltN:4,boltK:[.0364,.0545],boltJ:[1,2],meteorTh:[36,28],meteorK:.364,meteorSw:6,meteorSp:.5,gravN:[6,5],gravK:[.12,.2],gravAtk:.75,tsN:[9,8],tsCd:[8,6],tsEcho:[.35,.7],tsVul:1.2,bhK:.15,warpK:.2,   /* 魔術師（2026-12-20 ボットで合わせた）：案の数字（雷×0.4/0.6・3/5体、流星×2・魔力24/18、重力15/25%）だとB92から中央B300（上限）で強すぎ。何をつないでも毎ターン出るので、ほかの職業の系統より1回を小さく。この数字で6組 B100〜141 */
-  fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
+  fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,wallP:.3,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3,
   holyN:3,holyK:[.6,1]/* 2026-12-22：.75/1.25 では聖光＋封印B166・聖光＋加護B148で強すぎ（ユーザー「聖光つよすぎ」）→B135・B130 */,undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,robeL:1.3,swordK:.5,knightK:2,chainK:.15};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
@@ -1865,7 +1866,7 @@ function commitChain(){FALL_CAP=performance.now()+FALL_MAX;FALL_HOLD=0;
       /* 重戦士：つないだ🛡️のまわり（8方向）にいる敵だけを盾で殴る */
       if(S.cls==='heavy'){const near=new Set();cells.forEach(([r,c])=>{if(S.board[r][c].t!=='shield')return;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<N&&cc<N)near.add(rr*N+cc);}});const hb=aoe(Math.round(add*BASH),(t,r,c)=>near.has(r*N+c),'🏰 盾で殴る！','#8fc8ff');if(hb&&hb.length)CLSFX.heavy(hb,cells.filter(p=>tileAt(p).t==='shield'));}
       const og=over>0?Math.floor(over/4):0;if(og)addGold(og);
-      msgs.push(`防御+${used}`+(og?`（あふれ→💰+${og}）`:''));flash('bAr');if(sv('wall')&&n>=SYS_P.wallN){S.wallT=Math.max(S.wallT||0,sv('wall')>=3?2:1);msgs.push('🧱 鉄壁！');SYSFX.wall();if(awk('parry','wall')){S.mikiri=Math.max(S.mikiri||0,sv('parry')>=3?2:1);msgs.push('🌀 受け流しの構え');}}}
+      msgs.push(`防御+${used}`+(og?`（あふれ→💰+${og}）`:''));flash('bAr');if(sv('wall')&&n>=SYS_P.wallN){S.wallT=Math.max(S.wallT||0,sv('wall')>=3?3:2);   /* 2026-12-24：鉄壁は2ターン、Lv3で3ターン（前は1・2。元凶の3ターンに1回の大技に合わせにくかった） */msgs.push('🧱 鉄壁！');SYSFX.wall();if(awk('parry','wall')){S.mikiri=Math.max(S.mikiri||0,sv('parry')>=3?2:1);msgs.push('🌀 受け流しの構え');}}}
     else if(g==='potion'&&S.cls==='vampire'&&CK2.bat===2){}
     else if(g==='potion'&&S.cls==='vampire'&&!CK2.bat){const b0=S.blood||0;S.blood=Math.min(BLOOD_MAX,b0+bloodGain(n));msgs.push(S.blood>b0?`🩸 血をためた（次に倒したとき吸血×${1+S.blood*bloodK()}）`:`🩸 血はもう満ちている（×${1+S.blood*BLOOD_K}）`);}
     else if(g==='potion'&&sysOn()&&S.cls==='cleric'){const heal=Math.round(n*potPer()*mult),h=Math.min(heal,S.maxHp-S.hp);S.hp+=h;S.lastHeal=heal;if(h>0&&S.run)S.run.heal=1;let over=heal-h,ag=0;
@@ -3588,8 +3589,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.39.0';
+const VERSION='0.39.1';
 const CHANGELOG=[
+  {v:'0.39.1',d:'2026-12-24',items:['🧱 鉄壁を強くしました。はね返す量が「最大防御の3割」になり（固いほど痛い）、鉄壁が2ターン（Lv3で3ターン）続きます']},
   {v:'0.39.0',d:'2026-12-24',items:['✨ メッキが変わりました。20階のあいだだけ剣か盾が大きく強くなり（銅+30%・銀+60%・金+100%）、はがれると元に戻ります。残りの階は剣・盾の横に出ます','✨ 「鍛える＝ずっと少し」「メッキ＝しばらく大きく」で、選ぶ意味が分かれました']},
   {v:'0.38.9',d:'2026-12-23',items:['🧸 身代わり人形が働いたとき、はっきり分かるようになりました']},
   {v:'0.38.8',d:'2026-12-23',items:['📝 プレイ記録に、身代わり人形が働いた階と、大掃除で消した敵の数を残すようにしました']},
