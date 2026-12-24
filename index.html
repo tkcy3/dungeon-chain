@@ -526,6 +526,18 @@ html.clk #achToast{top:28px}
   };
   AudioNode.prototype.__tkBoost = 1;
 })();
+/* iPhone・iPad でも音が出るようにする（全ゲーム共通 2026-12-25）。
+   iPhone は「指を離したとき」（touchend・click）にしか音を出す許可をくれない。ゲームは指を置いたとき（pointerdown）に音を始めるので、
+   作られた音の出口（AudioContext）を覚えておき、指を離したときに止まったままなら動かし直す。Android・パソコンでは何も変わらない */
+(function(){
+  var C = window.AudioContext || window.webkitAudioContext; if (!C || window.__tkUnlock) return; window.__tkUnlock = 1;
+  var L = [];
+  function W(o){ var c = o === undefined ? new C() : new C(o); L.push(c); return c; }
+  W.prototype = C.prototype;
+  window.AudioContext = W; if (window.webkitAudioContext) window.webkitAudioContext = W;
+  function go(){ if (document.hidden) return; for (var i = 0; i < L.length; i++){ var s = L[i].state; if (s !== 'running' && s !== 'closed'){ try { var p = L[i].resume(); if (p && p.catch) p.catch(function(){}); } catch(e){} } } }
+  ['touchend', 'click', 'keydown'].forEach(function(k){ document.addEventListener(k, go, true); });
+})();
 </script>
 <script>
 /* AI実況収録モード（URLに ?rec を付けたときだけ）：保存先を「hiyori:」付きのキーに切り替える。
@@ -3589,8 +3601,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.39.1';
+const VERSION='0.39.2';
 const CHANGELOG=[
+  {v:'0.39.2',d:'2026-12-25',items:['🔊 iPhone・iPadで音が出なかったのを直しました']},
   {v:'0.39.1',d:'2026-12-24',items:['🧱 鉄壁を強くしました。はね返す量が「最大防御の3割」になり（固いほど痛い）、鉄壁が2ターン（Lv3で3ターン）続きます']},
   {v:'0.39.0',d:'2026-12-24',items:['✨ メッキが変わりました。20階のあいだだけ剣か盾が大きく強くなり（銅+30%・銀+60%・金+100%）、はがれると元に戻ります。残りの階は剣・盾の横に出ます','✨ 「鍛える＝ずっと少し」「メッキ＝しばらく大きく」で、選ぶ意味が分かれました']},
   {v:'0.38.9',d:'2026-12-23',items:['🧸 身代わり人形が働いたとき、はっきり分かるようになりました']},
