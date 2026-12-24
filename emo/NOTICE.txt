@@ -1,0 +1,2 @@
+These emoji images are from Noto Emoji (https://github.com/googlefonts/noto-emoji), Copyright 2013 Google LLC,
+licensed under the Apache License, Version 2.0 (see LICENSE). Files were minified with svgo; the artwork is unchanged.

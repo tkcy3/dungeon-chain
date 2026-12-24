@@ -442,6 +442,7 @@ html.clk #achToast{top:28px}
 #dollOv .dt small{display:block;font-size:14px;font-weight:700;color:#fff;margin-top:6px}
 @keyframes dlT{0%{opacity:0;transform:translateY(10px) scale(.9)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 .plt{color:#ffe08a;font-size:.78em;margin-left:2px;text-shadow:0 0 6px rgba(255,214,90,.7)}
+img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;pointer-events:none;-webkit-user-drag:none}
 </style>
 </head>
 <body>
@@ -884,8 +885,40 @@ const icoOf=e=>e.ic||EK[kindOf(e)].icon;
 /* 色違いの魔物：白や黒の絵文字にはCSSの色相回転が効かないので、絵文字の上に色を重ねて塗る */
 const TINT={skel_r:['#ff2a2a',.6],skel_b:['#2f8fff',.55],spider_r:['#ff1f1f',.72],ghost_b:['#2fb0ff',.55],bomb_b:['#2f86ff',.62]};
 const EMO_FAM='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif',TINT_C={};
+/* Androidと同じ絵文字の絵（Noto Emoji、Google・Apache License 2.0。emo/ に置いた絵）を、Android以外（iPhone・パソコン）でも使う。
+   2026-12-25 ユーザー「iOSだとキャラがダサくてもったいない」「Androidの絵文字をiOSでも使えるならそれで」。
+   盤面などキャンバスは drawEmo／textEmo で絵を貼り、画面の文字（HTML）は見張り役（MutationObserver）が絵文字を <img class="emo"> に置きかえる。
+   絵がまだ読めていないときは、これまでどおり端末の絵文字で描く。localStorage dchain_emo='1'/'0' で強制できる（ボット・テストは navigator.webdriver で切る） */
+const EMO_KEYS=new Set(["1f0cf", "1f195", "1f300", "1f305", "1f308", "1f30a", "1f30c", "1f311", "1f319", "1f31f", "1f320", "1f327", "1f32b", "1f331", "1f343", "1f344", "1f376", "1f377", "1f381", "1f386", "1f389", "1f392", "1f393", "1f396", "1f3a8", "1f3aa", "1f3ae", "1f3af", "1f3b2", "1f3b5", "1f3bc", "1f3c6", "1f3d5", "1f3dc", "1f3e0", "1f3ea", "1f3f0", "1f3f3", "1f3f9", "1f3fa", "1f400", "1f408_200d_2b1b", "1f409", "1f40c", "1f40d", "1f419", "1f421", "1f425", "1f432", "1f438", "1f43a", "1f440", "1f441", "1f446", "1f449", "1f44a", "1f451", "1f464", "1f479", "1f47a", "1f47b", "1f47e", "1f47f", "1f480", "1f48e", "1f493", "1f49a", "1f4a1", "1f4a2", "1f4a3", "1f4a4", "1f4a5", "1f4a7", "1f4a8", "1f4aa", "1f4ab", "1f4b0", "1f4be", "1f4c5", "1f4c8", "1f4ca", "1f4cb", "1f4d0", "1f4d5", "1f4d6", "1f4d8", "1f4dc", "1f4dd", "1f4e4", "1f4e5", "1f4f1", "1f4f2", "1f4f3", "1f4f6", "1f4ff", "1f507", "1f50a", "1f50b", "1f512", "1f517", "1f522", "1f525", "1f528", "1f52e", "1f54a", "1f56f", "1f570", "1f573", "1f577", "1f5d1", "1f5d3", "1f5dd", "1f5e1", "1f5e8", "1f5fa", "1f5ff", "1f608", "1f64c", "1f6e0", "1f6e1", "1f6f8", "1f7e4", "1f93a", "1f947", "1f948", "1f949", "1f95a", "1f978", "1f980", "1f982", "1f986", "1f987", "1f98e", "1f994", "1f996", "1f9a0", "1f9a5", "1f9a9", "1f9b4", "1f9cd", "1f9d4", "1f9d8", "1f9d9", "1f9db", "1f9df", "1f9e4", "1f9ea", "1f9ed", "1f9f0", "1f9f1", "1f9f2", "1f9f3", "1f9f8", "1f9f9", "1fa78", "1fa79", "1fa84", "1fa86", "1fa90", "1fa99", "1fa9c", "1faa6", "1faa8", "1fabc", "1fae5", "1fae8", "2194", "2195", "23e9", "23ed", "23f1", "23f3", "25b6", "2604", "2620", "2694", "2696", "2697", "2699", "26a0", "26a1", "26b0", "26c4", "26d3", "2702", "2705", "270b", "2728", "2744", "2753", "2754", "2764", "2795", "2b06", "2b07", "2b50"]);
+const EMO_ON=(()=>{try{const v=localStorage.getItem('dchain_emo');if(v)return v==='1';}catch(e){}if(navigator.webdriver)return false;return !/Android/i.test(navigator.userAgent);})();
+const EMO_IMG=new Map(),EMO_RE=/\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu,EMO_TEST=/\p{Extended_Pictographic}/u;
+const emoKey=ch=>[...ch].filter(c=>c!=='\uFE0F').map(c=>c.codePointAt(0).toString(16)).join('_');
+function emoImg(ch){if(!EMO_ON)return null;const k=emoKey(ch);if(!EMO_KEYS.has(k))return null;let im=EMO_IMG.get(k);
+  if(!im){im=new Image();im.onload=()=>{try{FACE_C.clear();}catch(e){}for(const q in TINT_C)delete TINT_C[q];};im.src='emo/'+k+'.svg';EMO_IMG.set(k,im);}return im.complete&&im.naturalWidth?im:null;}
+/* キャンバス：まん中・まん中ぞろえで描く絵文字1つ（F＝文字の大きさ）。Noto の書体で描いたときと同じ大きさ・位置に合わせた（絵は文字の1.185倍、中心は0.05文字ぶん上） */
+function drawEmo(g,ch,cx,cy,F){const im=emoImg(ch);if(!im){g.fillText(ch,cx,cy);return;}const S=F*1.185;g.drawImage(im,cx-S/2,cy-.05*F-S/2,S,S);}
+const fontPx=g=>{const m=/(\d+(?:\.\d+)?)px/.exec(g.font);return m?+m[1]:16;};
+/* キャンバス：絵文字まじりの文字（知らせの帯・飛び出す文字など）。mode 'fill' で絵を貼り、'stroke' では絵文字のところを空けて縁取りだけ */
+function textEmo(g,txt,x,y,mode){if(!EMO_ON||!EMO_TEST.test(txt)){mode==='stroke'?g.strokeText(txt,x,y):g.fillText(txt,x,y);return;}
+  const parts=[];let last=0;txt.replace(EMO_RE,(m,off)=>{if(off>last)parts.push([0,txt.slice(last,off)]);parts.push([1,m]);last=off+m.length;return m;});if(last<txt.length)parts.push([0,txt.slice(last)]);
+  const F=fontPx(g),W=parts.map(p=>g.measureText(p[1]).width),tot=W.reduce((a,b)=>a+b,0),al=g.textAlign,bl=g.textBaseline;
+  let cx=al==='center'?x-tot/2:al==='right'||al==='end'?x-tot:x;g.textAlign='left';
+  const mm=g.measureText('M'),cy=y+((mm.actualBoundingBoxDescent||0)-(mm.actualBoundingBoxAscent||F*.7))/2;
+  parts.forEach((p,i)=>{if(p[0]===0){mode==='stroke'?g.strokeText(p[1],cx,y):g.fillText(p[1],cx,y);}else if(mode!=='stroke'){const im=emoImg(p[1]);if(im){const S=F*1.12;g.drawImage(im,cx+W[i]/2-S/2,cy-S/2,S,S);}else g.fillText(p[1],cx,y);}cx+=W[i];});
+  g.textAlign=al;g.textBaseline=bl;}
+/* 画面の文字（HTML）：絵文字を絵に置きかえる */
+function emoText(n){const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|TITLE)$/.test(p.nodeName)||!EMO_TEST.test(n.data))return;
+  const t=n.data,frag=document.createDocumentFragment();let last=0,hit=0;t.replace(EMO_RE,(m,off)=>{const k=emoKey(m);if(!EMO_KEYS.has(k))return m;if(off>last)frag.append(t.slice(last,off));
+    const im=document.createElement('img');im.className='emo';im.alt=m;im.draggable=false;im.onerror=()=>im.replaceWith(m);im.src='emo/'+k+'.svg';frag.append(im);last=off+m.length;hit=1;return m;});
+  if(!hit)return;if(last<t.length)frag.append(t.slice(last));n.replaceWith(frag);}
+function emoDom(root){if(root.nodeType===3){emoText(root);return;}if(root.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA)$/.test(root.nodeName))return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(emoText);}
+if(EMO_ON){const go=()=>{emoDom(document.body);new MutationObserver(ms=>{if(window.BOTFAST)return;for(const m of ms){if(m.type==='characterData')emoText(m.target);else m.addedNodes.forEach(emoDom);}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  /* 盤面に出る絵は先に読んでおく（オフライン用にも保存される） */
+  try{[...Object.values(ICON),...Object.values(EK).map(k=>k.icon),'🧔','👆','💪','🧙','🙏','🗡️','🔥','💥','✨'].forEach(emoImg);}catch(e){}};
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):setTimeout(go,0);}
+
 function tintCanvas(k,ic,w){const key=k+ic+w;if(TINT_C[key])return TINT_C[key];const [col,a]=TINT[k],c=document.createElement('canvas');c.width=c.height=Math.max(1,Math.round(w));
-  const x=c.getContext('2d');x.font=`${w*.46}px ${EMO_FAM}`;x.textAlign='center';x.textBaseline='middle';x.fillText(ic,w/2,w*.46);
+  const x=c.getContext('2d');x.font=`${w*.46}px ${EMO_FAM}`;x.textAlign='center';x.textBaseline='middle';drawEmo(x,ic,w/2,w*.46,w*.46);
   x.globalCompositeOperation='source-atop';x.globalAlpha=a;x.fillStyle=col;x.fillRect(0,0,w,w);return TINT_C[key]=c;}
 /* 図鑑・お知らせ用（HTML） */
 function iconHtml(k){const D=EK[k];if(!D)return '';if(TINT[k])return `<img src="${tintCanvas(k,D.icon,96).toDataURL()}" alt="" style="width:2.17em;height:2.17em;margin:-.6em -.58em -.55em;vertical-align:middle">`;
@@ -2553,7 +2586,7 @@ window.addEventListener('resize',()=>{if(inGame)layout();});
 /* re-fit the board whenever a HUD row changes height (e.g. the class/kit row or the tutorial line fills in after the board was sized) */
 try{const ro=new ResizeObserver(()=>{if(inGame)layout();});['top','bars','stats','preview','log','skills'].forEach(id=>ro.observe($(id)));}catch(e){}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-function label(txt,x,y,color,size,align){ctx.font=`800 ${size}px system-ui,sans-serif`;ctx.textAlign=align;ctx.lineWidth=size*.28;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(txt,x,y);ctx.fillStyle=color;ctx.fillText(txt,x,y);}
+function label(txt,x,y,color,size,align){ctx.font=`800 ${size}px system-ui,sans-serif`;ctx.textAlign=align;ctx.lineWidth=size*.28;ctx.strokeStyle='rgba(0,0,0,.85)';textEmo(ctx,txt,x,y,'stroke');ctx.fillStyle=color;textEmo(ctx,txt,x,y);}
 function frame(t){
   const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;FDT=dt;
   if(S&&inGame){
@@ -2577,7 +2610,7 @@ function faceCache(key,cs,paint){let c=FACE_C.get(key);if(c)return c;if(FACE_C.s
   c=document.createElement('canvas');c.width=c.height=Math.ceil(cs);const keep=ctx;ctx=c.getContext('2d');try{paint();}finally{ctx=keep;}FACE_C.set(key,c);return c;}
 function tileFace(t,cs,emojiFont,x,y){const pad=cs*.05;
     ctx.font=emojiFont;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
-    {const kd=isEnemy(t)&&kindOf(t);if(kd&&TINT[kd]&&!t.ic)ctx.drawImage(tintCanvas(kd,icoOf(t),cs),x,y,cs,cs);else{const fl=t.merchant?'invert(.85) hue-rotate(160deg) contrast(1.7) brightness(.85)':kd&&EK[kd].flt;if(fl)ctx.filter=fl;ctx.fillText(isEnemy(t)?icoOf(t):ICON[t.t],x+cs/2,y+cs*.46);if(fl)ctx.filter='none';}}
+    {const kd=isEnemy(t)&&kindOf(t);if(kd&&TINT[kd]&&!t.ic)ctx.drawImage(tintCanvas(kd,icoOf(t),cs),x,y,cs,cs);else{const fl=t.merchant?'invert(.85) hue-rotate(160deg) contrast(1.7) brightness(.85)':kd&&EK[kd].flt;if(fl)ctx.filter=fl;drawEmo(ctx,isEnemy(t)?icoOf(t):ICON[t.t],x+cs/2,y+cs*.46,fontPx(ctx));if(fl)ctx.filter='none';}}
     if(isEnemy(t)){
       const fs=cs*.24;ctx.textBaseline='alphabetic';
       const k=bhOf(t);
@@ -3132,7 +3165,7 @@ function drawGuide(now,cs){
       ctx.strokeStyle=`rgba(255,215,90,${.6*alpha})`;ctx.lineWidth=cs*.1;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();}
   }
   ctx.globalAlpha=alpha;ctx.font=`${cs*.55}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText('👆',x+cs*.1,y+cs*.36);ctx.restore();
+  drawEmo(ctx,'👆',x+cs*.1,y+cs*.36,fontPx(ctx));ctx.restore();
 }
 
 /* ---------- chain praise effects ---------- */
@@ -3188,7 +3221,7 @@ function drawFx(now,dt,cs){
   FLOATS=FLOATS.filter(f=>now-f.t0<(f.dur||1100));
   for(const f of FLOATS){const e=(now-f.t0)/(f.dur||1100);let fs=cs*(f.sz||.28);ctx.save();ctx.globalAlpha=e>.7?1-(e-.7)/.3:1;ctx.font=`800 ${fs}px system-ui,sans-serif`;
     const w=ctx.measureText(f.text).width;const x=Math.min(W-w/2-4,Math.max(w/2+4,f.x)),y=Math.max(fs,f.y-e*cs*.9);
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=fs*.25;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(f.text,x,y);ctx.fillStyle=f.col||'#ffe08a';ctx.fillText(f.text,x,y);ctx.restore();}
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=fs*.25;ctx.strokeStyle='rgba(0,0,0,.9)';textEmo(ctx,f.text,x,y,'stroke');ctx.fillStyle=f.col||'#ffe08a';textEmo(ctx,f.text,x,y);ctx.restore();}
   /* 狙い撃ち：照準がキュッと縮んで当たる */
   RETS=RETS.filter(r=>now-r.t0<350);for(const r of RETS){const e=(now-r.t0)/350,x=r.p[1]*cs+cs/2,y=r.p[0]*cs+cs/2,R=cs*(.7-.4*e);ctx.save();ctx.globalAlpha=1-e*.6;ctx.strokeStyle='#ff5a5a';ctx.lineWidth=cs*.05;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.stroke();ctx.beginPath();[[0,-1],[0,1],[-1,0],[1,0]].forEach(([dx,dy])=>{ctx.moveTo(x+dx*R*.5,y+dy*R*.5);ctx.lineTo(x+dx*R*1.2,y+dy*R*1.2);});ctx.stroke();ctx.restore();}
   // praise text
@@ -3199,11 +3232,11 @@ function drawFx(now,dt,cs){
     let f=cs*(.55+POP.tier*.06);ctx.font=`900 ${f}px system-ui,sans-serif`;
     const w=ctx.measureText(POP.text).width;if(w>W*.92){f*=W*.92/w;ctx.font=`900 ${f}px system-ui,sans-serif`;}
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
-    ctx.lineWidth=f*.22;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(POP.text,0,0);
+    ctx.lineWidth=f*.22;ctx.strokeStyle='rgba(0,0,0,.9)';textEmo(ctx,POP.text,0,0,'stroke');
     if(POP.color==='rainbow'){const g=ctx.createLinearGradient(-W/2,0,W/2,0);for(let i=0;i<=6;i++)g.addColorStop(i/6,rainbow(now,i*60));ctx.fillStyle=g;}else ctx.fillStyle=POP.color;
-    ctx.fillText(POP.text,0,0);
+    textEmo(ctx,POP.text,0,0);
     const line=(txt,yy,col)=>{let f2=cs*.26;ctx.font=`800 ${f2}px system-ui,sans-serif`;const w2=ctx.measureText(txt).width;if(w2>W*.94){f2*=W*.94/w2;ctx.font=`800 ${f2}px system-ui,sans-serif`;}
-      ctx.lineWidth=f2*.25;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(txt,0,yy);ctx.fillStyle=col;ctx.fillText(txt,0,yy);};
+      ctx.lineWidth=f2*.25;ctx.strokeStyle='rgba(0,0,0,.9)';textEmo(ctx,txt,0,yy,'stroke');ctx.fillStyle=col;textEmo(ctx,txt,0,yy);};
     if(POP.sub)line(POP.sub,f*.85,'#fff');
     if(POP.sub2)line(POP.sub2,f*.85+cs*.34,'#ffe08a');
     ctx.restore();}}
@@ -3340,9 +3373,9 @@ function drawBanner(now,cs){
   ctx.textAlign='center';ctx.textBaseline='middle';
   const MF='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
   const fit=(t,f,wt)=>{ctx.font=`${wt} ${f}px ${MF}`;const w=ctx.measureText(t).width;if(w>W*.9){f*=W*.9/w;ctx.font=`${wt} ${f}px ${MF}`;}return f;};
-  let f=fit(BANNER.top,cs*.3,800);ctx.fillStyle='#bbb';ctx.fillText(BANNER.top,W/2,W*.36);
-  f=fit(BANNER.main,cs*.52,900);ctx.lineWidth=f*.18;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(BANNER.main,W/2,W*.47+(1-al)*cs*.1);ctx.fillStyle=BANNER.col;ctx.fillText(BANNER.main,W/2,W*.47+(1-al)*cs*.1);
-  if(BANNER.sub){f=fit(BANNER.sub,cs*.24,700);ctx.fillStyle='#eee';ctx.fillText(BANNER.sub,W/2,W*.6);}
+  let f=fit(BANNER.top,cs*.3,800);ctx.fillStyle='#bbb';textEmo(ctx,BANNER.top,W/2,W*.36);
+  f=fit(BANNER.main,cs*.52,900);ctx.lineWidth=f*.18;ctx.strokeStyle='rgba(0,0,0,.9)';textEmo(ctx,BANNER.main,W/2,W*.47+(1-al)*cs*.1,'stroke');ctx.fillStyle=BANNER.col;textEmo(ctx,BANNER.main,W/2,W*.47+(1-al)*cs*.1);
+  if(BANNER.sub){f=fit(BANNER.sub,cs*.24,700);ctx.fillStyle='#eee';textEmo(ctx,BANNER.sub,W/2,W*.6);}
   ctx.restore();
 }
 function floorTip(){
@@ -3602,8 +3635,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.39.3';
+const VERSION='0.39.4';
 const CHANGELOG=[
+  {v:'0.39.4',d:'2026-12-25',items:['🖼️ iPhone・iPad・パソコンでも、キャラや絵文字がAndroidと同じ絵になりました（Noto Emoji）']},
   {v:'0.39.3',d:'2026-12-25',items:['🔊 iPhone・iPadで、BGMがONのときはマナーモードでも音が鳴るようにしました（♪でBGMを消すと、ほかのアプリの音と一緒に鳴らせます）']},
   {v:'0.39.2',d:'2026-12-25',items:['🔊 iPhone・iPadで音が出なかったのを直しました']},
   {v:'0.39.1',d:'2026-12-24',items:['🧱 鉄壁を強くしました。はね返す量が「最大防御の3割」になり（固いほど痛い）、鉄壁が2ターン（Lv3で3ターン）続きます']},
@@ -3866,7 +3900,8 @@ function showSettings(back,msg){
     <button class="prow" id="stVer"><span class="ri">📋</span><span class="rt">更新内容${verUnseen()?'<span class="newb">NEW</span>':''}</span><span class="rs">v${VERSION} ›</span></button>
     ${isApp()?'':'<button class="prow" id="stA2h"><span class="ri">📲</span><span class="rt">ホーム画面に追加<br><small style="color:#b9adc0;font-size:12.5px">全画面ですぐ遊べる</small></span><span class="rs">›</span></button>'}
     ${inGame?'':'<button class="prow" id="stData" style="margin-top:14px"><span class="ri">🗑️</span><span class="rt">記録のリセット</span><span class="rs">›</span></button><button class="prow danger" id="stWipe"><span class="ri">⚠️</span><span class="rt">すべて初期化</span><span class="rs">›</span></button>'}
-    ${msg?`<p id="stMsg" style="text-align:center;color:#8fe08f;font-size:14.5px">${msg}</p>`:''}`);
+    ${msg?`<p id="stMsg" style="text-align:center;color:#8fe08f;font-size:14.5px">${msg}</p>`:''}
+    <p style="text-align:center;color:#8b8094;font-size:11.5px;margin-top:16px">絵文字の絵：Noto Emoji（Google・Apache License 2.0）</p>`);
   const segOn=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(+b.dataset.v);showSettings();});
   segOn('stB',n=>{AU.on.bgm=n===0;AU.on.bv=2;saveAudio();setBgmVol();refreshAudioBtns();if(AU.on.bgm){if(onTitle())titleBgm();else if(inGame)bgmStart();}if(!AU.on.bgm)bgmStop();});
   segOn('stM',n=>{const o=n===1;if(o===!!AU.on.orig)return;AU.on.orig=o;AU.lead=null;AU.lead0=null;saveAudio();bgmTone();if(AU.playing){const md=AU.mode;bgmStop();AU.mode=md;bgmStart();}});
@@ -4075,7 +4110,7 @@ const CLSFX={
     if(ps.length){sfx('holy');if(ps.length>=3)setTimeout(()=>{if(inGame)shake();},200);}},
   /* 重戦士：つないだ🛡️から、となりの敵へ盾をゴンと叩きつける */
   heavy(hits,shields){hits.slice(0,8).forEach(([r,c],i)=>{let src=shields[0],bd=99;for(const p of shields){const d=Math.max(Math.abs(p[0]-r),Math.abs(p[1]-c));if(d<bd){bd=d;src=p;}}const [x0,y0]=cxy(src[0],src[1]),[x,y]=cxy(r,c);
-      cfx(300,(e,cs)=>{const k=e<.15?(e/.15)**2:1,px=x0+(x-x0)*k*.75,py=y0+(y-y0)*k*.75,a=e<.15?1:1-(e-.15)/.85;ctx.globalAlpha=a;ctx.font=`${cs*(.5+.15*Math.min(1,e/.15))}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🛡️',px,py);
+      cfx(300,(e,cs)=>{const k=e<.15?(e/.15)**2:1,px=x0+(x-x0)*k*.75,py=y0+(y-y0)*k*.75,a=e<.15?1:1-(e-.15)/.85;ctx.globalAlpha=a;ctx.font=`${cs*(.5+.15*Math.min(1,e/.15))}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';drawEmo(ctx,'🛡️',px,py,fontPx(ctx));
         if(e>.15){const q=(e-.15)/.85;ctx.strokeStyle='#8fc8ff';ctx.lineWidth=cs*.07*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.2+.55*q),0,7);ctx.stroke();ctx.lineWidth=cs*.035*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.1+.35*q),0,7);ctx.stroke();}},i*20);
       setTimeout(()=>sfx('bash'),i*110+170);});},
   /* ヴァンパイア：倒した敵の血が、HPのバーへ吸われていく */
