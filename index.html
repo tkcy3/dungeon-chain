@@ -2929,7 +2929,8 @@ var BGM1={on:()=>!!AU.on.bgm,
   var NOTE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="sl" d="M3.5 3.5l17 17"/></svg>';
   var st=document.createElement('style');st.textContent='.bgm1{align-items:center;justify-content:center}.bgm1 svg{display:block;pointer-events:none}.bgm1 .sl{display:none}.bgm1.off .sl{display:inline}.bgm1.off svg{opacity:.45}';document.head.appendChild(st);
   // 隣のボタン(mirror)が隠れているときは一緒に隠れ、上下の位置もそろえる
-  function sync(){var on=BGM1.on();Array.prototype.forEach.call(document.querySelectorAll('.bgm1'),function(b){b.classList.toggle('off',!on);b.setAttribute('aria-label',on?'BGMを消す':'BGMをつける');
+  function sync(){var on=BGM1.on();try{var ty=on?'playback':'ambient';if(navigator.audioSession&&navigator.audioSession.type!==ty)navigator.audioSession.type=ty;}catch(e){}   /* iPhone：BGMがONのときはマナーモードでも鳴らす（ほかのアプリの音は止まる）。OFFならマナーモードに従い、ポッドキャストなどと一緒に鳴る（2026-12-25） */
+Array.prototype.forEach.call(document.querySelectorAll('.bgm1'),function(b){b.classList.toggle('off',!on);b.setAttribute('aria-label',on?'BGMを消す':'BGMをつける');
     var m=b._mirror;if(m){var cs=getComputedStyle(m);b.style.display=cs.display==='none'?'none':(b._disp||'');b.style.visibility=cs.visibility;if(b._ftop)b.style.top=m.offsetTop+'px';}});}
   function mk(cls,css,mirror,disp,ftop){var b=document.createElement('button');b.type='button';b.className=(cls?cls+' ':'')+'bgm1';b.innerHTML=NOTE;if(css)b.style.cssText=css;
     b._mirror=mirror||null;b._disp=disp||'';b._ftop=!!ftop;b.addEventListener('click',function(e){e.stopPropagation();BGM1.toggle();sync();});return b;}
@@ -3601,8 +3602,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.39.2';
+const VERSION='0.39.3';
 const CHANGELOG=[
+  {v:'0.39.3',d:'2026-12-25',items:['🔊 iPhone・iPadで、BGMがONのときはマナーモードでも音が鳴るようにしました（♪でBGMを消すと、ほかのアプリの音と一緒に鳴らせます）']},
   {v:'0.39.2',d:'2026-12-25',items:['🔊 iPhone・iPadで音が出なかったのを直しました']},
   {v:'0.39.1',d:'2026-12-24',items:['🧱 鉄壁を強くしました。はね返す量が「最大防御の3割」になり（固いほど痛い）、鉄壁が2ターン（Lv3で3ターン）続きます']},
   {v:'0.39.0',d:'2026-12-24',items:['✨ メッキが変わりました。20階のあいだだけ剣か盾が大きく強くなり（銅+30%・銀+60%・金+100%）、はがれると元に戻ります。残りの階は剣・盾の横に出ます','✨ 「鍛える＝ずっと少し」「メッキ＝しばらく大きく」で、選ぶ意味が分かれました']},
