@@ -1329,7 +1329,7 @@ if (window.TKL) TKL.add('en', {
   "加護が最大HPの20%まで": "Ward up to 20% of max HP",
   "光が受け止めた攻撃の2.5倍に": "Light becomes 2.5× of what was absorbed",
   "加護が最大HPの30%まで": "Ward up to 30% of max HP",
-  "🧪を4つ以上つなぐと、次の⚔️でつないだ敵すべてに、回復量ぶんの攻撃を上乗せ": "Chain 4+ 🧪 and your next ⚔️ chain adds damage equal to the healing to every chained enemy",
+  "🧪を3つ以上つなぐと、次の⚔️でつないだ敵すべてに、回復量ぶんの攻撃を上乗せ": "Chain 3+ 🧪 and your next ⚔️ chain adds damage equal to the healing to every chained enemy",
   "上乗せが1.5倍に": "The bonus becomes 1.5×",
   "祝福を2回分ためられる": "Store up to 2 Blessings",
   "祝福の⚔️は、つないだ数+3として数える": "A Blessed ⚔️ chain counts as 3 longer",
@@ -2966,7 +2966,7 @@ const SYS={
   /* 僧侶（2026-12-19）。ボットで合わせた数字：加護の光は受け止めた分の半分（案の1倍だと加護の入る組がB121〜141）、封印は🧪3つから・3ターン（案の4つ・2ターンだと祝福＋封印B85・聖光＋封印B95）、聖域はいちばん強い敵1体（全員だと加護＋封印B119）。🧪だけで戦う。どれも「回復量」（HP満タンでも同じ）で効くので、苦手の⚔️に引っぱられない。敵の減らし方は「弱った敵から順にとどめ」 */
   holy:{ic:'✨',n:T(SYSN_REC.holy),lv:[T('🧪を3つ以上つなぐと、回復量の6割が光になり、HPがいちばん少ない敵を撃つ'),T('光で倒したら、残りの光が次に弱い敵へ（使い切るまで）'),T('回復量と同じだけ光に'),T('💀🧟👻アンデッドには光が2倍')]},
   aegis:{ic:'🕊️',n:T(SYSN_REC.aegis),lv:[T('あふれた回復が加護になる（最大HPの10%まで）。加護が受け止めた攻撃の1.5倍が光になり、弱った敵から撃つ'),T('加護が最大HPの20%まで'),T('光が受け止めた攻撃の2.5倍に'),T('加護が最大HPの30%まで')]},
-  bless:{ic:'🙌',n:T(SYSN_REC.bless),lv:[T('🧪を4つ以上つなぐと、次の⚔️でつないだ敵すべてに、回復量ぶんの攻撃を上乗せ'),T('上乗せが1.5倍に'),T('祝福を2回分ためられる'),T('祝福の⚔️は、つないだ数+3として数える')]},
+  bless:{ic:'🙌',n:T(SYSN_REC.bless),lv:[T('🧪を3つ以上つなぐと、次の⚔️でつないだ敵すべてに、回復量ぶんの攻撃を上乗せ'),T('上乗せが1.5倍に'),T('祝福を2回分ためられる'),T('祝福の⚔️は、つないだ数+3として数える')]},
   /* 魔術師（2026-12-20）。何をつないでも、つないだ数で魔法が出る。威力は「同じ数の剣でつないだ攻撃」がもと（系統の威力×1.5が得意） */
   bolt:{ic:'⚡',n:T(SYSN_REC.bolt),lv:[T('何でも4つ以上つなぐと、線の最後のマスから雷が近い敵1体へ跳ねる（🪄魔法の強さでつないだ攻撃の4%）'),T('2体へ跳ねる'),T('威力が6%に'),T('雷で倒すたびに、もう1体へ跳ねる')]},
   meteor:{ic:'☄️',n:T(SYSN_REC.meteor),lv:[T('つないだパネルの数が🔮魔力にたまり、36で流星が落ちる。敵がいちばん固まった3×3に、🪄で6つつないだ攻撃の40%'),T('魔力28で落ちる'),T('3×3のまわりにも半分'),T('流星が2つ落ちる')]},
@@ -2986,7 +2986,7 @@ function sysLv(k,i){const t=SYS[k].lv[i];if(k!=='pick'||!S||!S.goldNeed)return t
 const SYS_P={pickHeal:.03,magK:1.1,crushK:.2,boltN:4,boltK:[.0364,.0545],boltJ:[1,2],meteorTh:[36,28],meteorK:.364,meteorSw:6,meteorSp:.5,gravN:[6,5],gravK:[.12,.2],gravAtk:.75,tsN:[9,8],tsCd:[8,6],tsEcho:[.35,.7],tsVul:1.2,bhK:.15,warpK:.2,   /* 魔術師（2026-12-20 ボットで合わせた）：案の数字（雷×0.4/0.6・3/5体、流星×2・魔力24/18、重力15/25%）だとB92から中央B300（上限）で強すぎ。何をつないでも毎ターン出るので、ほかの職業の系統より1回を小さく。この数字で6組 B100〜141 */
   fireK:.5,burnK:.3,burnT:2,spread:2,wallN:5,wallK:1.5,wallP:.3,reflAll:.5,parryN:5,parryCap:.3,parryRet:.5,drainK:.025,drainOv:20,feastN:4,feastCd:5,vampK:.25,
   pickK:[.01,.015],pickBig:.05,rainN:5,rainK:[.15,.25],rainDrop:.01,rainTwice:8,vitalN:5,vitalK:[2,3],markK:1.5,vitalGold:.1,dodgeN:5,dodgeK:[.3,.5],splashK:.5,dodgeAll:7,dodgeCd:5,bulletK:.5,shadowK:2,gieK:3,
-  holyN:3,holyK:[.6,1]/* 2026-12-22：.75/1.25 では聖光＋封印B166・聖光＋加護B148で強すぎ（ユーザー「聖光つよすぎ」）→B135・B130 */,undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:4,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,robeL:1.3,swordK:.5,knightK:2,chainK:.15};
+  holyN:3,holyK:[.6,1]/* 2026-12-22：.75/1.25 では聖光＋封印B166・聖光＋加護B148で強すぎ（ユーザー「聖光つよすぎ」）→B135・B130 */,undK:2,aegCap:[.1,.2,.3],aegLight:[1.5,2.5],blsN:3/* 2026-12-26：4→3（ユーザー 加護＋祝福B97「なんか弱い」。ボット 祝福＋封印B92→108・聖光＋祝福B98→108、加護＋祝福は変わらず） */,blsK:[1,1.5],sancK:1.5,sealN:3,sealT:3,sealK:[1.25,1.5],robeK:.06,robeL:1.3,swordK:.5,knightK:2,chainK:.15};
 /* 職業の素の数字（2026-12-16）。ルールは同じで、数字だけ変える。得意1つ（約1.5倍）・苦手1つ（約半分）。戦士はすべて基準 */
 /* 盗賊の手袋は+2（2026-12-16：+3だと💰の得意が二重になり、B32で店16回・💰1枚33。得意は「💰1枚3」だけ）。
    盾は×0.75（×0.5だと、HPが低い分と最大防御が小さい分も重なって守りが戦士の約1/3になり「バンバン減る」。HPと合わせて約半分に） */
@@ -5374,8 +5374,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.1';
+const VERSION='0.40.2';
 const CHANGELOG=[
+  {v:'0.40.2',d:'2026-12-26',items:['🙌 僧侶の祝福が、🧪を3つつなぐだけで出るようになりました（前は4つ）'],en:['🙌 The Cleric’s Blessing now triggers with just 3 🧪 (was 4)']},
   {v:'0.40.1',d:'2026-12-26',items:['英語表示で、かっこ書きの前に空白が入るように直しました'],en:['Fixed missing spaces before parentheses in English text']},
   {v:'0.40.0',d:'2026-12-26',items:['🌐 英語でも遊べるようになりました。スマホの言語に合わせて日本語か英語で表示します（設定の「言語」で変えることもできます）','📝 プレイ記録に、表示している言語を加えました'],
     en:['🌐 Dungeon Chain is now in English! It follows your device’s language, and you can change it under Language in Settings']},
