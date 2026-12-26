@@ -1509,14 +1509,15 @@ const AWFX={
         if(e>.28){const q=(e-.28)/.72;fxGlow(x,y,cs*(.5+.5*q),kill?'#ff2040':'#c01830',1-q);ctx.globalAlpha=1-q;ctx.strokeStyle='#ff8090';ctx.lineWidth=cs*.06*(1-q);ctx.beginPath();ctx.arc(x,y,cs*(.3+.7*q),0,7);ctx.stroke();}},dl);
       setTimeout(()=>{if(!inGame)return;fxSparks(x,y,8,'#ff4060',2.2,.2);shake();},dl+175);});
     setTimeout(()=>{if(inGame)SYSFX.drain(drainPs);},list.length*280+200);},
-  /* 血の輪舞：深紅の斬撃が盤面のふちを一周し、通ったふちの敵を斬る */
-  rondo(ps){if(window.BOTFAST)return;const W=cv.width,cs0=W/N,m=cs0*.5,L=(W-2*m)*4,D=900,run=.75;
-    const at=t=>{let d=((t%1)+1)%1*L;const s=W-2*m;if(d<s)return [m+d,m];d-=s;if(d<s)return [W-m,m+d];d-=s;if(d<s)return [W-m-d,W-m];d-=s;return [m,W-m-d];};
-    const par=(x,y)=>{const s=W-2*m;if(y<=m+1)return (x-m)/L;if(x>=W-m-1)return (s+y-m)/L;if(y>=W-m-1)return (2*s+W-m-x)/L;return (3*s+W-m-y)/L;};
+  /* 血の輪舞：深紅の斬撃が盤面のふちを一周し、そのまま内側の輪ももう一周して、通った敵を斬る（2026-12-26：ふちだけでは覚醒の中でいちばん弱かった。ボットで内側も×1.2がほかの覚醒と同じくらい、×1.5は竜騎士を超えた） */
+  rondo(ps){if(window.BOTFAST)return;const W=cv.width,cs0=W/N,D=1500,run=.82,RM=[cs0*.5,cs0*1.5],P=[];
+    RM.forEach(m=>P.push([m,m],[W-m,m],[W-m,W-m],[m,W-m],[m,m]));const C=[0];for(let i=1;i<P.length;i++)C.push(C[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const L=C[C.length-1];
+    const at=t=>{const d=Math.min(1,Math.max(0,t))*L;let i=1;while(i<C.length-1&&C[i]<d)i++;const f=(d-C[i-1])/Math.max(1e-6,C[i]-C[i-1]);return [P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f];};
+    const par=(x,y,g)=>{const m=RM[g],s=W-2*m;let d;if(y<=m+1)d=x-m;else if(x>=W-m-1)d=s+y-m;else if(y>=W-m-1)d=2*s+W-m-x;else d=3*s+W-m-y;return (C[g*5]+d)/L;};
     cfx(D,(e,cs)=>{const k=Math.min(1,e/run),a=e<run?1:1-(e-run)/(1-run);ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
-      for(let j=0;j<16;j++){const t=k-j*.012;if(t<0)break;const [x,y]=at(t),[x2,y2]=at(Math.max(0,t-.012));ctx.globalAlpha=a*(1-j/16);ctx.strokeStyle=j<3?'#ffe0ea':'#e0204a';ctx.lineWidth=cs*(j<3?.12:.3)*(1-j/20);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x,y);ctx.stroke();}
+      for(let j=0;j<16;j++){const t=k-j*.007;if(t<0)break;const [x,y]=at(t),[x2,y2]=at(Math.max(0,t-.007));ctx.globalAlpha=a*(1-j/16);ctx.strokeStyle=j<3?'#ffe0ea':'#e0204a';ctx.lineWidth=cs*(j<3?.12:.3)*(1-j/20);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x,y);ctx.stroke();}
       const [hx,hy]=at(k);fxGlow(hx,hy,cs*.5,'#ff4070',a);});
-    ps.forEach(([r,c])=>{const [x,y]=cxy(r,c),px=Math.min(W-m,Math.max(m,x)),py=Math.min(W-m,Math.max(m,y));const t=par(c===0?m:c===N-1?W-m:px,r===0?m:r===N-1?W-m:py),dl=D*run*t;
+    ps.forEach(([r,c])=>{const g=Math.min(r,c,N-1-r,N-1-c),m=RM[g],[x,y]=cxy(r,c),px=Math.min(W-m,Math.max(m,x)),py=Math.min(W-m,Math.max(m,y));const t=par(c===g?m:c===N-1-g?W-m:px,r===g?m:r===N-1-g?W-m:py,g),dl=D*run*t;
       setTimeout(()=>{if(inGame)fxw(AWC.crim,()=>SYSFX.parry(r,c,false));},dl);});},
   /* 大盗賊：💰が金の輪を広げてはじけ、金貨がとなりの敵へ弧を描いて飛ぶ */
   coins(coins,hits){if(window.BOTFAST)return;coins.slice(0,12).forEach(([r,c],i)=>{const [x,y]=cxy(r,c);cfx(420,(e,cs)=>{const a=1-e;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.strokeStyle='#ffe58a';ctx.lineWidth=cs*.08*(1-e);ctx.beginPath();ctx.arc(x,y,cs*(.2+.6*e),0,7);ctx.stroke();fxGlow(x,y,cs*.5,'#ffb820',a);},i*25);});
@@ -1656,7 +1657,7 @@ const AWKDEF={
   'drain+fire':{d:'赤紫の光の竜が盤面を渦を巻いて駆けめぐる。敵全員に剣6本の攻撃×0.8、与えた分の1割を吸う',need:10,fire(rm,msgs){const X=awCtx(rm),d=Math.round(awSw()*.8),ps=[];let tot=0;for(const [t,r,c] of X.live()){tot+=X.hit(t,r,c,d,'#ff6a4a');ps.push([r,c]);}AWFX.breath(ps,ps.slice(0,6));const h=heal(tot*.1);msgs.push(`🐲 魔竜：${ps.length}体に${d}${kTxt(X.fin())}`+(h?`・HP+${h}`:''));}},
   'parry+wall':{d:'次の敵のターン、攻撃をすべて受け止め、その攻撃の2倍を攻撃してきた敵に返す',need:10,fire(rm,msgs){const X=awCtx(rm),ps=[];for(const [t,r,c] of X.live()){if(t.fresh)continue;const a=enemyAtk(t),n=a.d+a.p;if(n<=0)continue;X.hit(t,r,c,n*2*awK(),'#8fc8ff');ps.push([r,c]);}S.dodge=1;AWFX.bulwark(ps);msgs.push(`🛡️ 重戦士：攻撃を受け止めて返した`+kTxt(X.fin()));}},
   'drain+wall':{d:'HPの多い敵3体を血の杭が貫く（剣6本の攻撃×2）。与えた分の2割を吸う',need:10,fire(rm,msgs){const X=awCtx(rm),d=awSw()*2;let tot=0;const ps=[];for(const [t,r,c] of X.top(3)){tot+=X.hit(t,r,c,d,'#ff4d6a');ps.push([r,c,t.hp<=0]);}AWFX.stakes(ps,ps.map(q=>[q[0],q[1]]));const h=heal(tot*.2);msgs.push(`🩸 鉄血の砦：${ps.length}体に${d}${kTxt(X.fin())}`+(h?`・HP+${h}`:''));}},
-  'drain+parry':{d:'盤面のふちを一周する斬撃。ふちの敵すべてに剣6本の攻撃×1.5、倒した数だけ回復（1体につき最大HPの5%）',need:10,fire(rm,msgs){const X=awCtx(rm),d=Math.round(awSw()*1.5),ps=[];for(const [t,r,c] of X.live()){if(r>0&&c>0&&r<N-1&&c<N-1)continue;X.hit(t,r,c,d,'#d07bff');ps.push([r,c]);}AWFX.rondo(ps);const k=X.fin(),h=heal(S.maxHp*.05*k);msgs.push(`🌀 血の輪舞：ふちの${ps.length}体に${d}${kTxt(k)}`+(h?`・HP+${h}`:''));}},
+  'drain+parry':{d:'斬撃が盤面のふちを一周し、そのまま内側の輪ももう一周する。真ん中の4マス以外の敵すべてに剣6本の攻撃×1.2、倒した数だけ回復（1体につき最大HPの5%）',need:10,fire(rm,msgs){const X=awCtx(rm),d=Math.round(awSw()*1.2),ps=[];for(const [t,r,c] of X.live()){if(r>1&&c>1&&r<N-2&&c<N-2)continue;X.hit(t,r,c,d,'#d07bff');ps.push([r,c]);}AWFX.rondo(ps);const k=X.fin(),h=heal(S.maxHp*.05*k);msgs.push(`🌀 血の輪舞：${ps.length}体に${d}${kTxt(k)}`+(h?`・HP+${h}`:''));}},
   /* 🗝️ 盗賊 */
   'pick+rain':{d:'盤面の💰がすべてはじけて、となりの敵に飛ぶ（💰1枚につき剣2本の攻撃×0.6）。はじけた💰はお金になる',need:10,fire(rm,msgs){const X=awCtx(rm),coins=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(t&&t.t==='coin'&&!rm.has(r*N+c))coins.push([r,c]);}const u=Math.round(awSw(2)*.6),hits=new Map();
     for(const [r,c] of coins){rm.add(r*N+c);for(const [r2,c2] of neighbors(r,c)){const t=S.board[r2][c2];if(isEnemy(t)&&t.hp>0)hits.set(r2*N+c2,(hits.get(r2*N+c2)||0)+1);}}
@@ -3695,8 +3696,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.39.7';
+const VERSION='0.39.8';
 const CHANGELOG=[
+  {v:'0.39.8',d:'2026-12-26',items:['🌀 血の輪舞（吸血の剣＋受け流しの覚醒）の斬撃が、ふちを一周したあと内側の輪ももう一周するようになりました（真ん中の4マス以外の敵すべてに剣6本の攻撃×1.2）']},
   {v:'0.39.7', d:'2026-12-26', items:['📝 プレイ記録の送信の確認画面で、説明が選択肢に見えないように、ふつうの文章に直しました（送る内容は変わりません）']},
   {v:'0.39.6', d:'2026-12-26', items:['📲 iPhone・iPadの「ホーム画面に追加」の案内を、番号つきの手順に作り直しました（最新のiOS 27のボタンの場所に合わせ、押しても反応しないボタンは出さないように）','📝 プレイ記録の送信の説明を短くまとめ、くわしい内容は「くわしく見る」で読めるようにしました（送る内容は変わりません）']},
   {v:'0.39.5',d:'2026-12-25',items:['🔊 iPhone・iPadの音の扱いを、iPhoneのふつうのゲームと同じにしました（マナーモードでは鳴らず、ポッドキャストなどほかのアプリの音は止めずに一緒に鳴ります）']},
