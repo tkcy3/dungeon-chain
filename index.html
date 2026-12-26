@@ -977,7 +977,7 @@ if (window.TKL) TKL.add('en', {
   "時止めまで{0}": "{0} to Time Stop",
   "かわすまで{0}": "{0} to Dodge",
   "次につなぐと放つ！": "Fires on your next chain!",
-  "ゲージ {0}/{1}：{2}{3}・{4}{5}が働くたびに+1（1手で最大+2）。満タンのあと、次につないだ時に放つ": "Gauge {0}/{1}: +1 each time {2}{3} or {4}{5} works (up to +2 per move). Once full, it fires on your next chain",
+  "ゲージ {0}/{1}：つなぐたびに+1、{2}{3}・{4}{5}が働けばさらに+1ずつ（1手で最大+3）。満タンのあと、次につないだ時に放つ": "Gauge {0}/{1}: +1 for every chain, plus +1 for each of {2}{3} and {4}{5} that works (up to +3 per move). Once full, it fires on your next chain",
   "✨ 覚醒「{0}」 {1}": "✨ Awakening “{0}” {1}",
   "あと{0}": "{0} more",
   "狙う場所をタップ": "Tap where to aim",
@@ -3114,9 +3114,12 @@ function drawTstop(now,cs){if(!(S&&S.tstop===2))return;const W=N*cs;ctx.save();c
    組み合わせごとの強さの差は、主にゲージの量（AWKS[k].need）で合わせる（強い組は多め＝撃てる回数が少ない。見た目と1発の強さはどの組も同じくらい）。 */
 const SYSCOL={fire:'#ff7a22',wall:'#6fb6ff',parry:'#a77bff',drain:'#ff4d6a',pick:'#ffd54a',rain:'#ffe27a',vital:'#ff6b6b',dodge:'#7fd8ff',holy:'#fff3a0',aegis:'#dfe9ff',bless:'#ffcf7a',seal:'#b58cff',bolt:'#8fdcff',meteor:'#ffb36a',grav:'#9a6bff',tstop:'#cfd8e8'};
 const AWKS={};   // 覚醒技：{need, fire(msgs,remove)}。中身は職業ごとに入れていく
-const awkNeed=()=>{const a=AWKS[S.awk];return a?a.need:0;};
+/* 2026-12-26 夜：覚醒技のゲージは、どの手でも+1、働いた系統1つにつき+1（1手で最大+3）。満タンの量は各覚醒技の need×1.5。
+   ユーザー「覚醒って、溜まるまでが長すぎてテンポ悪いね」。ボット（B85・覚醒済み）で今まで10〜39ターンに1回（僧侶は全組30ターン以上）→ 8〜12ターンにそろえる */
+const AWK_NEEDK=1.5;
+const awkNeed=()=>{const a=AWKS[S.awk];return a?Math.round(a.need*AWK_NEEDK):0;};
 /* 満タンのゲージは、次につないだ直後に放つ（つないだ手の効果より前に判定するので、その手でたまった分では放たない） */
-function awkFireCheck(remove,msgs){const A=S&&S.awk&&AWKS[S.awk];if(!A||!A.fire||(S.awg||0)<A.need)return;S.awg=0;S._awkF=Date.now();sfx('awkFire');vib([40,30,90]);A.fire(remove,msgs);}
+function awkFireCheck(remove,msgs){const A=S&&S.awk&&AWKS[S.awk];if(!A||!A.fire||(S.awg||0)<awkNeed())return;S.awg=0;S._awkF=Date.now();sfx('awkFire');vib([40,30,90]);A.fire(remove,msgs);}
 function awkGain(n){if(!S||!S.awk||!AWKS[S.awk])return;const nd=awkNeed();S.awg=Math.min(nd,(S.awg||0)+n);}
 /* ===== 24の覚醒技（2026-12-20）=====
    威力のもと：戦士・盗賊＝剣6本でつないだ攻撃（awSw）、僧侶＝最後の回復量（awHeal）、魔術師＝同じ数の剣の攻撃×1.5（mageD）。極みで+10%ずつ（awK）。
@@ -3641,7 +3644,7 @@ function commitChain(){FALL_CAP=performance.now()+FALL_MAX;FALL_HOLD=0;
   achChain(cells.length,g,[...remove].map(i=>S.board[(i/N)|0][i%N]).filter(isEnemy),hp0,full0);
   if(sysOn())awkFireCheck(remove,msgs);
   if(sysOn()&&S.cls==='mage')mageCast(cells,remove,msgs);
-  if(sysOn()){const fl=sysFiredList(cells,g,S.kills-killsBefore),now=Date.now();S._sysF=S._sysF||{};fl.forEach(k=>S._sysF[k]=now);if(S.awk)awkGain(fl.length);}
+  if(sysOn()){const fl=sysFiredList(cells,g,S.kills-killsBefore),now=Date.now();S._sysF=S._sysF||{};fl.forEach(k=>S._sysF[k]=now);if(S.awk)awkGain(fl.length+1);}
   {const rb=removeAndFill(remove,robCols);if(rb)msgs.push(T('🪙 💰が{0}枚落ちてきた',rb));}flushDeath(msgs);
   const rest=z=>{
   if(S.tstop===1){S.tstop=2;msgs.push(T('⏳ 時が止まっている：敵は動けない'));}else{mageResume(msgs);enemyPhase(msgs,z);}zmbTick(msgs);popAnnounce(msgs);
@@ -4226,7 +4229,7 @@ function updateAll(){
       attachLP(b,()=>sysInfo(k),()=>{clearTimeout(sysTipT);if(sysTipK===i&&!$('tip').classList.contains('hidden')){hideTip();sysTipK=-1;return;}const r=b.getBoundingClientRect();showTip(sysInfo(k),r.left+r.width/2,r.top);sysTipK=i;sysTipT=setTimeout(()=>{hideTip();sysTipK=-1;},5000);});sk.appendChild(b);}
     if(S.awk&&AWKS[S.awk]&&S._awkPend&&Date.now()-S._awkPend<1500){/* 覚醒の演出中は枠を出さない（2026-12-20：登場の前に一瞬見えていた） */}
     else if(S.awk&&AWKS[S.awk]){const A=AWK[S.awk],[x,y]=S.awk.split('+'),nd=awkNeed(),g=Math.min(nd,S.awg||0),a=document.createElement('div');const el=S._awkEnt?Date.now()-S._awkEnt:1e9,ent=el<2300;if(!ent)S._awkEnt=0;a.className='awkb'+(ent?' enter':g>=nd?' full':'');{const fe=S._awkF?Date.now()-S._awkF:1e9;if(!ent&&fe<1100){a.classList.add('fired');a.style.animationDelay=(-fe/1000)+'s';}}if(ent)a.style.animationDelay=(.9-el/1000)+'s';
-      a.innerHTML=`<span class="ai">${SYS[x].ic}${SYS[y].ic}</span><div class="am"><div class="an">✨ ${A.n}<small>${g>=nd?T('次につなぐと放つ！'):`${g}/${nd}`}</small></div><div class="ad">${A.d}</div><div class="ag"><i style="width:${Math.round(g/nd*100)}%"></i></div></div>`;a.onclick=()=>tapTip(a,tipHead('✨',A.n)+`<div>${A.d}</div><div style="margin-top:6px;opacity:.8">${T('ゲージ {0}/{1}：{2}{3}・{4}{5}が働くたびに+1（1手で最大+2）。満タンのあと、次につないだ時に放つ',g,nd,SYS[x].ic,SYS[x].n,SYS[y].ic,SYS[y].n)}</div>`);sk.insertBefore(a,sk.firstChild);if(ent){const h=a.offsetHeight+parseFloat(getComputedStyle(sk).rowGap||8);sk.style.setProperty('--awkH',h+'px');sk.querySelectorAll('.sysb').forEach(b=>{b.classList.add('drop');b.style.animationDelay=(-el/1000)+'s';});}}
+      a.innerHTML=`<span class="ai">${SYS[x].ic}${SYS[y].ic}</span><div class="am"><div class="an">✨ ${A.n}<small>${g>=nd?T('次につなぐと放つ！'):`${g}/${nd}`}</small></div><div class="ad">${A.d}</div><div class="ag"><i style="width:${Math.round(g/nd*100)}%"></i></div></div>`;a.onclick=()=>tapTip(a,tipHead('✨',A.n)+`<div>${A.d}</div><div style="margin-top:6px;opacity:.8">${T('ゲージ {0}/{1}：つなぐたびに+1、{2}{3}・{4}{5}が働けばさらに+1ずつ（1手で最大+3）。満タンのあと、次につないだ時に放つ',g,nd,SYS[x].ic,SYS[x].n,SYS[y].ic,SYS[y].n)}</div>`);sk.insertBefore(a,sk.firstChild);if(ent){const h=a.offsetHeight+parseFloat(getComputedStyle(sk).rowGap||8);sk.style.setProperty('--awkH',h+'px');sk.querySelectorAll('.sysb').forEach(b=>{b.classList.add('drop');b.style.animationDelay=(-el/1000)+'s';});}}
     else if(S.awk){const a=document.createElement('div');a.className='awkln';a.textContent=T('✨ 覚醒「{0}」 {1}',AWK[S.awk].n,AWK[S.awk].d);sk.appendChild(a);}
     updatePreview();return;}
   for(let i=0;i<4;i++){const s=S.skills[i];const b=document.createElement('button');b.className='sk'+(s?'':' empty');
@@ -5436,8 +5439,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.11';
+const VERSION='0.40.12';
 const CHANGELOG=[
+  {v:'0.40.12',d:'2026-12-27',items:['✨ 覚醒技のゲージが、つなぐたびに+1たまるようになりました（系統が働けばさらに+1ずつ）。満タンの量は1.5倍にし、どの組み合わせも8〜12ターンに1回くらい撃てます'],en:['✨ The awakening gauge now fills by 1 with every chain (plus 1 more for each path that works). The gauge is 1.5× larger, so every pairing fires about once every 8–12 turns']},
   {v:'0.40.11',d:'2026-12-26',items:['💡 敵のターンに働いた系統（加護が受け止めた・鉄壁ではね返した・封印の鎖など）も、下の枠が光るようにしました'],en:['💡 Path panels now also light up when they act during the enemy’s turn (Ward absorbing a hit, Iron Wall reflecting, Seal chains, and so on)']},
   {v:'0.40.10',d:'2026-12-26',items:['🛒 お店の品の説明に、働きやすくなる系統も出るようになりました（例：調合の秘伝書「🕊️加護も働きやすくなる」）','✨ メッキの剣・盾の説明にも、一緒に強くなる系統が出るようになりました','🛡️ 重戦士の覚醒技は剣では強くならないのに、武器の説明に「強くなる」と出ていたのを直しました'],en:['🛒 Shop items now also show which paths they help do more (e.g. Brewing Secrets: “also helps 🕊️Ward do more”)','✨ Plated swords and shields now show the paths they power, too','🛡️ Fixed the weapon upgrade saying it powers the awakening of Parry + Iron Wall, which doesn’t depend on your sword']},
   {v:'0.40.9',d:'2026-12-26',items:['🕊️ 僧侶の加護を強くしました。受け止めた攻撃から出る光が、1.5倍→2.5倍（Lv3からは2.5倍→4倍）になります','⛓️ 僧侶の封印を強くしました。鎖のダメージにも「受けるダメージ」の倍率が乗るようになりました'],en:['🕊️ The Cleric’s Ward is stronger: the light it releases is now 2.5× of what it absorbs (was 1.5×), or 4× from Lv3 (was 2.5×)','⛓️ The Cleric’s Seal is stronger: chain damage now also gets the bonus for damage taken by sealed enemies']},
