@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<!-- 開いた直後の組み立て途中の画面を見せない（ポータルから移るときのガタつき対策・全ゲーム共通）。準備ができたら tkboot を外して一度に出す。万一のときも 2.5 秒で出す -->
+<style>html.tkboot body>*{opacity:0!important}</style>
+<script>document.documentElement.classList.add('tkboot');setTimeout(function(){document.documentElement.classList.remove('tkboot');},2500);</script>
 <title>Dungeon Chain</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -5415,8 +5418,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.6';
+const VERSION='0.40.7';
 const CHANGELOG=[
+  {v:'0.40.7',d:'2026-12-26',items:['📱 ゲームを開いたときに、画面がガタッと動かないようにしました'],en:['📱 The screen no longer jumps around when the game opens']},
   {v:'0.40.6',d:'2026-12-26',items:['✨ ルートの光は、倒せるルートを見せたターンが3回になるまで出るようにしました（倒せないルートは光らせません）'],en:['✨ The route light now keeps appearing until it has shown you a route that can defeat an enemy on 3 turns (routes that can’t defeat anything are never shown)']},
   {v:'0.40.5',d:'2026-12-26',items:['✨ 冒険のはじめは、章のタイトルが消えてからルートが光るようにしました。同じ長さなら、線が交わらないルートを選びます'],en:['✨ At the start of a run, the route now lights up after the chapter title fades. Among equally long routes, it picks one whose line doesn’t cross itself']},
   {v:'0.40.4',d:'2026-12-26',items:['✨ 冒険の最初の3ターンは、⚔️と💀をつなぐルートが盤面で光るようになりました（まだ敵を3体倒していない人には、倒すまで出ます）'],en:['✨ For the first 3 turns of each run, the board now lights up a ⚔️+💀 route to chain (and keeps doing so until you’ve defeated 3 enemies in total)']},
@@ -6355,5 +6359,6 @@ if(window.REC_MODE)$('instOv').classList.add('hidden');else if(!instShow())conse
 </script>
 <script>if(window.REC_MODE)document.write('<script src="mp4fix.js?v=1"><\/script><script src="rec.js?v=2"><\/script>');</script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'&&TKL.home){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+<script>addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){document.documentElement.classList.remove('tkboot');});});</script>
 </body>
 </html>
