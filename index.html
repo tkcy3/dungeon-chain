@@ -4898,7 +4898,11 @@ function tutSkip(){if(!TUT)return;const fromNew=TUT.fromNew;setTutDone();if(from
    ⚔️＋💀でいちばん長くつながるルート（同じ長さなら倒せる数が多いほう）をチュートリアルと同じ線で見せる。文字は出さない。
    ルート探しは1ターンに1回、12msまで（深さ優先・行き先の少ないマスから）。なぞり始めたら消える */
 let KHINT={turn:-1,rid:null,path:null},HINT_HOLD=0;/* 冒険のはじめは章のタイトル（1.3秒後に出る）が終わるまで待つ（ユーザー「なんか最初変じゃない？」＝光が出て、タイトルで消えて、また出ていた） */
-function hintWant(){return !TUT&&inGame&&S&&!dying&&!modalOpen&&!AIM&&!BANNER&&performance.now()>HINT_HOLD&&((S.turn||0)<3||(ACH.st.kills||0)<3);}
+/* 2026-12-26 夜：「最初の3ターン」→「ルートを見せたターンが3回になるまで」（ユーザー「1ターン目で3体倒して、次と次のターンで倒せるルートがないと手本が出ない。倒せるルートが3ターン分出るまでは出してあげたほうがいい」）。
+   S.hintN＝ルートを見せたターンの数（保存される）。これより前の保存データは S.turn で代わりに数える */
+const hintN=()=>S.hintN!=null?S.hintN:Math.min(3,S.turn||0);
+const hintQuota=()=>hintN()<3||(ACH.st.kills||0)<3||(KHINT.rid===S.rid&&KHINT.turn===S.turn&&!!KHINT.path);
+function hintWant(){return !TUT&&inGame&&S&&!dying&&!modalOpen&&!AIM&&!BANNER&&performance.now()>HINT_HOLD&&hintQuota();}
 function hintFind(){const t0=performance.now(),A=[];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(t&&groupOf(t.t)==='atk'&&!(t.zmb>0))A.push([r,c]);}
   if(!A.some(p=>isEnemy(tileAt(p))))return null;
@@ -4910,7 +4914,7 @@ function hintFind(){const t0=performance.now(),A=[];
       for(let j=1;j<i-1;j++){const c=cells[j-1],d=cells[j];if(Math.abs(a[0]-b[0])===1&&Math.abs(a[1]-b[1])===1&&Math.min(a[0],b[0])===Math.min(c[0],d[0])&&Math.min(a[1],b[1])===Math.min(c[1],d[1])&&Math.abs(c[0]-d[0])===1&&Math.abs(c[1]-d[1])===1&&(a[0]-b[0])*(a[1]-b[1])!==(c[0]-d[0])*(c[1]-d[1]))x+=20;}}
     return x;};
   const score=()=>{const n=path.length;if(n<3||n<bl)return;const cells=path.map(i=>A[i]);if(!cells.some(p=>isEnemy(tileAt(p))))return;
-    const d=chainDmg(cells),k=cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=d;}).length;if(n===bl&&k<bk)return;
+    const d=chainDmg(cells),k=cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=d;}).length;if(k<1)return;/* 倒せないルートは手本にならないので出さない（ユーザー：剣なしで敵だけ3体だと倒せない） */if(n===bl&&k<bk)return;
     const u=ugly(cells);if(n>bl||k>bk||u<bx){bl=n;bk=k;bx=u;best=cells;}};
   const free=j=>nb[j].reduce((a,x)=>a+(vis[x]?0:1),0);
   function dfs(i){if(stop)return;if(++nodes%128===0&&performance.now()-t0>12){stop=true;return;}
@@ -4918,7 +4922,7 @@ function hintFind(){const t0=performance.now(),A=[];
   for(let s0=0;s0<A.length&&!stop;s0++){dfs(s0);if(bl===A.length)break;}
   return best;}
 function hintPath(){if(!hintWant())return null;
-  if(KHINT.turn!==S.turn||KHINT.rid!==S.rid){if(busy())return null;KHINT={turn:S.turn,rid:S.rid,path:hintFind()};}
+  if(KHINT.turn!==S.turn||KHINT.rid!==S.rid){if(busy())return null;const n0=hintN();KHINT={turn:S.turn,rid:S.rid,path:hintFind()};if(S.hintT!==S.turn){S.hintN=n0+(KHINT.path?1:0);if(KHINT.path)S.hintT=S.turn;}}
   const P=KHINT.path;if(!P||!P.every(p=>{const t=tileAt(p);return t&&groupOf(t.t)==='atk'&&!(t.zmb>0);})||!P.some(p=>isEnemy(tileAt(p))))return null;return P;}
 const hintOnScreen=()=>!TUT&&!!KHINT.path&&!!S&&KHINT.turn===S.turn&&!chain.length&&hintWant();
 function drawGuide(now,cs){
@@ -5411,8 +5415,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.5';
+const VERSION='0.40.6';
 const CHANGELOG=[
+  {v:'0.40.6',d:'2026-12-26',items:['✨ ルートの光は、倒せるルートを見せたターンが3回になるまで出るようにしました（倒せないルートは光らせません）'],en:['✨ The route light now keeps appearing until it has shown you a route that can defeat an enemy on 3 turns (routes that can’t defeat anything are never shown)']},
   {v:'0.40.5',d:'2026-12-26',items:['✨ 冒険のはじめは、章のタイトルが消えてからルートが光るようにしました。同じ長さなら、線が交わらないルートを選びます'],en:['✨ At the start of a run, the route now lights up after the chapter title fades. Among equally long routes, it picks one whose line doesn’t cross itself']},
   {v:'0.40.4',d:'2026-12-26',items:['✨ 冒険の最初の3ターンは、⚔️と💀をつなぐルートが盤面で光るようになりました（まだ敵を3体倒していない人には、倒すまで出ます）'],en:['✨ For the first 3 turns of each run, the board now lights up a ⚔️+💀 route to chain (and keeps doing so until you’ve defeated 3 enemies in total)']},
   {v:'0.40.3',d:'2026-12-26',items:['🛒 お店の品の説明に、一緒に強くなる系統が出るようになりました（例：調合の秘伝書「✨聖光も強くなる」）'],en:['🛒 Shop items now show which of your paths they also power (e.g. Brewing Secrets: “also powers ✨Holy Light”)']},
