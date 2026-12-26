@@ -2778,12 +2778,12 @@ function enemyPhase(msgs,skipZ){
   /* 竜の炎：燃えている敵が焼ける。倒れた敵から火が移る（1ターンにSYS_P.spread体まで） */
   S._bk=0;if(S.sys){let bk=0,bx=0,sp=0,bn=0,bd=0;const now=performance.now(),burnt=[],bp=[],spr=[];for(const [e,r,c] of all()){if(!e.burn)continue;bn++;bp.push([r,c]);bd+=e.burn.d;const d=e.burn.d;hitNum(r,c,d,'#ff8a3a',d/e.maxHp);applyDmg(e,d);e.burn.t--;if(e.hp<=0){exploded.add(r*N+c);bk++;bx+=xpOf(e);burnt.push([r,c,d]);}else{e.hit=now;if(e.burn.t<=0)delete e.burn;}}
     if(sv('fire')>=3)for(const [r,c,d] of burnt){if(sp>=SYS_P.spread)break;const q=neighbors(r,c).find(q=>{const t=tileAt(q);return isEnemy(t)&&!t.burn&&!exploded.has(q[0]*N+q[1]);});if(q){tileAt(q).burn={d,t:SYS_P.burnT};sp++;spr.push([[r,c],q]);}}
-    if(bp.length)SYSFX.burn(bp,spr);
+    if(bp.length){SYSFX.burn(bp,spr);sysFlash('fire');}
     S._bk=bk;if(bk){S.kills+=bk;gainXp(bx);anomKills(bk);if(awk('drain','fire'))sysDrain(bk,msgs,burnt);}if(bn)msgs.push(T('🔥 燃えている敵{0}体に{1}',bn,bd)+(bk?T('、{0}体倒れた',bk):'')+(sp?T('・{0}体に燃え移った',sp):''));}
   /* 黄金の霧（覚醒技、2026-12-20）：霧の中の敵は敵のターンのはじめに削られる */
   if(S.goldFog>0&&S.goldFogD){let k=0,xp=0,n=0;const now=performance.now(),d=S.goldFogD;for(const [e,r,c] of all()){if(exploded.has(r*N+c))continue;n++;hitNum(r,c,d,'#ffe28a',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);k++;xp+=xpOf(e);}else e.hit=now;}if(k){S.kills+=k;gainXp(xp);anomKills(k);}if(n)msgs.push(T('🌫️ 黄金の霧：{0}体に{1}',n,d)+(k?T('、{0}体倒れた',k):''));}
   /* 封印の鎖（僧侶、2026-12-20）：封印した敵は敵のターンのはじめに鎖で締めつけられる。本人「加護＋封印で全然敵を倒せない」→ 封印に倒す力を足し、加護は上限を小さく・光を多く */
-  {let k=0,xp=0,n=0,dd=0;const now=performance.now();for(const [e,r,c] of all()){if(!(e.seal>0)||!e.sealD||exploded.has(r*N+c))continue;const d=chainD(e.sealD);n++;dd+=d;hitNum(r,c,d,'#c9b8ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);k++;xp+=xpOf(e);}else e.hit=now;}
+  {let k=0,xp=0,n=0,dd=0;const now=performance.now();for(const [e,r,c] of all()){if(!(e.seal>0)||!e.sealD||exploded.has(r*N+c))continue;const d=chainD(e.sealD);n++;dd+=d;hitNum(r,c,d,'#c9b8ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);k++;xp+=xpOf(e);}else e.hit=now;}if(n)sysFlash('seal');
    if(n){S._bk=(S._bk||0)+k;if(k){S.kills+=k;gainXp(xp);anomKills(k);}msgs.push(T('⛓️ 鎖 {0}体に{1}',n,dd)+(k?T('、{0}体倒れた',k):''));}}
   if(S.wallT>0){S.refl=Math.max(S.refl||0,SYS_P.wallK*km('wall'));S._wallR=Math.round(S.maxArmor*SYS_P.wallP*km('wall'));}else S._wallR=0;   /* 2026-12-24：鉄壁のはね返しは最大防御の wallP（受け止めた分の1.5倍は敵の攻撃が弱く、100階でも1体9ほど。ユーザー「弱いかなぁ」） */
   for(const [e,r,c] of all()){
@@ -2800,15 +2800,15 @@ function enemyPhase(msgs,skipZ){
   /* 受け流し（2026-12-15 作り直し）：構えたら、次のターン いちばん強い敵（Lv3で上位2体）の攻撃を0にする。Lv2で半分を返す
      2026-12-19：そらした分だけ防御が回復する（上限まで）。守りを受け止める前に回復するので、鉄壁中は受け止めた分が増え、はね返しも増える。
      返しを5倍にする案は吸血＋受け流しがボットで約B130になり強すぎた。この形でボットの平均到達階：鉄壁＋受け流し 約B96→B107、炎＋受け流し B103→B112、吸血＋受け流し B96→B106 */
-  S._pdef=[];if(S.mikiri){let n=S.mikiri;S.mikiri=0;while(n-->0){const c=atks.filter(x=>x[3]+x[4]>0);if(!c.length)break;const m=c.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x));const mv=m[3]+m[4];total-=m[3];pierce-=m[4];m[3]=0;m[4]=0;S._pdef.push([m[0],m[1],m[2],mv]);const ag=Math.min(mv,Math.max(0,S.maxArmor-S.armor));S.armor+=ag;sysPop(m[1],m[2],T('受け流し！-{0}',mv),'#c9b2ff');SYSFX.parry(m[1],m[2],sv('parry')>=2&&!(S.wallT>0&&awk('parry','wall')));msgs.push(T('🌀 受け流し：{0}の攻撃{1}をそらした',(EK[kindOf(m[0])]||{}).icon||'',mv)+(ag?T('（🛡️防御+{0}）',ag):''));if(ag)flash('bAr');}}
-  if(S.feast){S.feast=0;if(total+pierce>0){const pv=total+pierce;total=0;pierce=0;atks.forEach(x=>{x[3]=0;x[4]=0;});feastFx(pv);msgs.push(T('🩸 血の防壁：{0}の攻撃を防いだ',pv));}}
+  S._pdef=[];if(S.mikiri){let n=S.mikiri;S.mikiri=0;if(atks.some(x=>x[3]+x[4]>0))sysFlash('parry');while(n-->0){const c=atks.filter(x=>x[3]+x[4]>0);if(!c.length)break;const m=c.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x));const mv=m[3]+m[4];total-=m[3];pierce-=m[4];m[3]=0;m[4]=0;S._pdef.push([m[0],m[1],m[2],mv]);const ag=Math.min(mv,Math.max(0,S.maxArmor-S.armor));S.armor+=ag;sysPop(m[1],m[2],T('受け流し！-{0}',mv),'#c9b2ff');SYSFX.parry(m[1],m[2],sv('parry')>=2&&!(S.wallT>0&&awk('parry','wall')));msgs.push(T('🌀 受け流し：{0}の攻撃{1}をそらした',(EK[kindOf(m[0])]||{}).icon||'',mv)+(ag?T('（🛡️防御+{0}）',ag):''));if(ag)flash('bAr');}}
+  if(S.feast){S.feast=0;if(total+pierce>0){const pv=total+pierce;total=0;pierce=0;atks.forEach(x=>{x[3]=0;x[4]=0;});feastFx(pv);sysFlash('drain');msgs.push(T('🩸 血の防壁：{0}の攻撃を防いだ',pv));}}
   if(fogN)msgs.push(T('🌫️ 黄金の霧：{0}体の攻撃が半分',fogN));
   for(const [e] of all())if(e.grav)delete e.grav;
   if(S.goldFog>0)S.goldFog--;
   let sum=total+pierce;
   /* 身のこなし（盗賊）：次の敵のターンの攻撃を割合で減らす（Lv4・7つ以上で全部かわす） */
   if(S.dodge){const c=S.dodge;S.dodge=0;if(sum>0){const cut=c>=1?sum:Math.round(sum*c),kt=Math.round(cut*total/sum);total-=kt;pierce=Math.max(0,pierce-(cut-kt));sum=total+pierce;
-    const top=atks.length?atks.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)):null;if(top){sysPop(top[1],top[2],c>=1?T('かわした！'):T('かわした -{0}',cut),'#bfe8ff');SYSFX.dodge(top[1],top[2],c>=1);}msgs.push(c>=1?T('💨 身のこなし：{0}の攻撃を全部かわした',cut):T('💨 身のこなし：{0}かわした',cut));
+    const top=atks.length?atks.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)):null;if(top){sysPop(top[1],top[2],c>=1?T('かわした！'):T('かわした -{0}',cut),'#bfe8ff');SYSFX.dodge(top[1],top[2],c>=1);sysFlash('dodge');}msgs.push(c>=1?T('💨 身のこなし：{0}の攻撃を全部かわした',cut):T('💨 身のこなし：{0}かわした',cut));
     if(sv('dodge')>=3&&cut>0){const g=Math.round(cut*km('dodge'));addGold(g);msgs.push(T('💨 かわした分 💰+{0}',g));}
     if(awk('dodge','pick')){let g=0;for(const x of atks)if(x[3]+x[4]>0)g+=gNeedP(SYS_P.pickK[sv('pick')>=2?1:0]*km('pick'));if(g){addGold(g);msgs.push(T('🪙 すれ違いざまに 💰+{0}',g));}}
     if(awk('dodge','vital')&&top)S._shd=[top[0],top[1],top[2]];}}
@@ -2834,14 +2834,14 @@ function enemyPhase(msgs,skipZ){
     if((bl>0&&total>0)||pv>0||(wr>0&&total>0)){const dead=new Set(),hit=new Set(),rp=[];let k=0,xp=0;
     for(const [e,r,c,ad] of atks){const d=(total>0&&ad>0?(wr>0?wr:Math.round(ad*bl/total*rf)):0)+Math.round((pd.get(r*N+c)||0)*rf);if(d<=0||S.board[r][c]!==e)continue;hit.add(r*N+c);rp.push([r,c]);hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0&&!exploded.has(r*N+c)){dead.add(r*N+c);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}
     if(sv('wall')>=4){const d=wr>0?Math.round(wr*SYS_P.reflAll+pv*SYS_P.reflAll):Math.round((bl+pv)*SYS_P.reflAll);if(d>0)for(const [e,r,c] of all()){const q=r*N+c;if(hit.has(q)||exploded.has(q)||dead.has(q))continue;hitNum(r,c,dmgTo(e,d),'#9fd3ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){dead.add(q);k++;xp+=xpOf(e);}else{e.hit=performance.now();if(awk('fire','wall'))e.burn={d:Math.max(1,Math.round(d*SYS_P.burnK)),t:SYS_P.burnT};}}}
-    msgs.push(T('🧱 はね返した')+(pv?T('（🌀そらした{0}も上乗せ）',pv):'')+(k?T('、{0}体撃破',k):''));SYSFX.reflect(rp,sv('wall')>=4);if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);if(awk('drain','wall'))sysDrain(k,msgs,[...dead].map(q=>[(q/N)|0,q%N]));}}}
+    msgs.push(T('🧱 はね返した')+(pv?T('（🌀そらした{0}も上乗せ）',pv):'')+(k?T('、{0}体撃破',k):''));SYSFX.reflect(rp,sv('wall')>=4);sysFlash('wall');if(k){S.kills+=k;gainXp(xp);for(const q of dead)exploded.add(q);if(awk('drain','wall'))sysDrain(k,msgs,[...dead].map(q=>[(q/N)|0,q%N]));}}}
   /* 受け流し：上限を超えた分の半分を、いちばん強い敵に返す（Lv2）。血の輪舞（覚醒）では1/4を吸う（2026-12-16：ヴァンパイアから改名）（2026-12-15：1/2から。B200でもHP227/460と余裕すぎた） */
   if(S._pdef&&S._pdef.length&&sv('parry')>=2&&!S._hvy){let kk=0;for(const [e,r,c,mv] of S._pdef){if(S.board[r][c]!==e||exploded.has(r*N+c)||e.hp<=0)continue;const d=Math.round(mv*SYS_P.parryRet*km('parry'));if(d<=0)continue;hitNum(r,c,dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(r*N+c);S.kills++;gainXp(xpOf(e));kk++;}else e.hit=performance.now();}if(kk)msgs.push(T('🌀 そらした攻撃で倒した'));}
   if(awk('drain','parry')&&S._pdef&&S._pdef.length){const h=Math.min(S.maxHp-S.hp,Math.round(S._pdef.reduce((a,x)=>a+x[3],0)*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(T('🩸 そらした血を吸った HP+{0}',h));}}
   if(S._px){const px=S._px;if(sv('parry')>=2&&!S._hvy){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2]));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0],d=Math.round(px*SYS_P.parryRet*km('parry'));hitNum(m[1],m[2],dmgTo(e,d),'#b9a2ff',d/e.maxHp);applyDmg(e,d);if(e.hp<=0){exploded.add(m[1]*N+m[2]);S.kills++;gainXp(xpOf(e));msgs.push(T('🌀 いなして倒した'));}else e.hit=performance.now();}}
     if(awk('drain','parry')){const h=Math.min(S.maxHp-S.hp,Math.round(px*SYS_P.vampK));if(h>0){S.hp+=h;msgs.push(T('🩸 受け流した血を吸った HP+{0}',h));}}}
   /* 加護（僧侶）：加護が受け止めた分が光になり、弱った敵から撃つ。聖域（覚醒）：攻撃してきた敵を封印。さらに封印した敵が受けるダメージ×1.5（dmgTo の sancK、2026-12-20：加護＋封印はボスを削る手段がなくB100のボスに2/8しか勝てなかった→ボットで9/12） */
-  if(S._aeg>0&&sv('aegis')){const u=S._aeg;S._aeg=0;
+  if(S._aeg>0&&sv('aegis')){const u=S._aeg;S._aeg=0;sysFlash('aegis');
     if(awk('aegis','seal')){const lv=atks.filter(x=>S.board[x[1]][x[2]]===x[0]&&!exploded.has(x[1]*N+x[2])&&x[0].hp>0&&!(x[0].seal>0));if(lv.length){const m=lv.reduce((x,y)=>(y[3]+y[4]>x[3]+x[4]?y:x)),e=m[0];sealOn(e);e.seal=SYS_P.sealT+1;msgs.push(T('⛓️ 聖域：封印'));}}
     if(awk('aegis','bless')){const mx=sv('bless')>=3?2:1,g=Math.round(u*SYS_P.knightK*km('bless'));S.bls=S.bls||[];if(S.bls.length<mx)S.bls.push(g);else{const i=S.bls.indexOf(Math.min(...S.bls));if(S.bls[i]<g)S.bls[i]=g;}msgs.push(T('🙌 聖騎士：祝福+{0}',g));}
     holyLight(u*SYS_P.aegLight[sv('aegis')>=3?1:0]*km('aegis'),exploded,msgs,true,T('🕊️ 加護の光'));}
@@ -3358,6 +3358,10 @@ for(const k in AWKDEF){AWKS[k]={need:AWKDEF[k].need,fire:AWKDEF[k].fire};if(AWK[
 /* ゲージ：元の2つの系統が働くたびに+1（1手で最大+2）。v0.34.0は「つないだ数だけ」で、長くつなぐ人ほど早くたまり強すぎた（ユーザー「強すぎる」） */
 function sysFiredCount(cells,g,kills){return sysFiredList(cells,g,kills).length;}
 /* 2026-12-22：この手で働いた系統（下の枠を光らせるのにも使う） */
+/* 敵のターンに働いた系統の枠も光らせる（2026-12-26：ユーザー「加護のパネル、発動中で攻撃入った時光らないよね。ポーション取ったときは光る」）。
+   見た目だけ。覚醒技のゲージは今までどおり自分の手でだけたまる */
+function sysFlash(k){if(!sysOn()||!S)return;const i=sysKeys().indexOf(k);if(i<0)return;S._sysF=S._sysF||{};S._sysF[k]=Date.now();
+  const b=document.querySelectorAll('#skills .sysb')[i];if(b){b.classList.remove('flash');void b.offsetWidth;b.style.animationDelay='0s';b.classList.add('flash');}}
 function sysFiredList(cells,g,kills){const n=cells.length,L=[];const own=sysKeys();for(const k of own){let f=false;
   if(k==='fire')f=g==='atk'&&n>=fireN();else if(k==='wall')f=g==='shield'&&n>=SYS_P.wallN;else if(k==='parry')f=g==='atk'&&n>=SYS_P.parryN;else if(k==='drain'||k==='pick')f=g==='atk'&&kills>0;
   else if(k==='rain')f=g==='coin'&&n>=SYS_P.rainN;else if(k==='vital')f=g==='atk'&&n>=SYS_P.vitalN;else if(k==='dodge')f=g==='coin'&&n>=SYS_P.dodgeN;
@@ -5432,8 +5436,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.10';
+const VERSION='0.40.11';
 const CHANGELOG=[
+  {v:'0.40.11',d:'2026-12-26',items:['💡 敵のターンに働いた系統（加護が受け止めた・鉄壁ではね返した・封印の鎖など）も、下の枠が光るようにしました'],en:['💡 Path panels now also light up when they act during the enemy’s turn (Ward absorbing a hit, Iron Wall reflecting, Seal chains, and so on)']},
   {v:'0.40.10',d:'2026-12-26',items:['🛒 お店の品の説明に、働きやすくなる系統も出るようになりました（例：調合の秘伝書「🕊️加護も働きやすくなる」）','✨ メッキの剣・盾の説明にも、一緒に強くなる系統が出るようになりました','🛡️ 重戦士の覚醒技は剣では強くならないのに、武器の説明に「強くなる」と出ていたのを直しました'],en:['🛒 Shop items now also show which paths they help do more (e.g. Brewing Secrets: “also helps 🕊️Ward do more”)','✨ Plated swords and shields now show the paths they power, too','🛡️ Fixed the weapon upgrade saying it powers the awakening of Parry + Iron Wall, which doesn’t depend on your sword']},
   {v:'0.40.9',d:'2026-12-26',items:['🕊️ 僧侶の加護を強くしました。受け止めた攻撃から出る光が、1.5倍→2.5倍（Lv3からは2.5倍→4倍）になります','⛓️ 僧侶の封印を強くしました。鎖のダメージにも「受けるダメージ」の倍率が乗るようになりました'],en:['🕊️ The Cleric’s Ward is stronger: the light it releases is now 2.5× of what it absorbs (was 1.5×), or 4× from Lv3 (was 2.5×)','⛓️ The Cleric’s Seal is stronger: chain damage now also gets the bonus for damage taken by sealed enemies']},
   {v:'0.40.8',d:'2026-12-26',items:['📱 画面のいちばん上（時計・電池のところ）まで使うようにしました。ポータルとの行き来で画面がずれなくなります'],en:['📱 The game now uses the very top of the screen (where the clock and battery are), so the screen no longer shifts when you go to or from Game Portal']},
