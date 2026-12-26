@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <!-- 開いた直後の組み立て途中の画面を見せない（ポータルから移るときのガタつき対策・全ゲーム共通）。準備ができたら tkboot を外して一度に出す。万一のときも 2.5 秒で出す -->
 <style>html.tkboot body>*{opacity:0!important}</style>
 <script>document.documentElement.classList.add('tkboot');setTimeout(function(){document.documentElement.classList.remove('tkboot');},2500);</script>
@@ -402,10 +402,17 @@ html.clk #clk{display:flex}
 @keyframes dG{0%{transform:none;opacity:.9}100%{transform:translateY(-3px);opacity:.4}}
 @keyframes dnFly{0%{opacity:0;transform:translate(-90px,3px)}15%{opacity:.85}50%{transform:translate(0,-3px)}85%{opacity:.85}100%{opacity:0;transform:translate(90px,2px)}}
 @keyframes dnMarch{0%{opacity:0;transform:translateX(-110px)}10%{opacity:.85}90%{opacity:.85}100%{opacity:0;transform:translateX(110px)}}
-html.clk #app{margin-top:20px;height:calc(100vh - 20px)}
-@supports(height:100dvh){html.clk #app{height:calc(100dvh - 20px)}}
-html.clk .ov,html.clk #story,html.clk #instOv{top:20px}
-html.clk #achToast{top:28px}
+html.clk .ov,html.clk #story,html.clk #instOv{top:calc(20px + env(safe-area-inset-top,0px))}
+html.clk #achToast{top:calc(28px + env(safe-area-inset-top,0px))}
+/* 画面いちばん上の帯（時計・電池のところ）までページを広げる（viewport-fit=cover、ポータル・ほかのゲームと同じ）。
+   帯の高さ（env(safe-area-inset-top)）の分だけ中身を下げる。#app は余白ではなく位置と高さで逃がす（盤の大きさの計算 layout() を変えないため） */
+#app{margin-top:env(safe-area-inset-top,0px);height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+@supports(height:100dvh){#app{height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
+html.clk #app{margin-top:calc(20px + env(safe-area-inset-top,0px));height:calc(100vh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+@supports(height:100dvh){html.clk #app{height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
+html:not(.clk) .ov{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+html:not(.clk) #story{padding-top:calc(28px + env(safe-area-inset-top,0px))}
+html:not(.clk) #achToast{top:calc(8px + env(safe-area-inset-top,0px))}
 /* 福袋を開ける演出（2026-12-22）：袋がゆれて、ぽんと開いて中身が飛び出す */
 #fukuOv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,6,16,.74);animation:fkIn .2s ease-out both;font-family:inherit;text-align:center;pointer-events:auto}
 #fukuOv.out{animation:fkOut .35s ease-in both}
@@ -5418,8 +5425,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.7';
+const VERSION='0.40.8';
 const CHANGELOG=[
+  {v:'0.40.8',d:'2026-12-26',items:['📱 画面のいちばん上（時計・電池のところ）まで使うようにしました。ポータルとの行き来で画面がずれなくなります'],en:['📱 The game now uses the very top of the screen (where the clock and battery are), so the screen no longer shifts when you go to or from Game Portal']},
   {v:'0.40.7',d:'2026-12-26',items:['📱 ゲームを開いたときに、画面がガタッと動かないようにしました'],en:['📱 The screen no longer jumps around when the game opens']},
   {v:'0.40.6',d:'2026-12-26',items:['✨ ルートの光は、倒せるルートを見せたターンが3回になるまで出るようにしました（倒せないルートは光らせません）'],en:['✨ The route light now keeps appearing until it has shown you a route that can defeat an enemy on 3 turns (routes that can’t defeat anything are never shown)']},
   {v:'0.40.5',d:'2026-12-26',items:['✨ 冒険のはじめは、章のタイトルが消えてからルートが光るようにしました。同じ長さなら、線が交わらないルートを選びます'],en:['✨ At the start of a run, the route now lights up after the chapter title fades. Among equally long routes, it picks one whose line doesn’t cross itself']},
