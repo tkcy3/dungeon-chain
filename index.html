@@ -745,6 +745,7 @@ if (window.TKL) TKL.add('en', {
   "覚醒": "Awakening",
   "覚醒技": "Awakening skill",
   "（{0}も強くなる）": "(also powers {0})",
+  "（{0}も働きやすくなる）": "(also helps {0} do more)",
   "🌧️ もう一度！": "🌧️ Once more!",
   "🌧️ コインの雨！": "🌧️ Coin Rain!",
   "🌧️ コインの雨": "🌧️ Coin Rain",
@@ -3482,8 +3483,8 @@ function toolOpt(){const L=['heal','book','sweep','plate'];if(!S.doll)L.push('do
   if(k==='sweep')return {label:'🧹 '+T(UP_REC.sweep),rk:UP_REC.sweep,desc:T('盤面のパネルを敵ごと全部消して、新しく降らせる。消えた敵は倒したことになる（ボスも）'),g:'🧹',apply:()=>{S._sweep=1;}};
   let x=Math.random(),t=PLATE[0];for(const q of PLATE){if((x-=q[1])<0){t=q;break;}}const sw=Math.random()<.5;
   const old=S.plate?T('（いまの{0}ははがれる）',plateNm(S.plate)):'',rare=t[3]==='🥇'?2:t[3]==='🥈'?1:0,nm=T('{0}メッキ',T(UP_REC[t[2]]));
-  if(sw){const base=S.weaponDmg-(S.plate&&S.plate.k==='atk'?S.plate.add:0),a=Math.max(1,Math.round(base*t[0]));return {label:t[3]+' '+T(UP_REC.plA,T(UP_REC[t[2]])),rk:TJ(UP_REC.plA,UP_REC[t[2]]),desc:T('{0}階のあいだ、剣1本あたりの攻撃力 {1}→{2}（+{3}%）。はがれると元に戻る{4}',PLATE_D,S.weaponDmg,base+a,Math.round(t[0]*100),old),g:'⚔️',rare,apply:()=>{plateOff();S.plate={k:'atk',add:a,until:floorOf()+PLATE_D,nm,t:t[2]};S.weaponDmg+=a;}};}
-  const base=S.maxArmor-(S.plate&&S.plate.k==='shield'?S.plate.add:0),a=Math.max(1,Math.round(base*t[0]));return {label:t[3]+' '+T(UP_REC.plS,T(UP_REC[t[2]])),rk:TJ(UP_REC.plS,UP_REC[t[2]]),desc:T('{0}階のあいだ、最大防御 {1}→{2}（+{3}%）。はがれると元に戻る{4}',PLATE_D,S.maxArmor,base+a,Math.round(t[0]*100),old),g:'🛡️',rare,apply:()=>{plateOff();S.plate={k:'shield',add:a,until:floorOf()+PLATE_D,nm,t:t[2]};S.maxArmor+=a;S.armor+=a;}};}
+  if(sw){const base=S.weaponDmg-(S.plate&&S.plate.k==='atk'?S.plate.add:0),a=Math.max(1,Math.round(base*t[0]));return {label:t[3]+' '+T(UP_REC.plA,T(UP_REC[t[2]])),rk:TJ(UP_REC.plA,UP_REC[t[2]]),desc:T('{0}階のあいだ、剣1本あたりの攻撃力 {1}→{2}（+{3}%）。はがれると元に戻る{4}',PLATE_D,S.weaponDmg,base+a,Math.round(t[0]*100),old)+(base+a>S.weaponDmg?upTie('wpn'):''),g:'⚔️',rare,apply:()=>{plateOff();S.plate={k:'atk',add:a,until:floorOf()+PLATE_D,nm,t:t[2]};S.weaponDmg+=a;}};}
+  const base=S.maxArmor-(S.plate&&S.plate.k==='shield'?S.plate.add:0),a=Math.max(1,Math.round(base*t[0]));return {label:t[3]+' '+T(UP_REC.plS,T(UP_REC[t[2]])),rk:TJ(UP_REC.plS,UP_REC[t[2]]),desc:T('{0}階のあいだ、最大防御 {1}→{2}（+{3}%）。はがれると元に戻る{4}',PLATE_D,S.maxArmor,base+a,Math.round(t[0]*100),old)+(base+a>S.maxArmor?upTie('shield'):''),g:'🛡️',rare,apply:()=>{plateOff();S.plate={k:'shield',add:a,until:floorOf()+PLATE_D,nm,t:t[2]};S.maxArmor+=a;S.armor+=a;}};}
 /* 大掃除：盤面を敵ごと消して、新しいパネルを上から降らせる。消えた敵は撃破・経験値に数える。ボスが消えたら討伐（checkBoss） */
 function doSweep(){S._sweep=0;let k=0,xp=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(isEnemy(t)){k++;xp+=xpOf(t);}}
   if(!window.BOTFAST)sweepFx();for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=randTile(S);t.ry=r-N-1-Math.random()*.4;if(isEnemy(t))t.fresh=true;S.board[r][c]=t;}
@@ -3492,9 +3493,13 @@ function sweepFx(){const W=cv.width,H=cv.height;FLASH=performance.now();sfx('s_f
   cfx(520,(e,cs)=>{const x=-W*.2+W*1.4*e;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(x-W*.25,0,x,0);g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(1,'rgba(255,240,200,.55)');ctx.fillStyle=g;ctx.fillRect(x-W*.25,0,W*.25,H);ctx.restore();});}
 /* お店の品で一緒に強くなる系統（2026-12-26：ユーザーの僧侶が秘伝書2回・回復量12のままB97・B100。品の説明に、持っている系統のうち同じ数字で強さが決まるものを添える。職業ではなく系統で決めるので特別扱いはしない） */
 const UP_TIE={wpn:['fire','vital','rain'],shield:['wall'],pot:['holy','bless','seal']};
-function upTie(kind){if(!sysOn())return'';const L=sysKeys().filter(k=>UP_TIE[kind].includes(k)).map(k=>SYS[k].ic+SYS[k].n);
-  if(S.awk&&((kind==='wpn'&&(S.cls==='warrior'||S.cls==='thief'))||(kind==='pot'&&S.cls==='cleric')))L.push(T('覚醒技'));
-  return L.length?`<br><span class="tie">${T('（{0}も強くなる）',L.join(TKL.lang==='ja'?'・':', '))}</span>`:'';}
+/* 2026-12-26：強さの式には入らないが、よく働くようになる系統も添える（ユーザー「ヒントに加護はいらない？」「他の能力でも漏れがないか」）。
+   加護＝あふれた回復でたまる／吸血の剣・強奪＝剣で倒すたび働く／受け流し＝そらした分、最大防御まで防御が戻る。魔術師の系統はお店の品では伸びない（レベルと深さ）
+   覚醒技：重戦士（受け流し＋鉄壁）だけは敵の攻撃を返す技で、剣では強くならない */
+const UP_AID={wpn:['drain','pick'],shield:['parry'],pot:['aegis']};
+function upTie(kind){if(!sysOn())return'';const pk=t=>sysKeys().filter(k=>t[kind].includes(k)).map(k=>SYS[k].ic+SYS[k].n),L=pk(UP_TIE),A=pk(UP_AID),jn=l=>l.join(TKL.lang==='ja'?'・':', ');
+  if(S.awk&&((kind==='wpn'&&(S.cls==='warrior'||S.cls==='thief')&&S.awk!=='parry+wall')||(kind==='pot'&&S.cls==='cleric')))L.push(T('覚醒技'));
+  return (L.length?`<br><span class="tie">${T('（{0}も強くなる）',jn(L))}</span>`:'')+(A.length?`<br><span class="tie">${T('（{0}も働きやすくなる）',jn(A))}</span>`:'');}
 function sysShop(){const u=shUp(),p=[
     {label:'⚔️ '+T(UP_REC.wpn)+T('（{0}回目）',buyN(UP_REC.wpn)+1),rk:UP_REC.wpn,desc:T('剣1本あたりの攻撃力 {0}→{1}',S.weaponDmg,S.weaponDmg+cn('wpn'))+upTie('wpn'),g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
     {label:'🛡️ '+T(UP_REC.shield)+T('（{0}回目）',buyN(UP_REC.shield)+1),rk:UP_REC.shield,desc:noPlate(()=>T('最大防御 {0}→{1}・🛡️1枚で戻る防御 {2}→{3}',S.maxArmor,S.maxArmor+u,arPer(),arPerAfter(u)))+(S.plate&&S.plate.k==='shield'?T('（メッキの分をのぞく）'):'')+upTie('shield'),g:'🛡️',apply:()=>noPlate(()=>{const b=arPer();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;S.armorPer=Math.max(S.armorPer,b+1);})},
@@ -5427,8 +5432,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.9';
+const VERSION='0.40.10';
 const CHANGELOG=[
+  {v:'0.40.10',d:'2026-12-26',items:['🛒 お店の品の説明に、働きやすくなる系統も出るようになりました（例：調合の秘伝書「🕊️加護も働きやすくなる」）','✨ メッキの剣・盾の説明にも、一緒に強くなる系統が出るようになりました','🛡️ 重戦士の覚醒技は剣では強くならないのに、武器の説明に「強くなる」と出ていたのを直しました'],en:['🛒 Shop items now also show which paths they help do more (e.g. Brewing Secrets: “also helps 🕊️Ward do more”)','✨ Plated swords and shields now show the paths they power, too','🛡️ Fixed the weapon upgrade saying it powers the awakening of Parry + Iron Wall, which doesn’t depend on your sword']},
   {v:'0.40.9',d:'2026-12-26',items:['🕊️ 僧侶の加護を強くしました。受け止めた攻撃から出る光が、1.5倍→2.5倍（Lv3からは2.5倍→4倍）になります','⛓️ 僧侶の封印を強くしました。鎖のダメージにも「受けるダメージ」の倍率が乗るようになりました'],en:['🕊️ The Cleric’s Ward is stronger: the light it releases is now 2.5× of what it absorbs (was 1.5×), or 4× from Lv3 (was 2.5×)','⛓️ The Cleric’s Seal is stronger: chain damage now also gets the bonus for damage taken by sealed enemies']},
   {v:'0.40.8',d:'2026-12-26',items:['📱 画面のいちばん上（時計・電池のところ）まで使うようにしました。ポータルとの行き来で画面がずれなくなります'],en:['📱 The game now uses the very top of the screen (where the clock and battery are), so the screen no longer shifts when you go to or from Game Portal']},
   {v:'0.40.7',d:'2026-12-26',items:['📱 ゲームを開いたときに、画面がガタッと動かないようにしました'],en:['📱 The screen no longer jumps around when the game opens']},
