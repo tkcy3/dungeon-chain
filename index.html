@@ -636,22 +636,21 @@ var TKCS = (function(){
     + '#tkcsOv .tb{flex:1 1 auto;min-height:0;overflow-y:auto;padding:22px 20px 10px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}'   /* 説明だけスクロール。チェックとボタンはいつも下に見える(アプリの中の表示でスクロールできないときも答えられるように) */
     + '#tkcsOv .tf{flex:none;padding:2px 20px calc(12px + env(safe-area-inset-bottom))}'
     + '#tkcsOv h2{margin:0 0 10px;font-size:20px;text-align:center}#tkcsOv .tk1 h2{font-size:18.5px}'
-    + '#tkcsOv p{margin:0 0 6px;font-size:15px;line-height:1.65}'
+    + '#tkcsOv p{margin:0 0 6px;font-size:15px;line-height:1.65}#tkcsOv .tk1 p{margin-bottom:9px}'
     + '#tkcsOv h3{margin:14px 0 4px;font-size:15.5px;color:#a8741a}'
     + '#tkcsOv ul{margin:0;padding-left:1.25em;font-size:14.5px;line-height:1.65}'
     + '#tkcsOv li b{font-weight:800}'
-    + '#tkcsOv dl{margin:12px 0 0;font-size:15.5px;line-height:1.55}#tkcsOv dt{float:left;clear:left;width:5.4em;font-weight:800;color:#a8741a}#tkcsOv dd{margin:0 0 8px 5.4em}'
     + '#tkcsOv label{display:flex;align-items:center;gap:10px;margin:10px 0 10px;font-size:16px;font-weight:700}'
     + '#tkcsOv label input{width:24px;height:24px;margin:0;accent-color:#c98f3a}'
     + '#tkcsOv button{display:block;width:100%;border:0;font:inherit;cursor:pointer}'
     + '#tkcsOv .y{height:54px;border-radius:14px;background:#c98f3a;color:#fff;font-size:18px;font-weight:800}'
     + '#tkcsOv .y:disabled{opacity:.4}'
-    + '#tkcsOv .n{margin-top:2px;padding:10px;background:none;color:#7a7670;font-size:15px;text-decoration:underline}'
-    + '#tkcsOv .tkm{padding:12px 0;background:none;color:#a8741a;font-size:15.5px;font-weight:700;text-align:left}'
+    + '#tkcsOv .n{height:50px;margin-top:10px;border:1.5px solid #b9b0a2;border-radius:14px;background:none;color:#5d574e;font-size:16.5px;font-weight:700}'
+    + '#tkcsOv .tkm{width:auto;padding:10px 0;background:none;color:inherit;font-size:14.5px;text-align:left;text-decoration:underline}'
     + '#tkcsOv .tkn{font-size:12.5px;opacity:.7}'
     + '#tkcsOv .tk2{display:none}#tkcsOv .more .tk1{display:none}#tkcsOv .more .tk2{display:block}'
     + '#tkcsOv .more .tf{border-top:1px solid rgba(0,0,0,.08);box-shadow:0 -8px 14px -10px rgba(0,0,0,.35);padding-top:10px}'
-    + '@media (prefers-color-scheme:dark){#tkcsOv .tkcs{background:#2f3338;color:#eceae5}#tkcsOv .more .tf{border-top-color:rgba(255,255,255,.08)}#tkcsOv h3,#tkcsOv dt,#tkcsOv .tkm{color:#e0b060}#tkcsOv .n{color:#a5aab2}}';
+    + '@media (prefers-color-scheme:dark){#tkcsOv .tkcs{background:#2f3338;color:#eceae5}#tkcsOv .more .tf{border-top-color:rgba(255,255,255,.08)}#tkcsOv h3{color:#e0b060}#tkcsOv .n{color:#d5d2cb;border-color:#6d7178}}';
   var ov = null, after = null;
   /* 最初の画面は要点だけ。全部の内容は「くわしく見る」の画面(tk2)に置く。送る内容を変えたら、両方を直して CS_VER を上げる */
   function page(more){ ov.querySelector('.tkcs').classList.toggle('more', more); ov.querySelector('.tb').scrollTop = 0; }
@@ -662,9 +661,8 @@ var TKCS = (function(){
     ov.innerHTML = '<div class="tkcs" role="dialog" aria-modal="true"><div class="tb"><div class="tk1">'
       + '<h2>📝 プレイ記録を送ってもいいですか？</h2>'
       + '<p>ゲームの調整・改善のためだけに使います。</p>'
-      + '<dl><dt>送る</dt><dd>遊んだゲーム、点数、時間、端末ごとのランダムな番号など</dd>'
-      + '<dt>送らない</dt><dd>名前や連絡先など、個人を特定できる情報</dd></dl>'
-      + '<p>送らなくても、同じように遊べます。<br>あとから設定で変えられます（全ゲーム共通）。</p>'
+      + '<p>記録の中身は、遊んだゲーム・点数・時間・端末ごとのランダムな番号などです。<b>名前や連絡先など、個人を特定できる情報は入りません。</b></p>'
+      + '<p>どちらを選んでも、同じように遊べます。あとから設定で変えられます（全ゲーム共通）。</p>'
       + '<p class="tkn">「送信しない」も、選んだことだけは記録します</p>'
       + '<button class="tkm" id="tkcsMore">くわしく見る ›</button>'
       + '</div><div class="tk2">'
@@ -3697,8 +3695,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.39.6';
+const VERSION='0.39.7';
 const CHANGELOG=[
+  {v:'0.39.7', d:'2026-12-26', items:['📝 プレイ記録の送信の確認画面で、説明が選択肢に見えないように、ふつうの文章に直しました（送る内容は変わりません）']},
   {v:'0.39.6', d:'2026-12-26', items:['📲 iPhone・iPadの「ホーム画面に追加」の案内を、番号つきの手順に作り直しました（最新のiOS 27のボタンの場所に合わせ、押しても反応しないボタンは出さないように）','📝 プレイ記録の送信の説明を短くまとめ、くわしい内容は「くわしく見る」で読めるようにしました（送る内容は変わりません）']},
   {v:'0.39.5',d:'2026-12-25',items:['🔊 iPhone・iPadの音の扱いを、iPhoneのふつうのゲームと同じにしました（マナーモードでは鳴らず、ポッドキャストなどほかのアプリの音は止めずに一緒に鳴ります）']},
   {v:'0.39.4',d:'2026-12-25',items:['🖼️ iPhone・iPad・パソコンでも、キャラや絵文字がAndroidと同じ絵になりました（Noto Emoji）']},
