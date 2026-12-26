@@ -288,7 +288,7 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 .box h2{font-size:18px;margin-bottom:6px;text-align:center}
 .box p{font-size:13px;color:#cbb;margin:4px 0;line-height:1.55}
 .box .opt{display:block;width:100%;text-align:left;background:#2e2535;border:1px solid #5d4a69;color:#eee;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px}
-.box .opt small{display:block;color:#c4b4cc;font-size:13px;margin-top:2px}
+.box .opt small{display:block;color:#c4b4cc;font-size:13px;margin-top:2px}.box .opt small .tie{color:#ffe08a}
 .box .opt:active{background:#40324a}
 .box textarea{width:100%;height:110px;background:#151017;color:#ddd;border:1px solid #4d3f57;border-radius:8px;font-size:12px;padding:6px;margin-top:8px;user-select:text;-webkit-user-select:text}
 .box ul{font-size:13px;color:#cbb;padding-left:18px;line-height:1.6}
@@ -733,6 +733,8 @@ if (window.TKL) TKL.add('en', {
   "⏳ 時が動き出した": "⏳ Time flows again",
   "🌑 黒い星の渦：{0}体のHPを{1}%奪った": "🌑 Black Star vortex: drained {1}% HP from {0}",
   "覚醒": "Awakening",
+  "覚醒技": "Awakening skill",
+  "（{0}も強くなる）": "(also powers {0})",
   "🌧️ もう一度！": "🌧️ Once more!",
   "🌧️ コインの雨！": "🌧️ Coin Rain!",
   "🌧️ コインの雨": "🌧️ Coin Rain",
@@ -3476,10 +3478,15 @@ function doSweep(){S._sweep=0;let k=0,xp=0;for(let r=0;r<N;r++)for(let c=0;c<N;c
   S.kills+=k;const hadBoss=S.bossUp;if(S.run)(S.run.sweep||(S.run.sweep=[])).push([floorOf(),k].concat(hadBoss?['boss']:[]));const msgs=[T('🧹 大掃除：{0}体を一掃',k)];if(xp)gainXp(xp);checkBoss(msgs);log(msgs.join(' ／ '));updateAll();}
 function sweepFx(){const W=cv.width,H=cv.height;FLASH=performance.now();sfx('s_fire');for(let r=0;r<N;r++)for(let c=0;c<N;c++){const [x,y]=cxy(r,c);setTimeout(()=>fxSparks(x,y,3,'#fff2c0',1.6,1),c*35+r*15);}
   cfx(520,(e,cs)=>{const x=-W*.2+W*1.4*e;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(x-W*.25,0,x,0);g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(1,'rgba(255,240,200,.55)');ctx.fillStyle=g;ctx.fillRect(x-W*.25,0,W*.25,H);ctx.restore();});}
+/* お店の品で一緒に強くなる系統（2026-12-26：ユーザーの僧侶が秘伝書2回・回復量12のままB97・B100。品の説明に、持っている系統のうち同じ数字で強さが決まるものを添える。職業ではなく系統で決めるので特別扱いはしない） */
+const UP_TIE={wpn:['fire','vital','rain'],shield:['wall'],pot:['holy','bless','seal']};
+function upTie(kind){if(!sysOn())return'';const L=sysKeys().filter(k=>UP_TIE[kind].includes(k)).map(k=>SYS[k].ic+SYS[k].n);
+  if(S.awk&&((kind==='wpn'&&(S.cls==='warrior'||S.cls==='thief'))||(kind==='pot'&&S.cls==='cleric')))L.push(T('覚醒技'));
+  return L.length?`<br><span class="tie">${T('（{0}も強くなる）',L.join(TKL.lang==='ja'?'・':', '))}</span>`:'';}
 function sysShop(){const u=shUp(),p=[
-    {label:'⚔️ '+T(UP_REC.wpn)+T('（{0}回目）',buyN(UP_REC.wpn)+1),rk:UP_REC.wpn,desc:T('剣1本あたりの攻撃力 {0}→{1}',S.weaponDmg,S.weaponDmg+cn('wpn')),g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
-    {label:'🛡️ '+T(UP_REC.shield)+T('（{0}回目）',buyN(UP_REC.shield)+1),rk:UP_REC.shield,desc:noPlate(()=>T('最大防御 {0}→{1}・🛡️1枚で戻る防御 {2}→{3}',S.maxArmor,S.maxArmor+u,arPer(),arPerAfter(u)))+(S.plate&&S.plate.k==='shield'?T('（メッキの分をのぞく）'):''),g:'🛡️',apply:()=>noPlate(()=>{const b=arPer();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;S.armorPer=Math.max(S.armorPer,b+1);})},
-    {label:'🧪 '+T(UP_REC.pot)+T('（{0}回目）',buyN(UP_REC.pot)+1),rk:UP_REC.pot,desc:T('🧪1個の回復量 {0}→{1}',S.healPer,S.healPer+cn('pot')),g:'🧪',apply:()=>{S.healPer+=cn('pot');}},
+    {label:'⚔️ '+T(UP_REC.wpn)+T('（{0}回目）',buyN(UP_REC.wpn)+1),rk:UP_REC.wpn,desc:T('剣1本あたりの攻撃力 {0}→{1}',S.weaponDmg,S.weaponDmg+cn('wpn'))+upTie('wpn'),g:'⚔️',apply:()=>{S.weaponDmg+=cn('wpn');}},
+    {label:'🛡️ '+T(UP_REC.shield)+T('（{0}回目）',buyN(UP_REC.shield)+1),rk:UP_REC.shield,desc:noPlate(()=>T('最大防御 {0}→{1}・🛡️1枚で戻る防御 {2}→{3}',S.maxArmor,S.maxArmor+u,arPer(),arPerAfter(u)))+(S.plate&&S.plate.k==='shield'?T('（メッキの分をのぞく）'):'')+upTie('shield'),g:'🛡️',apply:()=>noPlate(()=>{const b=arPer();S.maxArmor+=u;S.armor+=u;S.arUp=(S.arUp||0)+1;S.armorPer=Math.max(S.armorPer,b+1);})},
+    {label:'🧪 '+T(UP_REC.pot)+T('（{0}回目）',buyN(UP_REC.pot)+1),rk:UP_REC.pot,desc:T('🧪1個の回復量 {0}→{1}',S.healPer,S.healPer+cn('pot'))+upTie('pot'),g:'🧪',apply:()=>{S.healPer+=cn('pot');}},
   ];
   return p;}
 function sysLevelOptions(){const own=sysKeys(),o=[];
@@ -5374,8 +5381,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.2';
+const VERSION='0.40.3';
 const CHANGELOG=[
+  {v:'0.40.3',d:'2026-12-26',items:['🛒 お店の品の説明に、一緒に強くなる系統が出るようになりました（例：調合の秘伝書「✨聖光も強くなる」）'],en:['🛒 Shop items now show which of your paths they also power (e.g. Brewing Secrets: “also powers ✨Holy Light”)']},
   {v:'0.40.2',d:'2026-12-26',items:['🙌 僧侶の祝福が、🧪を3つつなぐだけで出るようになりました（前は4つ）'],en:['🙌 The Cleric’s Blessing now triggers with just 3 🧪 (was 4)']},
   {v:'0.40.1',d:'2026-12-26',items:['英語表示で、かっこ書きの前に空白が入るように直しました'],en:['Fixed missing spaces before parentheses in English text']},
   {v:'0.40.0',d:'2026-12-26',items:['🌐 英語でも遊べるようになりました。スマホの言語に合わせて日本語か英語で表示します（設定の「言語」で変えることもできます）','📝 プレイ記録に、表示している言語を加えました'],
