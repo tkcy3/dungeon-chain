@@ -234,6 +234,8 @@ html,body{height:100%;background:#0b0a0c radial-gradient(ellipse 120% 70% at 50%
 .seg{display:flex;background:#1b1520;border-radius:10px;padding:3px;gap:3px;flex:none}#top .bgm1 svg{width:17px;height:17px}
 .seg button{min-width:44px;min-height:40px;border:0;border-radius:8px;background:transparent;color:#b9adc0;font-size:15px;font-weight:700}
 #stM button{padding:0 10px;font-size:14px}.seg button.on{background:#e8b33a;color:#211a25}
+#stL button{padding:0 7px;font-size:14px}   /* 言語は3つ並ぶので少し詰める。入らない幅では次の行に回す */
+.srow.lang{flex-wrap:wrap;row-gap:6px}.srow.lang .rt{white-space:nowrap}.srow.lang .seg{margin-left:auto}
 .newb{background:#e8b33a;color:#211a25;font-size:11px;font-weight:700;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:middle}
 .chg details{margin:0 0 6px}.chg summary{font-size:15px;color:#c9bfcf;padding:8px 0;cursor:pointer}.chg ul{font-size:14px!important;line-height:1.7!important}
 .hlp{display:flex;flex-direction:column;gap:12px}.hcard{background:#2a2230;border:1px solid #4a3d52;border-radius:12px;padding:12px;text-align:center}
@@ -484,6 +486,7 @@ img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;po
 </div>
 <div class="ov" id="title">
   <a id="tPortal" href="/" style="display:none">‹ 一覧</a>
+  <span id="langJa" lang="ja" hidden>日本語</span>
   <div class="tbg"><div class="tboard" id="tBoard"></div><svg id="tTrace" class="ttrace"></svg></div>
   <div class="tshade"></div>
   <div class="tin">
@@ -553,12 +556,53 @@ img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;po
     if(!localStorage.getItem('dchain_name_v1')){const NAME_REC='ヒヨリ';localStorage.setItem('dchain_name_v1',NAME_REC);}}catch(e){}})();
 </script>
 <script>
-/* 表示する言語（第1段階：画面の文章を T( ) に集めたところ。訳はまだ無いので、どの端末でも日本語のまま）
-   英語がそろったら、ここを KROPKI の TKL の塊（TKL-BEGIN〜TKL-END）に入れかえ、var T = TKL.t; にする（claude/i18n-design.md） */
-var T = function(s){ var a = arguments; return String(s).replace(/##\w+$/, '').replace(/\{(\d)\}/g, function(m, i){ var v = a[+i + 1]; return v === undefined ? m : v; }); };
+/*TKL-BEGIN*/
+/* ===== 表示する言語（全ゲーム共通。どのゲームにも同じものを入れる） =====
+   - 端末の言語（navigator.languages）を前から見て、最初に見つかった対応言語。どれもなければ英語
+   - 設定で変えたときだけ tkcy3_lang に覚える（全ゲームで共通）。変えたらページを開き直す
+   - 日本語の文がそのまま鍵。TKL.t('クリア {0} 回', n) のように書き、{0}{1}… に数字などを差し込む
+   - 同じ日本語で訳し分けたいときは「戻る##undo」のように ## のうしろに印を付ける（画面には出ない）
+   - 画面に直接書いた文（HTML）は TKL.dom(要素) がまとめて置きかえる。訳し分けは data-t="戻る##undo"
+   - TKL.home：自分の公開ページ（github.io）で開いているか。itch.io などでは一覧へ戻る・インストール・記録の送信を出さない */
+var TKL = (function(){
+  var KEY = 'tkcy3_lang', ALL = ['ja', 'en'], D = {};
+  function pref(){ try { var v = localStorage.getItem(KEY); return ALL.indexOf(v) >= 0 ? v : 'auto'; } catch(e) { return 'auto'; } }
+  function pick(){
+    var p = pref(), a = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    if (p !== 'auto') return p;
+    for (var i = 0; i < a.length; i++) { var c = String(a[i]).toLowerCase().split('-')[0]; if (ALL.indexOf(c) >= 0) return c; }
+    return 'en';
+  }
+  var lang = pick(); document.documentElement.lang = lang;
+  function add(l, o){ var d = D[l] || (D[l] = {}); for (var k in o) d[k] = o[k]; }
+  function t(s){
+    var a = arguments, r = lang === 'ja' ? s : D[lang] && D[lang][s];
+    if (r === undefined) { r = s; try { console.warn('TKL: 訳がありません', s); } catch(e) {} }
+    return r.replace(/##\w+$/, '').replace(/\{(\d)\}/g, function(m, i){ var v = a[+i + 1]; return v === undefined ? m : v; });
+  }
+  var JA = /[ぁ-んァ-ヶ一-龠]/;
+  function dom(root){
+    if (lang === 'ja') return;
+    var w = document.createTreeWalker(root, 4), n, l = [];
+    while ((n = w.nextNode())) l.push(n);
+    l.forEach(function(x){
+      var p = x.parentNode; if (/^(SCRIPT|STYLE)$/.test(p.nodeName) || p.hasAttribute('lang') || !JA.test(x.data)) return;
+      var s = x.data.trim(); x.data = x.data.replace(s, function(){ return t(p.getAttribute('data-t') || s); });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[aria-label],[alt],[title],[placeholder]'), function(e){
+      ['aria-label', 'alt', 'title', 'placeholder'].forEach(function(k){ var v = e.getAttribute(k); if (v && JA.test(v)) e.setAttribute(k, t(v)); });
+    });
+  }
+  function set(v){ try { if (ALL.indexOf(v) >= 0) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); sessionStorage.setItem('tkcy3_langsw', '1'); } catch(e) {} location.reload(); }
+  /* 言語を変えて開き直した直後か（そのときはインストールの案内を出し直さない）。1回読むと消える */
+  function switched(){ try { var v = sessionStorage.getItem('tkcy3_langsw'); sessionStorage.removeItem('tkcy3_langsw'); return !!v; } catch(e) { return false; } }
+  return {lang:lang, pref:pref, set:set, switched:switched, add:add, t:t, dom:dom, home:/(^|\.)github\.io$/.test(location.hostname)};
+})();
+/*TKL-END*/
+var T = TKL.t;
 /*TKD-BEGIN*/
 /* 英語の辞書（日本語の文がそのまま鍵）。日本語を直したら、同じ更新でここも直す。tools/i18n-check.mjs が食いちがいを見つける。
-   第1段階のあいだは TKL が無いので使われない（どの端末でも日本語）。英語がそろったら TKL の塊を入れて使い始める */
+   日本語の端末では使われない（日本語の文がそのまま出る） */
 if (window.TKL) TKL.add('en', {
   "階層": "Floor",
   "― タップで進む ―": "― Tap to continue ―",
@@ -2121,8 +2165,11 @@ if (window.TKL) TKL.add('en', {
   "アサヒ": "Asahi",
   "カエデ": "Kaede",
   "シノ": "Shino",
-  "ツムギ": "Tsumugi"
+  "ツムギ": "Tsumugi",
+  "言語": "Language",
+  "自動": "Auto"
 });
+TKL.dom(document.body);   // 画面に直接書いた文（HTML）を置きかえる（日本語のときは何もしない）
 /*TKD-END*/
 /*TKCS-BEGIN*/
 /* ===== プレイ記録の送信の同意（tkcy3.github.io の全ゲーム共通。どのゲームにも同じものが入っています） =====
@@ -4027,12 +4074,12 @@ try{navigator.getInstalledRelatedApps&&navigator.getInstalledRelatedApps().then(
 function isApp(){return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;}
 /* タイトルには1回冒険を終えてから一度だけ出す。✕か一度開いたら以後は設定から */
 function refreshHomeBtn(){const c=$('a2hChip');if(!c)return;let done=0;try{done=localStorage.getItem('dchain_a2h_v1');}catch(e){}
-  c.classList.toggle('hidden',isApp()||!!done||!((ACH&&ACH.st&&ACH.st.games)>=1));}
+  c.classList.toggle('hidden',!instOk()||isApp()||!!done||!((ACH&&ACH.st&&ACH.st.games)>=1));}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();A2H=e;INST=false;refreshHomeBtn();});
 addEventListener('appinstalled',()=>{A2H=null;INST=true;try{localStorage.setItem('dchain_a2h_v1','1');}catch(e){}refreshHomeBtn();instDone();});
 /* 起動時の案内：ブラウザで開いたときは、まずホーム画面への追加をすすめる（URLを忘れないように）。
    アプリとして開けば二度と出ない。「今はブラウザで遊ぶ」はその回だけ閉じる */
-function instOk(){return location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname);}
+function instOk(){return TKL.home;}   /* 自分の公開ページ（github.io）だけ。itch.io・Claude の中では出さない */
 /*A2HI-BEGIN*/
 /* ===== iPhone・iPad の「ホーム画面に追加」の案内（ポータルとゲームで同じもの） =====
    - iPhone ではページの側から追加できない。押しても何も起きないボタンは出さず、手順を最初から番号つきで見せる
@@ -4111,7 +4158,7 @@ const instHow=()=>instIos()?a2hIos('<i>›</i>','')
   :`<div class="a2h"><b>⋮</b><i>›</i><b>${T('📲 ホーム画面に追加')}</b></div><p>${T('Chromeの右上 ⋮ から')}</p>`;
 function instDone(){if($('instOv').classList.contains('hidden'))return;$('instGo').classList.add('hidden');
   $('instSteps').innerHTML=`<div class="a2h"><b>${T('✅ 追加しました')}</b></div><p>${T('ホーム画面の Dungeon Chain から開いてください')}</p>`;$('instSkip').textContent=T('このままブラウザで遊ぶ');}
-function instShow(){if(!instOk()||isApp())return false;try{if(sessionStorage.getItem('tkcy3_portal'))return false;}catch(e){}$('instOv').classList.remove('hidden');return true;}
+function instShow(){if(!instOk()||isApp()||TKL.switched())return false;try{if(sessionStorage.getItem('tkcy3_portal'))return false;}catch(e){}$('instOv').classList.remove('hidden');return true;}
 $('instGo').onclick=()=>{try{localStorage.setItem('dchain_a2h_v1','1');}catch(e){}refreshHomeBtn();
   if(A2H){const e=A2H;A2H=null;e.prompt();e.userChoice.then(r=>{if(r&&r.outcome==='accepted')instDone();else $('instSteps').innerHTML=instHow();}).catch(()=>{});return;}
   $('instSteps').innerHTML=INST&&!instIos()?`<div class="a2h"><b>${T('✅ もう入っています')}</b></div><p>${T('ホーム画面かアプリ一覧の Dungeon Chain から開いてください')}</p>`:instHow();};
@@ -5327,8 +5374,10 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.39.13';
+const VERSION='0.40.0';
 const CHANGELOG=[
+  {v:'0.40.0',d:'2026-12-26',items:['🌐 英語でも遊べるようになりました。スマホの言語に合わせて日本語か英語で表示します（設定の「言語」で変えることもできます）','📝 プレイ記録に、表示している言語を加えました'],
+    en:['🌐 Dungeon Chain is now in English! It follows your device’s language, and you can change it under Language in Settings']},
   {v:'0.39.13',d:'2026-12-26',items:['🌐 英語版の準備：物語・遊び方・実績などの英訳を入れ、すべての文章の英訳がそろいました（表示はまだ日本語のままです）']},
   {v:'0.39.12',d:'2026-12-26',items:['🌐 英語版の準備：系統・覚醒・魔物・職業などの英訳を入れました（表示はまだ日本語のままです）']},
   {v:'0.39.11',d:'2026-12-26',items:['🌐 英語版の準備：画面まわりの英訳を入れました（表示はまだ日本語のままです）']},
@@ -5577,13 +5626,15 @@ const CHANGELOG=[
 ];
 const LS_VER='dchain_seen_ver';
 /* 同じ日の更新は1つにまとめて見せる（新しい順） */
-function chgByDay(){const out=[];for(const c of CHANGELOG){let g=out.find(x=>x.d===c.d);if(!g){g={d:c.d,vs:[],items:[]};out.push(g);}g.vs.push(c.v);g.items.push(...c.items);}return out;}
+/* 英語では en のある更新だけを、en の文で見せる */
+const chgList=()=>TKL.lang==='ja'?CHANGELOG:CHANGELOG.filter(c=>c.en).map(c=>({...c,items:c.en}));
+function chgByDay(){const out=[];for(const c of chgList()){let g=out.find(x=>x.d===c.d);if(!g){g={d:c.d,vs:[],items:[]};out.push(g);}g.vs.push(c.v);g.items.push(...c.items);}return out;}
 function verUnseen(){let v=null;try{v=localStorage.getItem(LS_VER);}catch(e){}
   if(v===VERSION)return false;if(!v&&!((ACH&&ACH.st&&ACH.st.games)||0)){try{localStorage.setItem(LS_VER,VERSION);}catch(e){}return false;}return true;}
 function refreshVer(){const b=$('ver');if(!b)return;const n=verUnseen();b.textContent=`v${VERSION}`+(n?T(' ・ 更新内容を見る'):'');b.classList.toggle('new',n);}
 function showChangelog(back){try{localStorage.setItem(LS_VER,VERSION);}catch(e){}refreshVer();
   /* 6本＋ポータル共通の見せ方: いちばん新しい更新だけ開いて見せ、それより前(同じ日のほかの更新も)は日付ごとにたたむ */
-  const top=CHANGELOG[0],D=chgByDay().map(g=>({...g,items:g.items.filter(x=>!top.items.includes(x))})).filter(g=>g.items.length),day=g=>`<ul>${g.items.map(x=>`<li>${x}</li>`).join('')}</ul>`,dt=g=>g.d.slice(5).replace('-','/');
+  const top=chgList()[0]||{items:[]},D=chgByDay().map(g=>({...g,items:g.items.filter(x=>!top.items.includes(x))})).filter(g=>g.items.length),day=g=>`<ul>${g.items.map(x=>`<li>${x}</li>`).join('')}</ul>`,dt=g=>g.d.slice(5).replace('-','/');
   openModal(`${pgHead(T('📋 更新内容'),T('設定'),'chgB')}<p style="text-align:center;margin:0 0 6px"><span class="chip">v${VERSION}</span></p><div class="chg">
     <h3>✨ ${dt(top)}</h3>${day(top)}${D.map(g=>`<details><summary>${dt(g)}</summary>${day(g)}</details>`).join('')}</div>`);
   $('chgB').onclick=()=>{if(back)back();else closeModal();};}
@@ -5597,9 +5648,10 @@ function showSettings(back,msg){
     <div class="srow"><span class="ri">${VIB_IC||'📳'}</span><span class="rt">${T('振動')}</span>${seg('stV',['ON','OFF'],AU.on.vib?0:1)}</div>
     <div class="srow"><span class="ri">🕰️</span><span class="rt">${T('時計')}</span>${seg('stC',['ON','OFF'],CLK.on()?0:1)}</div>
 
-    <div class="srow" style="margin-top:14px"><span class="ri">📤</span><span class="rt">${T('プレイ記録を送る')}<button class="lk" id="stCs">${T('送信内容について ›')}</button></span>${seg('stR',['ON','OFF'],shareOn()?0:1)}</div>
+    <div class="srow lang"><span class="ri">🌐</span><span class="rt">${T('言語')}</span>${seg('stL',[T('自動'),$('langJa').textContent,'English'],['auto','ja','en'].indexOf(TKL.pref()))}</div>
+     ${TKCS.off?'':`<div class="srow" style="margin-top:14px"><span class="ri">📤</span><span class="rt">${T('プレイ記録を送る')}<button class="lk" id="stCs">${T('送信内容について ›')}</button></span>${seg('stR',['ON','OFF'],shareOn()?0:1)}</div>`}
     <button class="prow" id="stVer"><span class="ri">📋</span><span class="rt">${T('更新内容{0}',verUnseen()?'<span class="newb">NEW</span>':'')}</span><span class="rs">v${VERSION} ›</span></button>
-    ${isApp()?'':`<button class="prow" id="stA2h"><span class="ri">📲</span><span class="rt">${T('ホーム画面に追加')}<br><small style="color:#b9adc0;font-size:12.5px">${T('全画面ですぐ遊べる')}</small></span><span class="rs">›</span></button>`}
+    ${isApp()||!instOk()?'':`<button class="prow" id="stA2h"><span class="ri">📲</span><span class="rt">${T('ホーム画面に追加')}<br><small style="color:#b9adc0;font-size:12.5px">${T('全画面ですぐ遊べる')}</small></span><span class="rs">›</span></button>`}
     ${inGame?'':`<button class="prow" id="stData" style="margin-top:14px"><span class="ri">🗑️</span><span class="rt">${T('記録のリセット')}</span><span class="rs">›</span></button><button class="prow danger" id="stWipe"><span class="ri">⚠️</span><span class="rt">${T('すべて初期化')}</span><span class="rs">›</span></button>`}
     ${msg?`<p id="stMsg" style="text-align:center;color:#8fe08f;font-size:14.5px">${msg}</p>`:''}
     <p style="text-align:center;color:#8b8094;font-size:11.5px;margin-top:16px">${T('絵文字の絵：Noto Emoji（Google・Apache License 2.0）')}</p>`);
@@ -5608,11 +5660,12 @@ function showSettings(back,msg){
   segOn('stM',n=>{const o=n===1;if(o===!!AU.on.orig)return;AU.on.orig=o;AU.lead=null;AU.lead0=null;saveAudio();bgmTone();if(AU.playing){const md=AU.mode;bgmStop();AU.mode=md;bgmStart();}});
   segOn('stS',n=>{AU.on.sfx=n===0;saveAudio();refreshAudioBtns();});
   segOn('stC',n=>CLK.set(n===0));
+  segOn('stL',n=>{const v=['auto','ja','en'][n];if(v===TKL.pref())return;try{if(inGame&&S)saveGame();}catch(e){}TKL.set(v);});   // 全ゲーム共通。変えたら開き直す
   segOn('stV',n=>{AU.on.vib=n===0;saveAudio();refreshAudioBtns();if(AU.on.vib)vib(30);});
   document.querySelectorAll('#stR button').forEach(b=>b.onclick=()=>{
     const want=b.dataset.v==='0';if(want===shareOn())return;
     TKCS.setShare(want,()=>{csSync();showSettings();});});   // ゲームポータル・ほかのゲームと共通。オンにするときは同意が先
-  $('stCs').onclick=()=>openConsent(()=>showSettings());
+  if($('stCs'))$('stCs').onclick=()=>openConsent(()=>showSettings());
   $('stVer').onclick=()=>showChangelog(()=>showSettings());
 
   if($('stA2h'))$('stA2h').onclick=()=>showAddHome(()=>showSettings());
@@ -6087,7 +6140,7 @@ function consentBoot(){if(TKCS.needAsk())openConsent();}
 function devId(){try{let v=localStorage.getItem(LS_DEV);if(!v){v=Math.random().toString(36).slice(2,10);localStorage.setItem(LS_DEV,v);}return v;}catch(e){return 'x';}}
 function shareRun(prog){if(TUT||!S||!shareOn())return;try{if(!S.rid)S.rid=Math.random().toString(36).slice(2,10);
   const R=S.run||{},nm=k=>EKN_REC[k]||k||'';
-  const d={v:VERSION,vh:(S.vh||[]).join('>'),id:devId(),rid:S.rid,prog:prog?1:0,no:(ACH.st&&ACH.st.games)||0,cls:S.cls||'warrior',rnd:S.rndPick?1:0,floor:floorOf(),turn:S.turn,lv:S.level,kills:S.kills,chain:S.maxChain||0,clear:S.cleared||0,
+  const d={v:VERSION,lang:TKL.lang,vh:(S.vh||[]).join('>'),id:devId(),rid:S.rid,prog:prog?1:0,no:(ACH.st&&ACH.st.games)||0,cls:S.cls||'warrior',rnd:S.rndPick?1:0,floor:floorOf(),turn:S.turn,lv:S.level,kills:S.kills,chain:S.maxChain||0,clear:S.cleared||0,
     boss:(S.bossUp&&bossAlive())?nm(S.bossKind):'',killer:GIVEUP||prog?'':nm(S._topK),quit:!prog&&GIVEUP?1:0,min:R.t0?Math.round((Date.now()-R.t0)/60000):null,shops:R.shops||0,
     up:R.up||{},skills:(S.skills||[]).map(x=>x.id),sku:R.sku||{},fuku:(R.fuku||[]).map(x=>x.join(':')).join(','),doll:Array.isArray(R.doll)?R.doll.join(','):'',sweep:(R.sweep||[]).map(x=>x.join(':')).join(','),sys:S.sys||{},awk:S.awk||'',kiw:S.kiw||{},grow:(S.grow||[]).map(x=>x[0]+':'+x[1]).join(','),
     stat:{hp:S.maxHp,ar:S.maxArmor,base:S.baseDmg,wpn:S.weaponDmg,heal:S.healPer,arp:S.armorPer,gold:S.goldPer,mag:S.mag||0}};
@@ -6250,10 +6303,10 @@ baseMigrate();applyTheme();
 if(!UNL.retroH){UNL.retroH=1;for(let i=0;i<Math.min(ACH.st.clears||0,5);i++)clearReward(true);unlSave();}checkUnlocks();refreshTitle();setTimeout(titleAnim,100);setCloud(T('この端末のブラウザに保存'));
 requestAnimationFrame(frame);
 setTimeout(initCloud,0);
-if(/github\.io$/.test(location.hostname))$('tPortal').style.display='block';
+if(TKL.home)$('tPortal').style.display='block';
 if(window.REC_MODE)$('instOv').classList.add('hidden');else if(!instShow())consentBoot();
 </script>
 <script>if(window.REC_MODE)document.write('<script src="mp4fix.js?v=1"><\/script><script src="rec.js?v=2"><\/script>');</script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&TKL.home){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
