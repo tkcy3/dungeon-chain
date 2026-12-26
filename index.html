@@ -556,7 +556,7 @@ img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;po
 /*TKCS-BEGIN*/
 /* ===== プレイ記録の送信の同意（tkcy3.github.io の全ゲーム共通。どのゲームにも同じものが入っています） =====
    - 答えは1つだけ保存し、ポータルとすべてのゲームで共有する（どこで答えても全部に反映）
-   - 送る内容が増えたら CS_VER を上げる。前の版で「同意」していた人には、新しい内容で1回だけ聞き直す
+   - 「送るもの」の範囲・使いみち・送り先を変えたら CS_VER を上げる（範囲の中で項目が増減するだけなら上げない）。前の版で「同意」していた人には、新しい内容で1回だけ聞き直す
      （「送信しない」と答えた人には聞き直さない）
    - 同意していても、設定でオフ（tkcy3_share='0'）なら送らない
    - 答えたとき・設定を切り替えたとき・ホーム画面に追加して使い始めたときは、ゲームポータルのシートに1行残す
@@ -564,16 +564,7 @@ img.emo{height:1.18em;width:1.18em;vertical-align:-.22em;display:inline-block;po
    - 電波がないときの記録はスマホにためておき（tkcy3_q、最大200件）、つながったら送る。
      遊んだ時刻は qt に入る（フォームの受信時刻は「送れた時刻」になるため）。同意をやめた人の、ためていた記録は捨てる */
 var TKCS = (function(){
-  var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 6;
-  var ITEMS = [
-    ['Dungeon Chain', '冒険の記録（職業・到達した階・ターン数・レベル・倒した数・最長チェーン・覚えたスキルや強化・倒された相手 など）'],
-    ['KROPKI', '問題をクリアしたときの記録（サイズ・難しさ・問題番号・タイム・チェックの回数）'],
-    ['LAPIS', 'ゲームが終わったときの記録（点数・いちばん大きい星・手数・最大連鎖・選んだ加護・KEEPとワームホールを使った回数・プレイ時間）'],
-    ['たわーばとる', 'ゲームが終わったときの記録（遊び方・お題・画像のさがし先・積んだ数・とどいた高さ・勝ち負け・まわした回数・プレイ時間）'],
-    ['PHOTON', 'ゲームが終わったときの記録（点数・到達した深さ・倒した数・かすった回数・最高の準位・被弾の回数・プレイ時間）'],
-    ['VOLTA', '面をクリアしたときの記録（面の番号・はじめてのクリアか・電気を流した回数・戻した回数・かかった時間・選んでいた曲と音色・TEMPO）と、SAMPLER で遊んだときの記録（遊んだ時間・置いた装置と電線の数・ON/OFF や録音の回数・使った曲と音色・TEMPO）'],
-    ['ゲームポータル', 'どのゲームを開いたか']
-  ];
+  var KEY = 'tkcy3_consent_v1', SHARE = 'tkcy3_share', CS_VER = 7;
   function lsGet(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e) {} }
   function rec(){ try { return JSON.parse(lsGet(KEY) || 'null'); } catch(e) { return null; } }
@@ -600,6 +591,12 @@ var TKCS = (function(){
     new URLSearchParams(b).forEach(function(v, k){ try { var o = JSON.parse(v); if (o && typeof o === 'object' && !o.qt) { o.qt = new Date().toISOString(); v = JSON.stringify(o); } } catch(e) {} out.append(k, v); });
     return out.toString();
   }
+  /* 前の版で、電波がないあいだにためた記録から、入力した文字(お題)を外す */
+  function noText(b){
+    var out = new URLSearchParams();
+    new URLSearchParams(b).forEach(function(v, k){ try { var o = JSON.parse(v); if (o && typeof o === 'object' && 'topic' in o) { delete o.topic; v = JSON.stringify(o); } } catch(e) {} out.append(k, v); });
+    return out.toString();
+  }
   /* post(url, body): a game's play record. always: true for the few lines about the agreement itself */
   function post(url, body, always){
     var b = String(body);
@@ -609,7 +606,7 @@ var TKCS = (function(){
   function flush(){
     if (navigator.onLine === false) return;
     var q = qGet(); if (!q.length) return; lsSet(QK, '[]');
-    q.forEach(function(x){ if (x.a || on()) rawSend(x.u, x.b); });   // records of someone who has since said no are dropped
+    q.forEach(function(x){ if (x.a || on()) rawSend(x.u, noText(x.b)); });   // records of someone who has since said no are dropped
   }
   try { addEventListener('online', flush); } catch(e) {}
   setTimeout(flush, 2500);
@@ -647,12 +644,13 @@ var TKCS = (function(){
     + '#tkcsOv .y:disabled{opacity:.4}'
     + '#tkcsOv .n{height:50px;margin-top:10px;border:1.5px solid #b9b0a2;border-radius:14px;background:none;color:#5d574e;font-size:16.5px;font-weight:700}'
     + '#tkcsOv .tkm{width:auto;padding:10px 0;background:none;color:inherit;font-size:14.5px;text-align:left;text-decoration:underline}'
+    + '#tkcsOv .tkr{padding:7px 12px;border-radius:10px;background:rgba(201,143,58,.18)}'
     + '#tkcsOv .tkn{font-size:12.5px;opacity:.7}'
     + '#tkcsOv .tk2{display:none}#tkcsOv .more .tk1{display:none}#tkcsOv .more .tk2{display:block}'
     + '#tkcsOv .more .tf{border-top:1px solid rgba(0,0,0,.08);box-shadow:0 -8px 14px -10px rgba(0,0,0,.35);padding-top:10px}'
     + '@media (prefers-color-scheme:dark){#tkcsOv .tkcs{background:#2f3338;color:#eceae5}#tkcsOv .more .tf{border-top-color:rgba(255,255,255,.08)}#tkcsOv h3{color:#e0b060}#tkcsOv .n{color:#d5d2cb;border-color:#6d7178}}';
   var ov = null, after = null;
-  /* 最初の画面は要点だけ。全部の内容は「くわしく見る」の画面(tk2)に置く。送る内容を変えたら、両方を直して CS_VER を上げる */
+  /* 最初の画面は要点だけ。全部の内容は「くわしく見る」の画面(tk2)に置く。「送るもの」の範囲を超える記録・個人を特定できる情報・入力した文字を足すとき、使いみちや送り先を変えるときだけ、両方を直して CS_VER を上げる（範囲の中で項目が増減するだけなら上げず、更新内容に書く） */
   function page(more){ ov.querySelector('.tkcs').classList.toggle('more', more); ov.querySelector('.tb').scrollTop = 0; }
   function build(){
     if (ov) return;
@@ -660,20 +658,21 @@ var TKCS = (function(){
     ov = document.createElement('div'); ov.id = 'tkcsOv';
     ov.innerHTML = '<div class="tkcs" role="dialog" aria-modal="true"><div class="tb"><div class="tk1">'
       + '<h2>📝 プレイ記録を送ってもいいですか？</h2>'
-      + '<p>ゲームの調整・改善のためだけに使います。</p>'
-      + '<p>記録の中身は、遊んだゲーム・点数・時間・端末ごとのランダムな番号などです。<b>名前や連絡先など、個人を特定できる情報は入りません。</b></p>'
+      + '<p class="tkr">説明の内容を新しくしたので、もう一度だけ確認させてください。</p>'
+      + '<p><b>名前・連絡先・位置情報など個人を特定できる情報や、入力した文字は送りません。</b></p>'
+      + '<p>送るのは、どのゲームをどう遊んだか（点数・時間・端末ごとのランダムな番号など）です。ゲームの調整・改善のためだけに使います。</p>'
       + '<p>どちらを選んでも、同じように遊べます。あとから設定で変えられます（全ゲーム共通）。</p>'
       + '<p class="tkn">「送信しない」も、選んだことだけは記録します</p>'
       + '<button class="tkm" id="tkcsMore">くわしく見る ›</button>'
       + '</div><div class="tk2">'
       + '<h2>📝 プレイ記録の送信について</h2>'
-      + '<p>より遊びやすいゲームにするため、プレイの記録を作者に送らせてください。集めた記録は<b>ゲームの調整・改善のためだけ</b>に使います。</p>'
-      + '<p>ここでの答えは、ゲームポータルとすべてのゲームに共通です。</p>'
-      + '<h3>送る内容</h3><ul>' + ITEMS.map(function(x){ return '<li><b>' + x[0] + '</b>：' + x[1] + '</li>'; }).join('')
-      + '<li>ゲームのバージョン、ホーム画面に追加して遊んでいるかどうか、端末ごとにランダムに作られる番号（同じ端末の記録をまとめるためのもので、あなた個人とは結びつきません）</li></ul>'
-      + '<h3>送らないもの</h3><ul><li>名前（冒険者名・ネット対戦の名前もふくむ）・メールアドレス・電話番号・位置情報など、個人を特定できる情報</li>'
-      + '<li>チャットの中身・写真・連絡先・ほかのアプリなど、端末の中の情報</li></ul>'
-      + '<h3>そのほか</h3><ul><li>記録を第三者に渡すことはありません</li><li>送るかどうかは、設定からいつでも変えられます</li><li>送らない場合も、ゲームはすべて同じように遊べます</li><li>「送信しない」を選んだときや設定でオフにしたときは、そう選んだことと、どのゲームで選んだかだけを記録します（端末番号など、ほかの情報は送りません）</li></ul>'
+      + '<h3>送らないもの</h3><p class="tkr"><b>名前・連絡先・位置情報など、個人を特定できる情報は送りません。</b><br>入力した文字（ゲームの中で付けた名前・お題・チャットなど）、写真、スマホの中の情報も送りません。</p>'
+      + '<h3>送るもの</h3><p>どのゲームをどう遊んだか（遊び方・結果・操作・時間）と、ゲームのバージョンや端末ごとのランダムな番号です。</p>'
+      + '<h3>約束</h3><ul><li>ゲームの調整・改善のためだけに使います</li>'
+      + '<li>Googleフォームで受け取り、作者の非公開の表に保存します。集計にAIを使うほかは、第三者に渡しません</li>'
+      + '<li>この範囲の中で、細かい項目が変わることがあります。そのときは聞き直さず、「更新内容」でお知らせします</li>'
+      + '<li>「送らないもの」や、ここにない種類の記録を送るとき、使いみちや送り先を変えるときは、もう一度確認します</li>'
+      + '<li>答えは設定からいつでも変えられます。「送信しない」のときは、そう選んだことと、どのゲームで選んだかだけを記録します</li></ul>'
       + '</div></div><div class="tf"><div class="tk1"><label><input type="checkbox" id="tkcsChk"><span>上記の内容を確認しました</span></label>'
       + '<button class="y" id="tkcsYes" disabled>同意して送信する</button>'
       + '<button class="n" id="tkcsNo">送信しない</button></div>'
@@ -700,6 +699,7 @@ var TKCS = (function(){
     build(); after = cb || null;
     var a = agreed(), chk = ov.querySelector('#tkcsChk');
     chk.checked = a; ov.querySelector('#tkcsYes').disabled = !a;
+    var c = rec(); ov.querySelector('.tk1 .tkr').style.display = c && c.ok && !a ? '' : 'none';   // 前に同意した人への聞き直しのときだけ出す
     page(false); ov.classList.add('on');
   }
   /* the settings switch. Turning it on without an agreement opens the agreement first */
@@ -3696,8 +3696,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.39.8';
+const VERSION='0.39.9';
 const CHANGELOG=[
+  {v:'0.39.9', d:'2026-12-26', items:['📝 プレイ記録の送信の説明を短くまとめ、送らないものをいちばん上に書きました。これからは、細かい項目が変わっても聞き直しません（同意していた方には、今回だけもう一度確認します）']},
   {v:'0.39.8',d:'2026-12-26',items:['🌀 血の輪舞（吸血の剣＋受け流しの覚醒）の斬撃が、ふちを一周したあと内側の輪ももう一周するようになりました（真ん中の4マス以外の敵すべてに剣6本の攻撃×1.2）']},
   {v:'0.39.7', d:'2026-12-26', items:['📝 プレイ記録の送信の確認画面で、説明が選択肢に見えないように、ふつうの文章に直しました（送る内容は変わりません）']},
   {v:'0.39.6', d:'2026-12-26', items:['📲 iPhone・iPadの「ホーム画面に追加」の案内を、番号つきの手順に作り直しました（最新のiOS 27のボタンの場所に合わせ、押しても反応しないボタンは出さないように）','📝 プレイ記録の送信の説明を短くまとめ、くわしい内容は「くわしく見る」で読めるようにしました（送る内容は変わりません）']},
