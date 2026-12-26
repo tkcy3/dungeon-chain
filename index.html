@@ -4016,7 +4016,7 @@ function titleAnim(){if(tAnimOn)return;tAnimOn=true;const bd=$('tBoard'),sv=$('t
         setTimeout(()=>{P.forEach(([r,c])=>{set(r,c,tRand());cells[r*N+c].classList.remove('gone');});setTimeout(cycle,700);},380);},650);},230);}
   setTimeout(cycle,900);}
 function showTitle(){setTimeout(titleAnim,50);checkUnlocks();clearTimeout(pendTimer);hideTip();endTutorial();inGame=false;closeModal();refreshTitle();$('title').classList.remove('hidden');titleBgm();}
-function startGame(){inGame=true;if(!S||!S.turn){LOGH.length=0;$('log').classList.remove('has');}if(!TUT){const h=new Date().getHours();if(h<4)setTimeout(()=>unlock('s_night'),1500);}if(!TUT&&S&&S.turn===0)setTimeout(()=>{if(inGame&&!TUT&&S.turn===0)showBanner(T('B1F・第1章'),zoneAt(1).name,T('目指すは地下100F。元凶は、その奥に。'));},1300);ensureAudio();AU.mode='game';bgmStop();if(AU.on.bgm)bgmStart();$('title').classList.add('hidden');chain=[];$('log').textContent='';layout();updateAll();showNextPending();}
+function startGame(){inGame=true;if(!S||!S.turn){LOGH.length=0;$('log').classList.remove('has');}if(!TUT){const h=new Date().getHours();if(h<4)setTimeout(()=>unlock('s_night'),1500);}if(!TUT&&S&&S.turn===0){HINT_HOLD=performance.now()+1450;}if(!TUT&&S&&S.turn===0)setTimeout(()=>{if(inGame&&!TUT&&S.turn===0)showBanner(T('B1F・第1章'),zoneAt(1).name,T('目指すは地下100F。元凶は、その奥に。'));},1300);ensureAudio();AU.mode='game';bgmStop();if(AU.on.bgm)bgmStart();$('title').classList.add('hidden');chain=[];$('log').textContent='';layout();updateAll();showNextPending();}
 function gameOver(){
   if(GIVEUP&&S.turn===0)unlock('s_coward');if(!GIVEUP&&floorOf()===100)unlock('s_almost');achState();
   recordRun();const nc=unlockBase();S._newCls=nc;achRunEnd();achSave();const isNew=recordBest();deleteSave();inGame=false;bgmStop();sfx('over');
@@ -4897,15 +4897,21 @@ function tutSkip(){if(!TUT)return;const fromNew=TUT.fromNew;setTutDone();if(from
    毎プレイの最初の3ターン（S.turn 0〜2。続きからでも数え直さない）と、通算撃破が3体未満のあいだ、
    ⚔️＋💀でいちばん長くつながるルート（同じ長さなら倒せる数が多いほう）をチュートリアルと同じ線で見せる。文字は出さない。
    ルート探しは1ターンに1回、12msまで（深さ優先・行き先の少ないマスから）。なぞり始めたら消える */
-let KHINT={turn:-1,rid:null,path:null};
-function hintWant(){return !TUT&&inGame&&S&&!dying&&!modalOpen&&!AIM&&!BANNER&&((S.turn||0)<3||(ACH.st.kills||0)<3);}
+let KHINT={turn:-1,rid:null,path:null},HINT_HOLD=0;/* 冒険のはじめは章のタイトル（1.3秒後に出る）が終わるまで待つ（ユーザー「なんか最初変じゃない？」＝光が出て、タイトルで消えて、また出ていた） */
+function hintWant(){return !TUT&&inGame&&S&&!dying&&!modalOpen&&!AIM&&!BANNER&&performance.now()>HINT_HOLD&&((S.turn||0)<3||(ACH.st.kills||0)<3);}
 function hintFind(){const t0=performance.now(),A=[];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(t&&groupOf(t.t)==='atk'&&!(t.zmb>0))A.push([r,c]);}
   if(!A.some(p=>isEnemy(tileAt(p))))return null;
   const nb=A.map(p=>A.map((q,j)=>adj(p,q)?j:-1).filter(j=>j>=0)),vis=new Uint8Array(A.length),path=[];
-  let best=null,bl=0,bk=-1,nodes=0,stop=false;
+  let best=null,bl=0,bk=-1,bx=1e9,nodes=0,stop=false;
+  /* 同じ長さ・同じ撃破数なら、線が交わらず曲がりの少ないルート（2026-12-26：ユーザー「なんか最初変じゃない？」＝ジグザグで線が交差していた） */
+  const ugly=cells=>{let x=0;for(let i=1;i<cells.length;i++){const a=cells[i-1],b=cells[i];
+      if(i>1){const z=cells[i-2];if(a[0]-z[0]!==b[0]-a[0]||a[1]-z[1]!==b[1]-a[1])x++;}
+      for(let j=1;j<i-1;j++){const c=cells[j-1],d=cells[j];if(Math.abs(a[0]-b[0])===1&&Math.abs(a[1]-b[1])===1&&Math.min(a[0],b[0])===Math.min(c[0],d[0])&&Math.min(a[1],b[1])===Math.min(c[1],d[1])&&Math.abs(c[0]-d[0])===1&&Math.abs(c[1]-d[1])===1&&(a[0]-b[0])*(a[1]-b[1])!==(c[0]-d[0])*(c[1]-d[1]))x+=20;}}
+    return x;};
   const score=()=>{const n=path.length;if(n<3||n<bl)return;const cells=path.map(i=>A[i]);if(!cells.some(p=>isEnemy(tileAt(p))))return;
-    const d=chainDmg(cells),k=cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=d;}).length;if(n>bl||k>bk){bl=n;bk=k;best=cells;}};
+    const d=chainDmg(cells),k=cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=d;}).length;if(n===bl&&k<bk)return;
+    const u=ugly(cells);if(n>bl||k>bk||u<bx){bl=n;bk=k;bx=u;best=cells;}};
   const free=j=>nb[j].reduce((a,x)=>a+(vis[x]?0:1),0);
   function dfs(i){if(stop)return;if(++nodes%128===0&&performance.now()-t0>12){stop=true;return;}
     vis[i]=1;path.push(i);score();const nx=nb[i].filter(j=>!vis[j]).sort((a,b)=>free(a)-free(b));for(const j of nx){dfs(j);if(stop)break;}path.pop();vis[i]=0;}
@@ -5405,8 +5411,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.4';
+const VERSION='0.40.5';
 const CHANGELOG=[
+  {v:'0.40.5',d:'2026-12-26',items:['✨ 冒険のはじめは、章のタイトルが消えてからルートが光るようにしました。同じ長さなら、線が交わらないルートを選びます'],en:['✨ At the start of a run, the route now lights up after the chapter title fades. Among equally long routes, it picks one whose line doesn’t cross itself']},
   {v:'0.40.4',d:'2026-12-26',items:['✨ 冒険の最初の3ターンは、⚔️と💀をつなぐルートが盤面で光るようになりました（まだ敵を3体倒していない人には、倒すまで出ます）'],en:['✨ For the first 3 turns of each run, the board now lights up a ⚔️+💀 route to chain (and keeps doing so until you’ve defeated 3 enemies in total)']},
   {v:'0.40.3',d:'2026-12-26',items:['🛒 お店の品の説明に、一緒に強くなる系統が出るようになりました（例：調合の秘伝書「✨聖光も強くなる」）'],en:['🛒 Shop items now show which of your paths they also power (e.g. Brewing Secrets: “also powers ✨Holy Light”)']},
   {v:'0.40.2',d:'2026-12-26',items:['🙌 僧侶の祝福が、🧪を3つつなぐだけで出るようになりました（前は4つ）'],en:['🙌 The Cleric’s Blessing now triggers with just 3 🧪 (was 4)']},
