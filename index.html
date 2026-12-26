@@ -4342,7 +4342,7 @@ function frame(t){
     /* 何も動いていないときはコマ数を落とす（背景のゆらぎだけなので見た目はほぼ変わらず、電池と発熱を抑える）。
        2026-12-16：30コマ/秒のままだと、考えているあいだもずっと盤面を描き直していて電池を食っていた（ユーザー「バッテリー減るのが激しい」）。
        動きが止まったら15コマ/秒、3秒さわらなければ8コマ/秒 */
-    const quiet=!fall&&!chain.length&&!dragging&&!AIM&&!BANNER&&!POP&&!FLASH&&!FLOATS.length&&!PARTS.length&&!RINGS.length&&!RAINW.length&&!PIERCE.length&&!RAINHOLD()&&!BOLTS.length&&!CFX.length&&!ZLUNGE.length&&!RETS.length&&!(TUT&&TUT.path);
+    const quiet=!fall&&!chain.length&&!dragging&&!AIM&&!BANNER&&!POP&&!FLASH&&!FLOATS.length&&!PARTS.length&&!RINGS.length&&!RAINW.length&&!PIERCE.length&&!RAINHOLD()&&!BOLTS.length&&!CFX.length&&!ZLUNGE.length&&!RETS.length&&!(TUT&&TUT.path)&&!hintOnScreen();
     const gap=!quiet?0:(t-lastTouch>3000?125:66);
     if(quiet&&t-lastDraw<gap){FDT=0;}else{FDT=quiet?Math.min(.2,(t-lastDraw)/1000):dt;lastDraw=t;draw(t);}
   }
@@ -4893,9 +4893,33 @@ function showTutEnd(){
 function endTutorial(){if(TUT)clearTimeout(TUT.nt);TUT=null;clearHl();tutSkipBtn();}
 function tutSkipBtn(){const b=$('tutSkip');if(!b)return;b.classList.toggle('hidden',!TUT);if(TUT)b.textContent=TUT.fromNew?T('チュートリアルを飛ばす ›'):T('チュートリアルを終わる ›');}
 function tutSkip(){if(!TUT)return;const fromNew=TUT.fromNew;setTutDone();if(fromNew)newAdventure();else{closeModal();endTutorial();showTitle();}}
+/* 倒し方の光（2026-12-26：ユーザーの友人が5回遊んで撃破4体・全部スケルトンに負け。チュートリアルは飛ばせて、本編に倒し方のヒントがなかった）。
+   毎プレイの最初の3ターン（S.turn 0〜2。続きからでも数え直さない）と、通算撃破が3体未満のあいだ、
+   ⚔️＋💀でいちばん長くつながるルート（同じ長さなら倒せる数が多いほう）をチュートリアルと同じ線で見せる。文字は出さない。
+   ルート探しは1ターンに1回、12msまで（深さ優先・行き先の少ないマスから）。なぞり始めたら消える */
+let KHINT={turn:-1,rid:null,path:null};
+function hintWant(){return !TUT&&inGame&&S&&!dying&&!modalOpen&&!AIM&&!BANNER&&((S.turn||0)<3||(ACH.st.kills||0)<3);}
+function hintFind(){const t0=performance.now(),A=[];
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=S.board[r][c];if(t&&groupOf(t.t)==='atk'&&!(t.zmb>0))A.push([r,c]);}
+  if(!A.some(p=>isEnemy(tileAt(p))))return null;
+  const nb=A.map(p=>A.map((q,j)=>adj(p,q)?j:-1).filter(j=>j>=0)),vis=new Uint8Array(A.length),path=[];
+  let best=null,bl=0,bk=-1,nodes=0,stop=false;
+  const score=()=>{const n=path.length;if(n<3||n<bl)return;const cells=path.map(i=>A[i]);if(!cells.some(p=>isEnemy(tileAt(p))))return;
+    const d=chainDmg(cells),k=cells.filter(p=>{const t=tileAt(p);return isEnemy(t)&&t.hp<=d;}).length;if(n>bl||k>bk){bl=n;bk=k;best=cells;}};
+  const free=j=>nb[j].reduce((a,x)=>a+(vis[x]?0:1),0);
+  function dfs(i){if(stop)return;if(++nodes%128===0&&performance.now()-t0>12){stop=true;return;}
+    vis[i]=1;path.push(i);score();const nx=nb[i].filter(j=>!vis[j]).sort((a,b)=>free(a)-free(b));for(const j of nx){dfs(j);if(stop)break;}path.pop();vis[i]=0;}
+  for(let s0=0;s0<A.length&&!stop;s0++){dfs(s0);if(bl===A.length)break;}
+  return best;}
+function hintPath(){if(!hintWant())return null;
+  if(KHINT.turn!==S.turn||KHINT.rid!==S.rid){if(busy())return null;KHINT={turn:S.turn,rid:S.rid,path:hintFind()};}
+  const P=KHINT.path;if(!P||!P.every(p=>{const t=tileAt(p);return t&&groupOf(t.t)==='atk'&&!(t.zmb>0);})||!P.some(p=>isEnemy(tileAt(p))))return null;return P;}
+const hintOnScreen=()=>!TUT&&!!KHINT.path&&!!S&&KHINT.turn===S.turn&&!chain.length&&hintWant();
 function drawGuide(now,cs){
-  if(!TUT||!TUT.path||chain.length||TUT.lock)return;
-  const P=TUT.path,pl=.5+.5*Math.sin(now/220);
+  let P;
+  if(TUT){if(!TUT.path||chain.length||TUT.lock)return;P=TUT.path;}
+  else{if(chain.length||dragging)return;P=hintPath();if(!P)return;}
+  const pl=.5+.5*Math.sin(now/220);
   ctx.save();ctx.lineWidth=(2+2*pl)*dpr;ctx.strokeStyle=`rgba(255,215,90,${.55+.45*pl})`;
   P.forEach(([r,c])=>{rr(c*cs+cs*.03,r*cs+cs*.03,cs*.94,cs*.94,cs*.18);ctx.stroke();});
   const cyc=2600,t=(now%cyc)/cyc;let x,y,alpha=t>.88?Math.max(0,1-(t-.88)/.1):1;
@@ -5381,8 +5405,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.3';
+const VERSION='0.40.4';
 const CHANGELOG=[
+  {v:'0.40.4',d:'2026-12-26',items:['✨ 冒険の最初の3ターンは、⚔️と💀をつなぐルートが盤面で光るようになりました（まだ敵を3体倒していない人には、倒すまで出ます）'],en:['✨ For the first 3 turns of each run, the board now lights up a ⚔️+💀 route to chain (and keeps doing so until you’ve defeated 3 enemies in total)']},
   {v:'0.40.3',d:'2026-12-26',items:['🛒 お店の品の説明に、一緒に強くなる系統が出るようになりました（例：調合の秘伝書「✨聖光も強くなる」）'],en:['🛒 Shop items now show which of your paths they also power (e.g. Brewing Secrets: “also powers ✨Holy Light”)']},
   {v:'0.40.2',d:'2026-12-26',items:['🙌 僧侶の祝福が、🧪を3つつなぐだけで出るようになりました（前は4つ）'],en:['🙌 The Cleric’s Blessing now triggers with just 3 🧪 (was 4)']},
   {v:'0.40.1',d:'2026-12-26',items:['英語表示で、かっこ書きの前に空白が入るように直しました'],en:['Fixed missing spaces before parentheses in English text']},
