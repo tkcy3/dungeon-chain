@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<!-- 開いた直後の組み立て途中の画面を見せない（ポータルから移るときのガタつき対策・全ゲーム共通）。準備ができたら tkboot を外して一度に出す。万一のときも 2.5 秒で出す -->
-<style>html.tkboot body>*{opacity:0!important}</style>
+<!-- 開いた直後の組み立て途中の画面を見せない（ポータルから移るときのガタつき対策・全ゲーム共通）。準備ができたら tkboot を外して一度に出す（透明 opacity ではなく visibility で隠す。opacity だと、フェードの付いた画面だけが遅れて出て下の画面が透けるため）。万一のときも 2.5 秒で出す -->
+<style>html.tkboot body>*{visibility:hidden!important}</style>
 <script>document.documentElement.classList.add('tkboot');setTimeout(function(){document.documentElement.classList.remove('tkboot');},2500);</script>
 <title>Dungeon Chain</title>
 <link rel="manifest" href="manifest.json">
