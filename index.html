@@ -4467,7 +4467,7 @@ function draw(now){
 /* ---------- audio (Web Audio, no files) ---------- */
 const LS_AUDIO='dchain_audio_v1';
 const AU={ctx:null,master:null,bgm:null,sfx:null,noise:null,on:{bgm:true,sfx:true,bv:2},timer:null,step:0,loop:0,next:0,playing:false};
-AU.on.vib=true;
+AU.on.vib=false;
 try{const a=JSON.parse(localStorage.getItem(LS_AUDIO)||'null');if(a)AU.on={bgm:a.bgm!==false,sfx:a.sfx!==false,vib:a.vib!==false,bv:2,orig:false};   /* 曲はしゃろう風に固定(2026-12-13 曲の切りかえをなくした) */}catch(e){}
 AU.on.bv=2;
 /* BGMは ON/OFF だけ（2026-12-13 小・大をなくした。音量はかつての「中」） */
@@ -5375,7 +5375,7 @@ function resetAch(){ACH={v:1,u:{},st:{seeded:1},resetAt:Date.now()};try{localSto
 function resetBest(){best=null;RUNS=[];try{localStorage.removeItem(LS_BEST);localStorage.removeItem(LS_RUNS);}catch(e){}cloudWrite('best','DEL');}
 function resetSaveData(){[0,1,2].forEach(i=>{try{localStorage.removeItem(slotKey(i));}catch(e){}});deleteSave();}
 function resetTutFlag(){try{localStorage.removeItem(LS_TUT);}catch(e){}}
-function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:true,bv:2,orig:false};setBgmVol();saveAudio();refreshAudioBtns();}
+function resetAudioCfg(){AU.on={bgm:true,sfx:true,vib:false,bv:2,orig:false};setBgmVol();saveAudio();refreshAudioBtns();}
 function resetEverything(){resetAch();resetBest();resetSaveData();resetTutFlag();resetAudioCfg();CLK.reset();UNL={got:{},met:{},kills:{},unseen:[],retroH:1};unlSave();applyTheme();}
 let settingsBack=null;
 /* ---------- version & changelog ---------- */
@@ -5441,8 +5441,9 @@ CLK.init({key:'dchain_clock',
       :row('dS',Array(n).fill(SK));                                       // 昼：骸骨
     clearTimeout(CLK_DT);CLK_DT=setTimeout(()=>{c.innerHTML=''},7500);       // 踊り終わったら片づける
   }});
-const VERSION='0.40.13';
+const VERSION='0.40.14';
 const CHANGELOG=[
+  {v:'0.40.14',d:'2026-12-27',items:['📳 振動は、はじめはオフにしました（前に自分で選んだ設定は変わりません。設定の「振動」でオンにできます）'],en:['📳 Vibration is now off by default. Settings you’ve already chosen stay the same, and you can turn it on in Settings']},
   {v:'0.40.13',d:'2026-12-27',items:['🐛 電波のない所などで絵文字の絵が読めなかったとき、画面が固まることがあったのを直しました'],en:['🐛 Fixed a freeze that could happen when an emoji image couldn’t load (for example, while offline)']},
   {v:'0.40.12',d:'2026-12-27',items:['✨ 覚醒技のゲージが、つなぐたびに+1たまるようになりました（系統が働けばさらに+1ずつ）。満タンの量は1.5倍にし、どの組み合わせも8〜12ターンに1回くらい撃てます'],en:['✨ The awakening gauge now fills by 1 with every chain (plus 1 more for each path that works). The gauge is 1.5× larger, so every pairing fires about once every 8–12 turns']},
   {v:'0.40.11',d:'2026-12-26',items:['💡 敵のターンに働いた系統（加護が受け止めた・鉄壁ではね返した・封印の鎖など）も、下の枠が光るようにしました'],en:['💡 Path panels now also light up when they act during the enemy’s turn (Ward absorbing a hit, Iron Wall reflecting, Seal chains, and so on)']},
